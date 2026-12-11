@@ -1,10 +1,9 @@
 {
-  "_sobre": "Escada dos 30 jogadores. 'contagem' alimenta o índice comparável (tools/calc_indice.py), que preenche 'indice', 'ovr', 'tier_sugerido' e 'cache_base'. Edite 'tier' para mudar a ordem no jogo.",
+  "_sobre": "Escada dos 30 jogadores. 'tier' é a ordem do jogo, escolhida à mão. 'contagem' alimenta o placar de currículo (tools/calc_indice.py), que é só referência; o OVR segue a ordem.",
   "jogadores": [
     {
       "id": "leo_pele",
       "tier": 1,
-      "tier_original": 1,
       "estagio": 1,
       "nome_real": "Léo Pelé",
       "nome_parodia": "Léo Pelézinho",
@@ -36,14 +35,13 @@
         "chuteira": "#ffffff"
       },
       "indice": 1.6,
-      "tier_sugerido": 1,
       "ovr": 60,
-      "cache_base": 1.0
+      "cache_base": 1.0,
+      "por_que_aqui": "Começo da escada por regra: o Pelé da várzea abre o jogo."
     },
     {
       "id": "obina",
       "tier": 2,
-      "tier_original": 2,
       "estagio": 1,
       "nome_real": "Obina",
       "nome_parodia": "Obinão",
@@ -80,14 +78,13 @@
         "chuteira": "#f2c200"
       },
       "indice": 21.0,
-      "tier_sugerido": 4,
       "ovr": 62,
-      "cache_base": 2.7
+      "cache_base": 2.7,
+      "por_que_aqui": "Ídolo de torcida com poucos títulos grandes."
     },
     {
       "id": "walter",
       "tier": 3,
-      "tier_original": 3,
       "estagio": 1,
       "nome_real": "Walter",
       "nome_parodia": "Walterzão",
@@ -120,14 +117,13 @@
         "chuteira": "#ff6a00"
       },
       "indice": 10.7,
-      "tier_sugerido": 3,
       "ovr": 64,
-      "cache_base": 7.29
+      "cache_base": 7.29,
+      "por_que_aqui": "Artilheiro querido em vários clubes, sem passagem marcante pela seleção."
     },
     {
       "id": "deyverson",
       "tier": 4,
-      "tier_original": 4,
       "estagio": 1,
       "nome_real": "Deyverson",
       "nome_parodia": "Deyversão",
@@ -165,117 +161,13 @@
         "chuteira": "#e4002b"
       },
       "indice": 29.2,
-      "tier_sugerido": 5,
       "ovr": 66,
-      "cache_base": 19.68
-    },
-    {
-      "id": "souza",
-      "tier": 5,
-      "tier_original": 5,
-      "estagio": 1,
-      "nome_real": "Souza",
-      "nome_parodia": "Souza Caveirinha",
-      "posicao": "Centroavante",
-      "nacionalidade": "Brasil",
-      "stats": {
-        "gols": null,
-        "jogos": null,
-        "selecao_jogos": 0,
-        "selecao_gols": 0,
-        "titulos": [
-          "Copa do Brasil 2009",
-          "5 estaduais (Goiano 2006, Carioca 2007, 2008, Paulista 2009, Baiano 2012)"
-        ],
-        "premios": [
-          "Artilheiro do Brasileirão 2006 (17 gols)"
-        ]
-      },
-      "contagem": {
-        "copa_nacional": 1,
-        "estadual": 5,
-        "artilheiro_liga": 1
-      },
-      "fontes": [
-        "https://en.wikipedia.org/wiki/Rodrigo_de_Souza_Cardoso",
-        "https://www.lance.com.br/lancepedia/por-onde-anda-souza-caveirao-flamengo-vasco-corinthians.html"
-      ],
-      "frase_figurinha": "Foi o artilheiro isolado do Brasileirão de 2006 pelo Goiás, com 17 gols.",
-      "paleta": {
-        "pele": "#c68e64",
-        "cabelo": "#000000",
-        "camisa": "#c8102e",
-        "detalhe": "#111111",
-        "chuteira": "#ffffff"
-      },
-      "indice": 10.0,
-      "tier_sugerido": 2,
-      "ovr": 68,
-      "cache_base": 53.14
-    },
-    {
-      "id": "jo",
-      "tier": 6,
-      "tier_original": 6,
-      "estagio": 1,
-      "nome_real": "Jô",
-      "nome_parodia": "Jôzão",
-      "posicao": "Centroavante",
-      "nacionalidade": "Brasil",
-      "stats": {
-        "gols": 165,
-        "jogos": 551,
-        "selecao_jogos": 20,
-        "selecao_gols": 5,
-        "titulos": [
-          "Copa das Confederações 2013",
-          "Libertadores 2013",
-          "Brasileirão 2017",
-          "Copa do Brasil 2014",
-          "Recopa 2014",
-          "Paulista 2017",
-          "Mineiro 2013, 2015"
-        ],
-        "premios": [
-          "Bola de Ouro 2017",
-          "Craque e artilheiro do Brasileirão 2017",
-          "Artilheiro da Libertadores 2013",
-          "Artilheiro da J.League 2018"
-        ]
-      },
-      "contagem": {
-        "confederacoes": 1,
-        "libertadores": 1,
-        "liga": 1,
-        "copa_nacional": 1,
-        "estadual": 3,
-        "outros": 3,
-        "bola_ouro_br": 1,
-        "bola_prata_br": 1,
-        "craque_brasileirao": 1,
-        "artilheiro_liga": 2,
-        "melhor_torneio": 1
-      },
-      "fontes": [
-        "https://en.wikipedia.org/wiki/J%C3%B4"
-      ],
-      "frase_figurinha": "Estreou pelo Corinthians aos 16 anos e virou o mais jovem a jogar e marcar pelo time profissional.",
-      "paleta": {
-        "pele": "#4a2c1a",
-        "cabelo": "#0f0f0f",
-        "camisa": "#ffffff",
-        "detalhe": "#111111",
-        "chuteira": "#00a3e0"
-      },
-      "indice": 67.5,
-      "tier_sugerido": 7,
-      "ovr": 71,
-      "cache_base": 143.49
+      "cache_base": 19.68,
+      "por_que_aqui": "Saiu do banco para decidir a Libertadores de 2021."
     },
     {
       "id": "diego_souza",
-      "tier": 7,
-      "tier_original": 7,
+      "tier": 5,
       "estagio": 1,
       "nome_real": "Diego Souza",
       "nome_parodia": "Diego Souzão",
@@ -313,14 +205,113 @@
         "chuteira": "#111111"
       },
       "indice": 38.7,
-      "tier_sugerido": 6,
+      "ovr": 68,
+      "cache_base": 53.14,
+      "por_que_aqui": "Muitos gols no Brasil, mas pouca seleção."
+    },
+    {
+      "id": "cassio",
+      "tier": 6,
+      "estagio": 1,
+      "nome_real": "Cássio",
+      "nome_parodia": "Cassião Paredão",
+      "posicao": "Goleiro",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 0,
+        "jogos": 816,
+        "selecao_jogos": 1,
+        "selecao_gols": 0,
+        "titulos": [
+          "Libertadores 2012",
+          "Mundial de Clubes 2012",
+          "Copa América 2019 (no elenco)",
+          "2 Brasileirões (2015, 2017)",
+          "Eredivisie 2008",
+          "Recopa 2013",
+          "5 estaduais"
+        ],
+        "premios": [
+          "Bola de Ouro do Mundial de Clubes 2012",
+          "Seleção do Brasileirão 2015",
+          "Melhor goleiro do Brasil (Mesa Redonda) 2015, 2017, 2022"
+        ]
+      },
+      "contagem": {
+        "libertadores": 1,
+        "mundial_clubes": 1,
+        "continental_selecao": 1,
+        "liga": 3,
+        "estadual": 5,
+        "outros": 4,
+        "melhor_torneio": 1,
+        "selecao_campeonato": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/C%C3%A1ssio_(footballer,_born_1987)"
+      ],
+      "frase_figurinha": "Desde 2019 é o jogador com mais títulos da história do Corinthians.",
+      "paleta": {
+        "pele": "#f0cfae",
+        "cabelo": "#2b1b10",
+        "camisa": "#3a3a3a",
+        "detalhe": "#ffffff",
+        "chuteira": "#ff6a00"
+      },
+      "por_que_aqui": "Goleiro que ganhou Libertadores e Mundial, ídolo do Corinthians.",
+      "indice": 48.2,
+      "ovr": 71,
+      "cache_base": 143.49
+    },
+    {
+      "id": "felipe_melo",
+      "tier": 7,
+      "estagio": 1,
+      "nome_real": "Felipe Melo",
+      "nome_parodia": "Felipe Pitbull",
+      "posicao": "Volante / zagueiro",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 57,
+        "jogos": 653,
+        "selecao_jogos": 22,
+        "selecao_gols": 2,
+        "titulos": [
+          "3 Libertadores (2020, 2021, 2023)",
+          "Copa das Confederações 2009",
+          "3 Ligas turcas",
+          "Brasileirão 2018",
+          "Copa do Brasil 2020",
+          "3 estaduais"
+        ],
+        "premios": []
+      },
+      "contagem": {
+        "libertadores": 3,
+        "confederacoes": 1,
+        "liga": 4,
+        "copa_nacional": 1,
+        "estadual": 3
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Felipe_Melo"
+      ],
+      "frase_figurinha": "Em 2012 foi para o gol do Galatasaray depois da expulsão do goleiro e ainda defendeu um pênalti.",
+      "paleta": {
+        "pele": "#d6a57c",
+        "cabelo": "#1a1a1a",
+        "camisa": "#7b1e2b",
+        "detalhe": "#1f6b3a",
+        "chuteira": "#111111"
+      },
+      "por_que_aqui": "Três Libertadores e passagem pela seleção na Copa de 2010.",
+      "indice": 59.7,
       "ovr": 73,
       "cache_base": 387.42
     },
     {
       "id": "fred",
       "tier": 8,
-      "tier_original": 8,
       "estagio": 1,
       "nome_real": "Fred",
       "nome_parodia": "Fredão",
@@ -370,14 +361,13 @@
         "chuteira": "#ffffff"
       },
       "indice": 104.6,
-      "tier_sugerido": 9,
       "ovr": 75,
-      "cache_base": 1046.04
+      "cache_base": 1046.04,
+      "por_que_aqui": "Campeão brasileiro em 2010 e 2012 e da Copa das Confederações 2013."
     },
     {
       "id": "gabigol",
       "tier": 9,
-      "tier_original": 9,
       "estagio": 1,
       "nome_real": "Gabigol",
       "nome_parodia": "Gabigolaço",
@@ -426,14 +416,13 @@
         "chuteira": "#ff2bd6"
       },
       "indice": 94.6,
-      "tier_sugerido": 8,
       "ovr": 77,
-      "cache_base": 2824.3
+      "cache_base": 2824.3,
+      "por_que_aqui": "Decisivo em duas finais de Libertadores pelo Flamengo."
     },
     {
       "id": "hulk",
       "tier": 10,
-      "tier_original": 10,
       "estagio": 1,
       "nome_real": "Hulk",
       "nome_parodia": "Hulkão",
@@ -482,116 +471,66 @@
         "chuteira": "#39ff14"
       },
       "indice": 109.0,
-      "tier_sugerido": 10,
       "ovr": 79,
-      "cache_base": 7625.6
+      "cache_base": 7625.6,
+      "por_que_aqui": "Topo da várzea: ídolo no Porto e no Atlético-MG, jogou Copa pela seleção."
     },
     {
-      "id": "edmundo",
+      "id": "taffarel",
       "tier": 11,
-      "tier_original": 11,
       "estagio": 2,
-      "nome_real": "Edmundo",
-      "nome_parodia": "Edmundo Fera",
-      "posicao": "Atacante",
+      "nome_real": "Taffarel",
+      "nome_parodia": "Taffarelzão",
+      "posicao": "Goleiro",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 186,
-        "jogos": 414,
-        "selecao_jogos": 37,
-        "selecao_gols": 9,
+        "gols": 0,
+        "jogos": 447,
+        "selecao_jogos": 101,
+        "selecao_gols": 0,
         "titulos": [
-          "Copa América 1997",
-          "3 Brasileirões (1993, 1994, 1997)",
-          "3 estaduais"
+          "Copa do Mundo 1994",
+          "2 Copas América (1989, 1997)",
+          "Copa da UEFA 2000",
+          "Supercopa da UEFA 2000",
+          "2 Ligas turcas",
+          "Mundial Sub-20 1985"
         ],
         "premios": [
-          "Bola de Ouro 1997",
-          "Artilheiro do Brasileirão 1997",
-          "Bola de Prata 1993, 1997",
-          "Seleção sul-americana 1995, 1997"
+          "Bola de Ouro (Brasil) 1988",
+          "Bola de Prata 1987, 1988",
+          "Melhor em campo na final da Copa da UEFA 2000"
         ]
       },
       "contagem": {
-        "continental_selecao": 1,
-        "liga": 3,
-        "estadual": 3,
+        "copa": 1,
+        "continental_selecao": 2,
+        "uefa_secundaria": 1,
+        "liga": 2,
+        "sub20": 1,
         "bola_ouro_br": 1,
         "bola_prata_br": 2,
-        "artilheiro_liga": 1,
         "outros": 3
       },
       "fontes": [
-        "https://en.wikipedia.org/wiki/Edmundo_(footballer)"
+        "https://en.wikipedia.org/wiki/Cl%C3%A1udio_Taffarel"
       ],
-      "frase_figurinha": "Em 1997, pelo Vasco, foi campeão, artilheiro e Bola de Ouro do Brasileirão.",
+      "frase_figurinha": "Defendeu o pênalti do Massaro na disputa que deu o tetra ao Brasil contra a Itália, em 1994.",
       "paleta": {
-        "pele": "#c79a74",
-        "cabelo": "#1c1c1c",
-        "camisa": "#ffffff",
-        "detalhe": "#111111",
+        "pele": "#f2d2b4",
+        "cabelo": "#3b2a1a",
+        "camisa": "#2a5bd7",
+        "detalhe": "#f7d117",
         "chuteira": "#111111"
       },
-      "indice": 68.7,
-      "tier_sugerido": 12,
+      "por_que_aqui": "Abre o estádio: goleiro do tetra em 1994.",
+      "indice": 92.2,
       "ovr": 80,
       "cache_base": 20589.11
     },
     {
-      "id": "marcelinho_carioca",
-      "tier": 12,
-      "tier_original": 12,
-      "estagio": 2,
-      "nome_real": "Marcelinho Carioca",
-      "nome_parodia": "Marcelinho Pé de Anjo",
-      "posicao": "Meia",
-      "nacionalidade": "Brasil",
-      "stats": {
-        "gols": 230,
-        "jogos": 636,
-        "selecao_jogos": 4,
-        "selecao_gols": 2,
-        "titulos": [
-          "Mundial de Clubes 2000",
-          "3 Brasileirões",
-          "Copa do Brasil 1995",
-          "7 estaduais"
-        ],
-        "premios": [
-          "Bola de Ouro 1999",
-          "Bola de Prata 1994, 1999, 2003",
-          "Seleção sul-americana 1998"
-        ]
-      },
-      "contagem": {
-        "mundial_clubes": 1,
-        "liga": 3,
-        "copa_nacional": 1,
-        "estadual": 7,
-        "bola_ouro_br": 1,
-        "bola_prata_br": 3,
-        "outros": 1
-      },
-      "fontes": [
-        "https://en.wikipedia.org/wiki/Marcelinho_Carioca"
-      ],
-      "frase_figurinha": "É apontado como o recordista de gols de falta da história, com 78 gols oficiais.",
-      "paleta": {
-        "pele": "#e2b48c",
-        "cabelo": "#2a1a0c",
-        "camisa": "#ffffff",
-        "detalhe": "#111111",
-        "chuteira": "#111111"
-      },
-      "indice": 59.9,
-      "tier_sugerido": 11,
-      "ovr": 81,
-      "cache_base": 55590.61
-    },
-    {
       "id": "adriano",
-      "tier": 13,
-      "tier_original": 13,
+      "tier": 12,
       "estagio": 2,
       "nome_real": "Adriano Imperador",
       "nome_parodia": "Imperadorzão",
@@ -637,14 +576,68 @@
         "chuteira": "#ffffff"
       },
       "indice": 106.2,
-      "tier_sugerido": 13,
+      "ovr": 81,
+      "cache_base": 55590.61,
+      "por_que_aqui": "Imperador da Inter e artilheiro da Copa América 2004."
+    },
+    {
+      "id": "thiago_silva",
+      "tier": 13,
+      "estagio": 2,
+      "nome_real": "Thiago Silva",
+      "nome_parodia": "Monstrão",
+      "posicao": "Zagueiro",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 63,
+        "jogos": 1013,
+        "selecao_jogos": 113,
+        "selecao_gols": 7,
+        "titulos": [
+          "Champions 2021",
+          "Mundial de Clubes 2021",
+          "Copa América 2019",
+          "Copa das Confederações 2013",
+          "7 Ligue 1",
+          "Serie A 2011",
+          "Copa do Brasil 2007"
+        ],
+        "premios": [
+          "3 FIFPro World XI (2013 a 2015)",
+          "3 seleções da UEFA",
+          "Seleção da Copa das Confederações 2013"
+        ]
+      },
+      "contagem": {
+        "champions": 1,
+        "mundial_clubes": 1,
+        "continental_selecao": 1,
+        "confederacoes": 1,
+        "liga": 9,
+        "copa_nacional": 1,
+        "fifpro": 3,
+        "uefa_time": 3,
+        "outros": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Thiago_Silva"
+      ],
+      "frase_figurinha": "Na Rússia, no início da carreira, passou seis meses internado com tuberculose antes de virar um dos maiores zagueiros do mundo.",
+      "paleta": {
+        "pele": "#7a4a2e",
+        "cabelo": "#0d0d0d",
+        "camisa": "#7b1e2b",
+        "detalhe": "#1f6b3a",
+        "chuteira": "#ffffff"
+      },
+      "por_que_aqui": "Um dos zagueiros mais vencedores da sua geração, campeão da Champions.",
+      "indice": 111.0,
       "ovr": 82,
       "cache_base": 150094.64
     },
     {
       "id": "roberto_carlos",
       "tier": 14,
-      "tier_original": 14,
       "estagio": 2,
       "nome_real": "Roberto Carlos",
       "nome_parodia": "Roberto Canhão",
@@ -695,14 +688,13 @@
         "chuteira": "#111111"
       },
       "indice": 174.1,
-      "tier_sugerido": 17,
       "ovr": 83,
-      "cache_base": 405255.52
+      "cache_base": 405255.52,
+      "por_que_aqui": "Lateral campeão do mundo em 2002 e tricampeão da Champions."
     },
     {
       "id": "cafu",
       "tier": 15,
-      "tier_original": 15,
       "estagio": 2,
       "nome_real": "Cafu",
       "nome_parodia": "Capitão Cafuzão",
@@ -754,14 +746,13 @@
         "chuteira": "#111111"
       },
       "indice": 171.8,
-      "tier_sugerido": 15,
       "ovr": 84,
-      "cache_base": 1094189.89
+      "cache_base": 1094189.89,
+      "por_que_aqui": "Único jogador em três finais de Copa seguidas e capitão do penta."
     },
     {
       "id": "rivaldo",
       "tier": 16,
-      "tier_original": 16,
       "estagio": 2,
       "nome_real": "Rivaldo",
       "nome_parodia": "Rivalduzo",
@@ -816,14 +807,13 @@
         "chuteira": "#ffffff"
       },
       "indice": 194.7,
-      "tier_sugerido": 19,
       "ovr": 85,
-      "cache_base": 2954312.71
+      "cache_base": 2954312.71,
+      "por_que_aqui": "Bola de Ouro 1999 e peça-chave do penta."
     },
     {
       "id": "romario",
       "tier": 17,
-      "tier_original": 17,
       "estagio": 2,
       "nome_real": "Romário",
       "nome_parodia": "Baixinho Romarinho",
@@ -875,14 +865,13 @@
         "chuteira": "#111111"
       },
       "indice": 222.2,
-      "tier_sugerido": 20,
       "ovr": 86,
-      "cache_base": 7976644.31
+      "cache_base": 7976644.31,
+      "por_que_aqui": "Herói do tetra e melhor jogador da Copa de 1994."
     },
     {
       "id": "kaka",
       "tier": 18,
-      "tier_original": 18,
       "estagio": 2,
       "nome_real": "Kaká",
       "nome_parodia": "Kakazinho",
@@ -933,14 +922,13 @@
         "chuteira": "#ffffff"
       },
       "indice": 157.9,
-      "tier_sugerido": 14,
       "ovr": 87,
-      "cache_base": 21536939.63
+      "cache_base": 21536939.63,
+      "por_que_aqui": "Último brasileiro com Bola de Ouro, em 2007."
     },
     {
       "id": "ronaldinho",
       "tier": 19,
-      "tier_original": 19,
       "estagio": 2,
       "nome_real": "Ronaldinho Gaúcho",
       "nome_parodia": "Bruxinho Gaúcho",
@@ -993,14 +981,13 @@
         "chuteira": "#ffffff"
       },
       "indice": 188.1,
-      "tier_sugerido": 18,
       "ovr": 88,
-      "cache_base": 58149737.0
+      "cache_base": 58149737.0,
+      "por_que_aqui": "Bola de Ouro 2005 e o jogador mais mágico da sua época."
     },
     {
       "id": "zico",
       "tier": 20,
-      "tier_original": 20,
       "estagio": 2,
       "nome_real": "Zico",
       "nome_parodia": "Galinho",
@@ -1051,124 +1038,117 @@
         "chuteira": "#111111"
       },
       "indice": 172.0,
-      "tier_sugerido": 16,
       "ovr": 89,
-      "cache_base": 157004289.91
+      "cache_base": 157004289.91,
+      "por_que_aqui": "Topo do estádio: o maior ídolo do Flamengo e da geração de 1982."
     },
     {
-      "id": "iniesta",
+      "id": "yashin",
       "tier": 21,
-      "tier_original": 21,
       "estagio": 3,
-      "nome_real": "Iniesta",
-      "nome_parodia": "Iniestinha",
-      "posicao": "Meio-campista",
-      "nacionalidade": "Espanha",
+      "nome_real": "Yashin",
+      "nome_parodia": "Aranha Negra",
+      "posicao": "Goleiro",
+      "nacionalidade": "União Soviética",
       "stats": {
-        "gols": 79,
-        "jogos": 756,
-        "selecao_jogos": 131,
-        "selecao_gols": 13,
+        "gols": 0,
+        "jogos": 432,
+        "selecao_jogos": 74,
+        "selecao_gols": 0,
         "titulos": [
-          "Copa do Mundo 2010",
-          "2 Euros",
-          "4 Champions",
-          "3 Mundiais de Clubes",
-          "9 La Ligas"
+          "Eurocopa 1960",
+          "Ouro olímpico 1956",
+          "5 campeonatos soviéticos"
         ],
         "premios": [
-          "Vice da Bola de Ouro 2010",
-          "Melhor jogador da Europa 2012",
-          "Melhor jogador da Euro 2012",
-          "9 FIFPro World XI",
-          "6 seleções da UEFA"
+          "Bola de Ouro 1963",
+          "Seleção da Euro 1960 e 1964",
+          "Time do século XX",
+          "Mais de 150 pênaltis defendidos"
         ]
       },
       "contagem": {
-        "copa": 1,
-        "continental_selecao": 2,
-        "champions": 4,
-        "mundial_clubes": 3,
-        "liga": 9,
-        "podio_premio": 1,
-        "melhor_continente": 1,
-        "melhor_torneio": 1,
-        "fifpro": 9,
-        "uefa_time": 6
+        "continental_selecao": 1,
+        "olimpico": 1,
+        "liga": 5,
+        "bola_de_ouro": 1,
+        "outros": 4
       },
       "fontes": [
-        "https://en.wikipedia.org/wiki/Andr%C3%A9s_Iniesta"
+        "https://en.wikipedia.org/wiki/Lev_Yashin",
+        "https://topendsports.com/sport/soccer/awards/ballondor-dream-team.htm"
       ],
-      "frase_figurinha": "Único eleito o melhor em campo numa final de Copa, numa final de Euro e numa final de Champions.",
+      "frase_figurinha": "Único goleiro da história a ganhar a Bola de Ouro, em 1963.",
       "paleta": {
-        "pele": "#f0cfb0",
-        "cabelo": "#5a3d24",
-        "camisa": "#c60b1e",
-        "detalhe": "#ffc400",
+        "pele": "#f3d9c2",
+        "cabelo": "#2a2a2a",
+        "camisa": "#111111",
+        "detalhe": "#c8102e",
         "chuteira": "#111111"
       },
-      "indice": 228.0,
-      "tier_sugerido": 24,
+      "por_que_aqui": "Abre a noite europeia: goleiro do time dos sonhos da Bola de Ouro.",
+      "indice": 77.8,
       "ovr": 90,
       "cache_base": 423911582.75
     },
     {
-      "id": "modric",
+      "id": "maldini",
       "tier": 22,
-      "tier_original": 22,
       "estagio": 3,
-      "nome_real": "Modrić",
-      "nome_parodia": "Modriquinho",
-      "posicao": "Meio-campista",
-      "nacionalidade": "Croácia",
+      "nome_real": "Maldini",
+      "nome_parodia": "Maldinão",
+      "posicao": "Zagueiro / lateral-esquerdo",
+      "nacionalidade": "Itália",
       "stats": {
-        "gols": 113,
-        "jogos": 913,
-        "selecao_jogos": 208,
-        "selecao_gols": 30,
+        "gols": 40,
+        "jogos": 1028,
+        "selecao_jogos": 126,
+        "selecao_gols": 7,
         "titulos": [
-          "6 Champions",
-          "5 Mundiais de Clubes",
-          "4 La Ligas",
-          "Vice da Copa 2018 e 3º em 2022"
+          "5 Champions",
+          "7 Serie A",
+          "2 Intercontinentais",
+          "Mundial de Clubes 2007",
+          "Vice da Copa 1994 e da Euro 2000"
         ],
         "premios": [
-          "Bola de Ouro 2018",
-          "The Best FIFA 2018",
-          "Melhor jogador da Copa 2018",
-          "6 FIFPro World XI"
+          "3º na Bola de Ouro 1994 e 2003",
+          "Vice do Melhor do Mundo FIFA 1995",
+          "Seleção da Copa 1990, 1994",
+          "FIFA 100"
         ]
       },
       "contagem": {
-        "champions": 6,
-        "mundial_clubes": 5,
-        "liga": 4,
-        "bola_de_ouro": 1,
-        "fifa_melhor": 1,
-        "bola_ouro_copa": 1,
-        "fifpro": 6,
-        "uefa_time": 3
+        "champions": 5,
+        "liga": 7,
+        "mundial_clubes": 3,
+        "podio_premio": 3,
+        "fifpro": 1,
+        "uefa_time": 2,
+        "all_star_copa": 2,
+        "outros": 3,
+        "fifa100": 1
       },
       "fontes": [
-        "https://en.wikipedia.org/wiki/Luka_Modri%C4%87"
+        "https://en.wikipedia.org/wiki/Paolo_Maldini",
+        "https://topendsports.com/sport/soccer/awards/ballondor-dream-team.htm"
       ],
-      "frase_figurinha": "Sua Bola de Ouro de 2018 foi a primeira desde 2007 que não ficou com Messi nem com Cristiano.",
+      "frase_figurinha": "Ele e o pai, Cesare, foram capitães do Milan em títulos europeus, com 40 anos de diferença.",
       "paleta": {
-        "pele": "#f2d3b8",
-        "cabelo": "#c9a56b",
-        "camisa": "#ff0000",
-        "detalhe": "#ffffff",
+        "pele": "#e6bf9a",
+        "cabelo": "#3a2a1c",
+        "camisa": "#fb090b",
+        "detalhe": "#000000",
         "chuteira": "#111111"
       },
-      "indice": 235.9,
-      "tier_sugerido": 26,
+      "por_que_aqui": "Zagueiro do time dos sonhos da Bola de Ouro, cinco Champions.",
+      "indice": 163.3,
       "ovr": 91,
       "cache_base": 1144561273.43
     },
     {
       "id": "zidane",
       "tier": 23,
-      "tier_original": 23,
       "estagio": 3,
       "nome_real": "Zidane",
       "nome_parodia": "Zizouzão",
@@ -1219,14 +1199,13 @@
         "chuteira": "#111111"
       },
       "indice": 186.5,
-      "tier_sugerido": 21,
       "ovr": 92,
-      "cache_base": 3090315438.26
+      "cache_base": 3090315438.26,
+      "por_que_aqui": "Bola de Ouro 1998 e campeão do mundo com a França."
     },
     {
       "id": "beckenbauer",
       "tier": 24,
-      "tier_original": 24,
       "estagio": 3,
       "nome_real": "Beckenbauer",
       "nome_parodia": "Kaiserzão",
@@ -1277,14 +1256,13 @@
         "chuteira": "#111111"
       },
       "indice": 218.1,
-      "tier_sugerido": 23,
       "ovr": 93,
-      "cache_base": 8343851683.31
+      "cache_base": 8343851683.31,
+      "por_que_aqui": "Campeão do mundo como jogador e como técnico, duas Bolas de Ouro."
     },
     {
       "id": "cruyff",
       "tier": 25,
-      "tier_original": 25,
       "estagio": 3,
       "nome_real": "Cruyff",
       "nome_parodia": "Cruijffinho",
@@ -1329,14 +1307,13 @@
         "chuteira": "#111111"
       },
       "indice": 229.2,
-      "tier_sugerido": 25,
       "ovr": 94,
-      "cache_base": 22528399544.94
+      "cache_base": 22528399544.94,
+      "por_que_aqui": "Três Bolas de Ouro e criador do futebol total."
     },
     {
       "id": "ronaldo",
       "tier": 26,
-      "tier_original": 26,
       "estagio": 3,
       "nome_real": "Ronaldo Fenômeno",
       "nome_parodia": "Fenomenão",
@@ -1393,14 +1370,13 @@
         "chuteira": "#c0c0c0"
       },
       "indice": 277.4,
-      "tier_sugerido": 27,
       "ovr": 95,
-      "cache_base": 60826678771.34
+      "cache_base": 60826678771.34,
+      "por_que_aqui": "O Fenômeno: duas Copas, duas Bolas de Ouro."
     },
     {
       "id": "cristiano_ronaldo",
       "tier": 27,
-      "tier_original": 27,
       "estagio": 3,
       "nome_real": "Cristiano Ronaldo",
       "nome_parodia": "Cristiano Siuuu",
@@ -1448,14 +1424,13 @@
         "chuteira": "#ff3b3b"
       },
       "indice": 485.0,
-      "tier_sugerido": 28,
       "ovr": 96,
-      "cache_base": 164232032682.61
+      "cache_base": 164232032682.61,
+      "por_que_aqui": "Maior artilheiro da história, cinco Champions."
     },
     {
       "id": "maradona",
       "tier": 28,
-      "tier_original": 28,
       "estagio": 3,
       "nome_real": "Maradona",
       "nome_parodia": "Pibe Dieguito",
@@ -1503,14 +1478,13 @@
         "chuteira": "#111111"
       },
       "indice": 201.7,
-      "tier_sugerido": 22,
       "ovr": 97,
-      "cache_base": 443426488243.04
+      "cache_base": 443426488243.04,
+      "por_que_aqui": "Ganhou a Copa de 1986 quase sozinho."
     },
     {
       "id": "messi",
       "tier": 29,
-      "tier_original": 29,
       "estagio": 3,
       "nome_real": "Messi",
       "nome_parodia": "Pulguinha",
@@ -1560,14 +1534,13 @@
         "chuteira": "#d4af37"
       },
       "indice": 642.3,
-      "tier_sugerido": 29,
       "ovr": 98,
-      "cache_base": 1197251518256.2
+      "cache_base": 1197251518256.2,
+      "por_que_aqui": "Oito Bolas de Ouro e campeão do mundo em 2022."
     },
     {
       "id": "pele",
       "tier": 30,
-      "tier_original": 30,
       "estagio": 3,
       "nome_real": "Pelé",
       "nome_parodia": "Edsinho, o Rei",
@@ -1618,9 +1591,9 @@
         "chuteira": "#d4af37"
       },
       "indice": 460.8,
-      "tier_sugerido": 30,
       "ovr": 99,
-      "cache_base": 3232579099291.75
+      "cache_base": 3232579099291.75,
+      "por_que_aqui": "Fim da escada por regra: o Rei, três Copas do Mundo."
     }
   ]
 }
