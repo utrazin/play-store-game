@@ -23,14 +23,14 @@ static func desenhar(ci: CanvasItem, centro: Vector2, alt: float, t: Dictionary)
 	_linha_fechada(ci, forma, Texto.TINTA, traco)
 	# símbolo no meio
 	var cs := centro + Vector2(0, -alt * 0.04)
-	var tam := alt * 0.36
+	var tam := alt * 0.46
 	var cor_simb := _cor_do_simbolo(c1, c2)
 	match String(l["simbolo"]):
 		"letra", "monograma":
 			var sigla := MeuTime.sigla(String(l["nome"]))
 			var duas := String(l["simbolo"]) == "monograma"
-			var sg := sigla.substr(0, 2) if duas else sigla.substr(0, 1)
-			var tl := int(alt * (0.3 if duas else 0.42))
+			var sg := sigla.substr(0, 3) if duas else sigla.substr(0, 1)
+			var tl := int(alt * ((0.36 if sg.length() <= 2 else 0.27) if duas else 0.46))
 			_texto(ci, sg, Texto.LUCKIEST, tl, cs + Vector2(0, alt * (0.11 if duas else 0.15)), cor_simb, traco)
 		_:
 			var partes := _simbolo(String(l["simbolo"]), cs, tam)
@@ -104,10 +104,17 @@ static func _forma(tipo: String, c: Vector2, alt: float) -> PackedVector2Array:
 			p.append(c + Vector2(0, h))
 			p.append(c + Vector2(-w * 1.08, 0))
 		"triangulo":
-			p.append(c + Vector2(-w * 1.05, -h * 0.9))
-			p.append(c + Vector2(w * 1.05, -h * 0.9))
-			p.append(c + Vector2(w * 0.12, h * 0.92))
-			p.append(c + Vector2(-w * 0.12, h * 0.92))
+			# como o do São Paulo: topo reto, cantos redondos e lados levemente abaulados até a ponta
+			_arco(p, c + Vector2(-w * 0.86, -h * 0.78), w * 0.2, PI * 0.92, PI * 1.5)
+			_arco(p, c + Vector2(w * 0.86, -h * 0.78), w * 0.2, PI * 1.5, TAU * 1.04)
+			for i in range(1, 14):
+				var s := i / 14.0
+				var x := lerpf(w * 1.04, 0.0, s) + sin(s * PI) * w * 0.16
+				p.append(c + Vector2(x, lerpf(-h * 0.74, h * 0.96, s)))
+			for i in range(1, 14):
+				var s := 1.0 - i / 14.0
+				var x := lerpf(w * 1.04, 0.0, s) + sin(s * PI) * w * 0.16
+				p.append(c + Vector2(-x, lerpf(-h * 0.74, h * 0.96, s)))
 		"bico":
 			# topo reto com cantos arredondados, lados retos e um bico comprido embaixo
 			_arco(p, c + Vector2(-w * 0.8, -h * 0.76), w * 0.2, PI, PI * 1.5)
@@ -122,18 +129,23 @@ static func _forma(tipo: String, c: Vector2, alt: float) -> PackedVector2Array:
 				p.append(c + Vector2(-w * (1.0 - s) * (1.0 - s * 0.15), h * 0.12 + h * 0.86 * s))
 			p.append(c + Vector2(-w, h * 0.12))
 		"praiano":
-			# pontas para fora em cima, borda de cima afundada e a base redonda com bico
-			p.append(c + Vector2(-w * 1.08, -h * 0.98))
+			# como o do Santos: as duas pontas do topo pra cima, topo afundado no meio,
+			# lados retos e a base em curva até um bico
+			p.append(c + Vector2(-w * 0.98, -h * 0.98))
 			for i in range(1, 12):
 				var s := i / 12.0
-				p.append(c + Vector2(-w + w * 2.0 * s, -h * 0.84 + sin(s * PI) * h * 0.1))
-			p.append(c + Vector2(w * 1.08, -h * 0.98))
-			p.append(c + Vector2(w * 0.94, -h * 0.4))
+				p.append(c + Vector2(lerpf(-w * 0.86, w * 0.86, s), -h * 0.8 + sin(s * PI) * h * 0.06))
+			p.append(c + Vector2(w * 0.98, -h * 0.98))
+			p.append(c + Vector2(w * 0.9, -h * 0.68))
+			p.append(c + Vector2(w * 0.9, h * 0.1))
 			for i in range(1, 14):
-				var a := PI * i / 14.0
-				var y := -h * 0.4 + sin(a) * h * 1.3
-				p.append(c + Vector2(cos(a) * w * 0.94, minf(y, h * 0.96)))
-			p.append(c + Vector2(-w * 0.94, -h * 0.4))
+				var s := i / 14.0
+				p.append(c + Vector2(w * 0.9 * cos(s * PI * 0.5), h * 0.1 + h * 0.86 * sin(s * PI * 0.5)))
+			for i in range(1, 14):
+				var s := 1.0 - i / 14.0
+				p.append(c + Vector2(-w * 0.9 * cos(s * PI * 0.5), h * 0.1 + h * 0.86 * sin(s * PI * 0.5)))
+			p.append(c + Vector2(-w * 0.9, h * 0.1))
+			p.append(c + Vector2(-w * 0.9, -h * 0.68))
 		"nobre":
 			# duas ondas em cima que se encontram no meio, lados retos e ponta embaixo
 			for i in 13:
@@ -172,23 +184,17 @@ static func _forma(tipo: String, c: Vector2, alt: float) -> PackedVector2Array:
 			for i in 40:
 				var a := TAU * i / 40.0
 				p.append(c + Vector2(cos(a) * w * 0.98, sin(a) * h * 0.96))
-		_:  # clássico: topo reto com ombros, lados descendo em curva até a ponta
-			p.append(c + Vector2(-w, -h * 0.86))
-			p.append(c + Vector2(-w * 0.55, -h * 0.96))
-			p.append(c + Vector2(w * 0.55, -h * 0.96))
-			p.append(c + Vector2(w, -h * 0.86))
-			p.append(c + Vector2(w, -h * 0.1))
-			for i in range(1, 12):
-				var s := i / 12.0
-				var x := w * (1.0 - s)
-				var y := -h * 0.1 + (h * 1.1) * sin(s * PI * 0.5)
-				p.append(c + Vector2(x, y))
-			for i in range(0, 12):
-				var s := 1.0 - i / 12.0
-				var x := -w * (1.0 - s)
-				var y := -h * 0.1 + (h * 1.1) * sin(s * PI * 0.5)
-				p.append(c + Vector2(x, y))
-			p.append(c + Vector2(-w, -h * 0.1))
+		_:  # clássico, o do Flamengo e do Galo: topo reto, cantos vivos, lado reto até a metade e curva até a ponta
+			p.append(c + Vector2(-w, -h * 0.94))
+			p.append(c + Vector2(w, -h * 0.94))
+			p.append(c + Vector2(w, h * 0.02))
+			for i in range(1, 14):
+				var s := i / 14.0
+				p.append(c + Vector2(w * cos(s * PI * 0.5), h * 0.02 + h * 0.94 * pow(sin(s * PI * 0.5), 1.25)))
+			for i in range(1, 14):
+				var s := 1.0 - i / 14.0
+				p.append(c + Vector2(-w * cos(s * PI * 0.5), h * 0.02 + h * 0.94 * pow(sin(s * PI * 0.5), 1.25)))
+			p.append(c + Vector2(-w, h * 0.02))
 	return p
 
 
@@ -258,16 +264,29 @@ static func _simbolo(tipo: String, c: Vector2, tam: float) -> Array[PackedVector
 		"coroa":
 			out.append(_pts(c, r, [Vector2(-0.9, 0.6), Vector2(-1.0, -0.6), Vector2(-0.5, -0.05), Vector2(0, -0.85),
 				Vector2(0.5, -0.05), Vector2(1.0, -0.6), Vector2(0.9, 0.6)]))
+			out.append(_pts(c, r, [Vector2(-0.95, 0.62), Vector2(0.95, 0.62), Vector2(0.95, 0.86), Vector2(-0.95, 0.86)]))
+			for x: float in [-1.0, 0.0, 1.0]:
+				out.append(_circulo(c + Vector2(x, -0.72 if x == 0.0 else -0.62) * r + Vector2(0, -r * 0.12), r * 0.13, 12))
 		"cruz":
-			# cruz de pontas largas
-			var q := PackedVector2Array()
+			# cruz de Malta, a do Vasco: quatro braços que abrem pra fora, cada um com o corte em V na ponta
 			for k in 4:
 				var a := k * PI * 0.5
-				for v in [Vector2(0.18, 0.18), Vector2(0.95, 0.42), Vector2(0.95, -0.42)]:
+				var braco := PackedVector2Array()
+				for v in [Vector2(0.0, 0.0), Vector2(1.0, -0.62), Vector2(0.72, 0.0), Vector2(1.0, 0.62)]:
 					var vv: Vector2 = v
-					q.append(c + vv.rotated(a) * r)
-			out.append(_ordenar(q, c))
+					braco.append(c + vv.rotated(a) * r * 1.05)
+				out.append(braco)
 		"ancora":
+			# dois remos cruzados atrás da âncora, como no escudo do Corinthians
+			for lado: float in [-1.0, 1.0]:
+				var dir := Vector2(lado * 0.7, 1.0).normalized()
+				var nor := Vector2(-dir.y, dir.x)
+				var cabo := PackedVector2Array([c - dir * r * 1.05 - nor * r * 0.05, c + dir * r * 0.55 - nor * r * 0.05,
+					c + dir * r * 0.55 + nor * r * 0.05, c - dir * r * 1.05 + nor * r * 0.05])
+				out.append(cabo)
+				var pa := c + dir * r * 0.78
+				out.append(PackedVector2Array([pa - dir * r * 0.26 - nor * r * 0.17, pa + dir * r * 0.26 - nor * r * 0.13,
+					pa + dir * r * 0.3, pa + dir * r * 0.26 + nor * r * 0.13, pa - dir * r * 0.26 + nor * r * 0.17]))
 			out.append(_pts(c, r, [Vector2(-0.12, -0.62), Vector2(0.12, -0.62), Vector2(0.12, 0.78), Vector2(-0.12, 0.78)]))
 			out.append(_pts(c, r, [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, -0.32), Vector2(-0.5, -0.32)]))
 			out.append(_circulo(c + Vector2(0, -0.8) * r, r * 0.2, 16))
@@ -296,6 +315,13 @@ static func _simbolo(tipo: String, c: Vector2, tam: float) -> Array[PackedVector
 			out.append(q)
 		"sol":
 			out.append(_estrela(c, r * 1.0, r * 0.62, 12, -PI / 2))
+		"cruzeiro":
+			# o Cruzeiro do Sul: quatro estrelas em cruz e a pequenininha do lado
+			for e: Array in [[Vector2(0, -0.78), 0.34], [Vector2(0.62, -0.1), 0.3], [Vector2(0, 0.8), 0.38],
+					[Vector2(-0.55, 0.05), 0.26], [Vector2(0.3, 0.3), 0.16]]:
+				var pos: Vector2 = e[0]
+				var rr: float = e[1]
+				out.append(_estrela(c + pos * r, r * rr, r * rr * 0.42, 5, -PI / 2))
 		_:
 			out.append(_estrela(c, r, r * 0.45, 5, -PI / 2))
 	return out

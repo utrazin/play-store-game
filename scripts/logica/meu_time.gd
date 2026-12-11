@@ -14,9 +14,9 @@ const CORES := [
 const FORMAS := ["classico", "redondo", "frances", "losango", "triangulo", "bico", "praiano", "nobre", "castelo", "oval"]
 const NOMES_FORMA := {"classico": "Clássico", "redondo": "Redondo", "frances": "Francês", "losango": "Losango",
 	"triangulo": "Flâmula", "bico": "Bico", "praiano": "Praiano", "nobre": "Nobre", "castelo": "Castelo", "oval": "Oval"}
-const SIMBOLOS := ["estrela", "bola", "raio", "coroa", "letra", "cruz", "ancora", "estrelas", "coracao", "sol", "monograma"]
+const SIMBOLOS := ["estrela", "bola", "raio", "coroa", "letra", "cruz", "ancora", "estrelas", "coracao", "sol", "monograma", "cruzeiro"]
 const NOMES_SIMBOLO := {"estrela": "Estrela", "bola": "Bola", "raio": "Raio", "coroa": "Coroa", "letra": "Inicial",
-	"cruz": "Cruz", "ancora": "Âncora", "estrelas": "Três estrelas", "coracao": "Coração", "sol": "Sol", "monograma": "Duas letras"}
+	"cruz": "Cruz", "ancora": "Âncora", "estrelas": "Três estrelas", "coracao": "Coração", "sol": "Sol", "monograma": "Siglas", "cruzeiro": "Cruzeiro do Sul"}
 const PADROES := ["lisa", "listras", "aros", "faixa", "metade", "finas", "centro", "quartos", "ombros", "v"]
 const NOMES_PADRAO := {"lisa": "Lisa", "listras": "Listrada", "aros": "Faixas deitadas", "faixa": "Faixa diagonal",
 	"metade": "Meio a meio", "finas": "Listras finas", "centro": "Faixa no meio", "quartos": "Quadrantes",

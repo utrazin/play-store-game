@@ -3,7 +3,7 @@
  "estagio_2": [
   {
    "nome": "Rubro-Negro Carioca",
-   "forma": "nobre",
+   "forma": "classico",
    "simbolo": "monograma",
    "padrao": "aros",
    "cor1": "#c8102e",
@@ -51,7 +51,7 @@
   },
   {
    "nome": "Tricolor Laranjeiras",
-   "forma": "frances",
+   "forma": "nobre",
    "simbolo": "monograma",
    "padrao": "listras",
    "cor1": "#7b1e2b",
@@ -67,8 +67,8 @@
   },
   {
    "nome": "Galo das Gerais",
-   "forma": "castelo",
-   "simbolo": "estrela",
+   "forma": "classico",
+   "simbolo": "monograma",
    "padrao": "listras",
    "cor1": "#111111",
    "cor2": "#ffffff"
@@ -76,7 +76,7 @@
   {
    "nome": "Raposa Celeste",
    "forma": "redondo",
-   "simbolo": "estrelas",
+   "simbolo": "cruzeiro",
    "padrao": "lisa",
    "cor1": "#1d4f91",
    "cor2": "#ffffff"
