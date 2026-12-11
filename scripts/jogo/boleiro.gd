@@ -97,6 +97,9 @@ func pode_interagir() -> bool:
 	return not reservado and modo != Modo.FUNDINDO and modo != Modo.ENTRANDO
 
 
+var _chave_desenho := Vector3(-1, -1, -1)
+
+
 func _process(delta: float) -> void:
 	_t_modo += delta
 	_t_toque = maxf(0.0, _t_toque - delta)
@@ -124,7 +127,11 @@ func _process(delta: float) -> void:
 			_t_moeda = _novo_t_moeda()
 			soltou_moeda.emit(self)
 	_aplicar_corpo()
-	queue_redraw()
+	# a sombra só muda quando ele pula/amassa ou está destacado: não redesenha à toa
+	var chave := Vector3(roundf((elev + _bob) * 0.5), roundf(squash.x * 100.0), destaque)
+	if destaque > 0.0 or chave != _chave_desenho:
+		_chave_desenho = chave
+		queue_redraw()
 
 
 func _aplicar_corpo() -> void:

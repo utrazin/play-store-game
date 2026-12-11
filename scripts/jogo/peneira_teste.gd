@@ -129,6 +129,10 @@ func tocar() -> void:
 
 func _acertar() -> void:
 	acertos += 1
+	# cada acerto sobe meio tom: a escada "canta" enquanto o boleiro sobe
+	Juice.som("acerto", pow(2.0, (acertos - 1) * 2.0 / 12.0))
+	Juice.vibrar(25, 0.4)
+	Faiscas.soltar(_prancheta, CENTRO_DIAL + Vector2(0, -RAIO * 0.6), Faiscas.Tipo.ESTRELAS, 10, 0.8)
 	_flash = 1.0
 	_flash_cor = COR_VERDE
 	var y_novo := _y_degrau(acertos)
@@ -137,6 +141,10 @@ func _acertar() -> void:
 	_pular_retrato(acertos)
 	if acertos >= escada.size() - 1:
 		_terminar("CRAVOU!", COR_VERDE)
+		Juice.som("vitoria")
+		Juice.vibrar(120, 0.7)
+		Juice.tremer(0.35)
+		Faiscas.soltar(_prancheta, CENTRO_DIAL, Faiscas.Tipo.CONFETE, 28, 1.1)
 		return
 	_gritar(["BOA!", "ISSO!", "AÍ SIM!"][(acertos - 1) % 3], COR_VERDE)
 	fase = Fase.PAUSA
@@ -145,6 +153,9 @@ func _acertar() -> void:
 
 
 func _errar(grito: String) -> void:
+	Juice.som("erro")
+	Juice.vibrar(90, 0.6)
+	Juice.tremer(0.3)
 	_flash = 1.0
 	_flash_cor = COR_VERMELHO
 	_tremor = 1.0

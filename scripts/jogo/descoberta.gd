@@ -78,6 +78,9 @@ func _proximo() -> void:
 	_tw.tween_property(_boleiro, "modulate", Color.WHITE, 0.3)
 	_tw.tween_property(_faixa, "scale", Vector2.ONE, 0.3).set_delay(0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tw.tween_property(_faixa, "modulate:a", 1.0, 0.12).set_delay(0.15)
+	Juice.som("descoberta")
+	Juice.vibrar(60, 0.6)
+	Faiscas.soltar(self, c + Vector2(0, -120), Faiscas.Tipo.CONFETE, 26, 1.1)
 	# some nos últimos 0,3 s
 	_tw.tween_property(self, "_escuro", 0.0, 0.3).set_delay(DURACAO - 0.3)
 	_tw.tween_property(_boleiro, "modulate:a", 0.0, 0.3).set_delay(DURACAO - 0.3)

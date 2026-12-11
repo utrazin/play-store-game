@@ -82,6 +82,10 @@ var _t_junta := 0.0
 var _ultimo_time := ""
 var _pausado_em := 0
 var _captura := ""
+var _t_conta := 0.0
+var _prod_cache := 0.0
+var _sobre_par: Boleiro
+var _ultimo_flash: ColorRect
 var _sem_save := false
 
 
@@ -135,6 +139,7 @@ func _arg_captura() -> String:
 func _montar() -> void:
 	_tela = Node2D.new()
 	add_child(_tela)
+	Juice.alvo_tremor = _tela
 	_ceu = ColorRect.new()
 	_ceu.color = COR_CEU
 	_ceu.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -217,6 +222,7 @@ func _relayout() -> void:
 	var vp := get_viewport_rect().size
 	_h = maxf(1920.0, vp.y)
 	_tela.position = Vector2(floorf((vp.x - LARG) * 0.5), 0)
+	Juice.base_mudou(_tela.position)
 	var alt := ALTURAS_FUNDO[0]
 	for a in ALTURAS_FUNDO:
 		if a <= int(_h):
@@ -396,6 +402,7 @@ func _producao() -> float:
 
 
 func _atualizar_hud() -> void:
+	_t_conta = 0.0
 	_hud.atualizar_campo(_ocupado(), Estado.capacidade())
 	_hud.atualizar_por_segundo(_producao() + Estado.producao_fora())
 	_hud.atualizar_contador(Estado.quantos_da_pra_comprar())
@@ -408,11 +415,14 @@ func _atualizar_peneira() -> void:
 # ------------------------------------------------------------------ laço
 
 func _process(delta: float) -> void:
-	var prod := _producao() + Estado.producao_fora()
-	if prod > 0.0:
-		Estado.ganhar(prod * delta)
-	_hud.atualizar_por_segundo(prod)
-	_hud.atualizar_contador(Estado.quantos_da_pra_comprar())
+	_t_conta -= delta
+	if _t_conta <= 0.0:
+		_t_conta = 0.25
+		_prod_cache = _producao() + Estado.producao_fora()
+		_hud.atualizar_por_segundo(_prod_cache)
+		_hud.atualizar_contador(Estado.quantos_da_pra_comprar())
+	if _prod_cache > 0.0:
+		Estado.ganhar(_prod_cache * delta)
 	_t_aviso_cheio = maxf(0.0, _t_aviso_cheio - delta)
 	if _arrastando:
 		_atualizar_arrasto()
@@ -656,17 +666,25 @@ func _tocar_boleiro(b: Boleiro) -> void:
 	Estado.ganhar(valor)
 	_flutuar("+" + Texto.dinheiro(valor), b.position + Vector2(0, -250), 50)
 	_hud.pulsar_placar()
+	Juice.som("toque_bola")
+	Juice.vibrar(8, 0.15)
+	Faiscas.soltar(_efeitos, b.position + Vector2(0, -170), Faiscas.Tipo.MOEDAS, 3, 0.6)
 
 
 func _tocar_kombi() -> void:
 	Estado.contar("toque_kombi")
 	if _kombi.tocar():
 		return
+	Juice.som("sem_grana")
+	Juice.vibrar(40, 0.4)
 	_avisar_cheio(true)
 
 
 func _avisar_cheio(forcar: bool) -> void:
 	if _t_aviso_cheio > 0.0 and not forcar:
+		return
+	# com a prancheta de melhorias aberta o aviso ficava por cima dela: espera fechar
+	if _painel.aberto and not forcar:
 		return
 	if _t_aviso_cheio > 1.2:
 		return
@@ -691,6 +709,8 @@ func _tem_par() -> bool:
 
 func _apertar_botao(id: String) -> void:
 	_hud.afundar_botao(id)
+	Juice.som("toque")
+	Juice.vibrar(10, 0.2)
 	match id:
 		"upgrades":
 			_painel.abrir()
@@ -851,6 +871,9 @@ func _comecar_arrasto(b: Boleiro, p: Vector2) -> void:
 	_pega_offset = b.position - p
 	b.reparent(_arrasto)
 	b.pegar()
+	_sobre_par = null
+	Juice.som("pegar")
+	Juice.vibrar(12, 0.25)
 	_kombi.mostrar_porta(true)
 	for o in _boleiros:
 		if o != b and o.tier == b.tier and o.pode_interagir() and not o.no_racha:
@@ -880,6 +903,12 @@ func _atualizar_arrasto() -> void:
 	if _racha:
 		_racha.modulate = Color(1.25, 1.25, 1.1) if _sobre_racha(_dedo_pos) else Color.WHITE
 	var par := null if (na_kombi or _sobre_racha(_dedo_pos)) else _par_de(b)
+	if par != _sobre_par:
+		_sobre_par = par
+		if par != null:
+			# encaixou em cima do par: um "tic" e um tremidinho no dedo
+			Juice.som("encaixe", 1.0 + minf(0.5, b.tier * 0.04))
+			Juice.vibrar(10, 0.25)
 	for o in _boleiros:
 		if o == b or not o.pode_interagir() or o.tier != b.tier or o.no_racha:
 			continue
@@ -920,12 +949,15 @@ func _largar(p: Vector2) -> void:
 	if par == null:
 		b.soltar()
 		_poeira(b.position, false)
+		Juice.som("soltar")
+		Juice.vibrar(8, 0.15)
 		if b.esta_em_area_evitada(b.position):
 			b.ir_para(b.ponto_livre())
 		return
 	var novo := Economia.tier_da_fusao(b.tier, par.tier, Estado.teto_fusao())
 	if novo == -1:
 		b.soltar()
+		Juice.som("sem_grana")
 		b.ir_para(_prender(b.position + Vector2(randf_range(-90, 90), 70)))
 		var nome := GameData.nome_exibido(GameData.jogador_por_tier(b.tier))
 		var aqui := String(GameData.estagio(Estado.estagio).get("nome", "Várzea"))
@@ -1006,11 +1038,14 @@ func _fundir(a: Boleiro, b: Boleiro, tier: int) -> void:
 		var n := _criar_boleiro(tier, destino, false)
 		n.entrar(true)
 		_poeira(destino, true)
-		_tremer_tela(6.0)
+		_impacto_fusao(tier, destino)
 		Estado.fusoes += 1
 		Estado.registrar_evento("fusao", {"tier": tier})
 		var nome := GameData.nome_exibido(GameData.jogador_por_tier(tier))
 		_flutuar(nome + "!", destino + Vector2(0, -290), 52, Color("#fff3dc"))
+		var ganho := Estado.cache_do_tier(tier) * Estado.mult_cache() - 2.0 * Estado.cache_do_tier(tier - 1) * Estado.mult_cache()
+		if ganho > 0.0:
+			_flutuar("+" + Texto.dinheiro(ganho) + "/s", destino + Vector2(0, -215), 36, Color("#8ff08a"))
 		Estado.registrar_descoberta(tier)
 		_atualizar_hud())
 
@@ -1040,6 +1075,18 @@ func _juntar_sozinho(quem: String) -> bool:
 	return false
 
 
+## O "estouro" da fusão: congela um tiquinho, som que sobe com o nível, estrelinhas,
+## cal no chão, tela tremendo e o celular vibrando. Quanto maior o craque, mais forte.
+func _impacto_fusao(tier: int, p: Vector2) -> void:
+	var k := clampf((tier - 1) / 9.0, 0.0, 1.0)
+	Juice.som("fusao", 1.0 + (tier - 1) * 0.045)
+	Juice.congelar(0.05 + k * 0.04)
+	Juice.vibrar(30 + int(k * 50.0), 0.35 + k * 0.4)
+	Juice.tremer(0.28 + k * 0.3)
+	Faiscas.soltar(_efeitos, p + Vector2(0, -130), Faiscas.Tipo.ESTRELAS, 12 + int(k * 10.0), 1.0 + k * 0.4)
+	Faiscas.soltar(_efeitos, p + Vector2(0, -6), Faiscas.Tipo.CAL, 10, 1.2, Color("#f4e3c1"))
+
+
 func _poeira(p: Vector2, forte: bool) -> void:
 	var po := Poeira.new()
 	po.forte = forte
@@ -1048,12 +1095,7 @@ func _poeira(p: Vector2, forte: bool) -> void:
 
 
 func _tremer_tela(forca: float) -> void:
-	var tw := create_tween()
-	var base := _tela.position
-	for i in 5:
-		var f := forca * (1.0 - i / 5.0)
-		tw.tween_property(_tela, "position", base + Vector2(randf_range(-f, f), randf_range(-f, f)), 0.03)
-	tw.tween_property(_tela, "position", base, 0.03)
+	Juice.tremer(forca / 16.0)
 
 
 func _ao_descobrir(tier: int) -> void:
@@ -1115,6 +1157,11 @@ func _abriu_caixote(c: Caixote) -> void:
 	var pos := c.position
 	var b := _criar_boleiro(c.tier, pos, false)
 	b.entrar(c.sorte > 0 or c.peneira)
+	Juice.som("caixote_abre", 1.0 + c.sorte * 0.06)
+	Juice.vibrar(25 + c.sorte * 15, 0.35 + c.sorte * 0.15)
+	Juice.tremer(0.12 + c.sorte * 0.1)
+	Faiscas.soltar(_efeitos, pos + Vector2(0, -90), Faiscas.Tipo.CONFETE if (c.sorte > 0 or c.peneira) else Faiscas.Tipo.ESTRELAS,
+		16 if c.sorte > 0 else 9, 0.9)
 	_poeira(pos, c.sorte > 0 or c.peneira)
 	if c.peneira:
 		_flutuar("Peneira!", pos + Vector2(0, -300), 54, Color("#9fd8ff"))
@@ -1140,6 +1187,7 @@ func _soltar_moeda(b: Boleiro) -> void:
 	m.position = _prender(b.position + Vector2(randf_range(-60, 60), randf_range(10, 40)))
 	_campo.add_child(m)
 	_moedas.append(m)
+	Juice.som("moeda_cai")
 
 
 func _pegar_moeda(m: MoedaChao, gandula: bool = false) -> void:
@@ -1149,9 +1197,18 @@ func _pegar_moeda(m: MoedaChao, gandula: bool = false) -> void:
 	Estado.ganhar(m.valor)
 	Estado.contar("moeda_gandula" if gandula else "moeda")
 	_flutuar("+" + Texto.dinheiro(m.valor), m.position + Vector2(0, -80), 40 if gandula else 46)
+	if gandula:
+		Juice.som("moeda", 1.0, -6.0)
+	else:
+		Juice.som_moeda()
+		Juice.vibrar(10, 0.2)
+		Faiscas.soltar(_efeitos, m.position + Vector2(0, -30), Faiscas.Tipo.ESTRELAS, 5, 0.5)
 	m.reparent(_voo)
 	m.voar_para(Hud.VACA)
-	get_tree().create_timer(0.55).timeout.connect(_hud.pulsar_placar)
+	get_tree().create_timer(0.55).timeout.connect(func() -> void:
+		_hud.pulsar_placar()
+		Juice.som("moeda_chega")
+		Faiscas.soltar(_voo, Hud.VACA, Faiscas.Tipo.FAISCA, 6, 0.6, Color("#fff3a0")))
 
 
 func _passar_ajudantes(delta: float) -> void:
@@ -1210,6 +1267,9 @@ func _pegar_bolinha(bo: Bolinha) -> void:
 	if not bo.pegar(slot):
 		return
 	_bolinhas.erase(bo)
+	Juice.som("bolha")
+	Juice.vibrar(25, 0.4)
+	Faiscas.soltar(_efeitos, bo.position + Vector2(0, -40), Faiscas.Tipo.ESTRELAS, 10, 0.8, Color(GameData.poder(bo.tipo).get("cor", "#ffe14d")))
 	var dados := GameData.poder(bo.tipo)
 	Estado.ativar_poder(bo.tipo)
 	Estado.registrar_evento("poder", {"tipo": bo.tipo})
@@ -1385,6 +1445,8 @@ func _fim_do_racha(venceu: bool, premio: float) -> void:
 		Estado.trofeus += 1
 		_tremer_tela(8.0)
 		_atualizar_trofeus(true)
+		Juice.som("trofeu")
+		Faiscas.soltar(_voo, TROFEUS, Faiscas.Tipo.ESTRELAS, 12, 0.8)
 		var bonus := Economia.porcento(Estado.bonus_trofeus() - 1.0)
 		_aviso.mostrar("Ganhamos o racha! Troféu na estante: +%s de cachê pra sempre." % bonus, 3.4)
 	else:
@@ -1424,6 +1486,12 @@ func _comprou(id: String) -> void:
 	Estado.registrar_evento("compra", {"id": id, "nivel": nivel, "custo": Economia.custo(GameData.upgrade(id), nivel - 1)})
 	var p := _painel.centro_placa(id)
 	_flutuar("Feito!", p + Vector2(0, -70), 44, Color("#fff3dc"))
+	Juice.som("compra", 1.0 + minf(0.3, nivel * 0.03))
+	Juice.vibrar(30, 0.5)
+	Juice.tremer(0.12)
+	var no := _painel.centro_no(id)
+	Faiscas.soltar(_voo, no, Faiscas.Tipo.ESTRELAS, 14, 0.9)
+	Faiscas.soltar(_voo, p, Faiscas.Tipo.MOEDAS, 8, 0.9)
 
 
 func _ao_comprar() -> void:
@@ -1471,6 +1539,7 @@ func _rodar_captura() -> void:
 	_atualizar_hud()
 	await _esperar(1.6)
 	await _print("01_campo")
+	await _medir("campo parado", 3.0)
 	# monte seu time: abre como na primeira vez, sorteia e confirma
 	_abrir_time(true)
 	await _esperar(0.4)
@@ -1503,7 +1572,18 @@ func _rodar_captura() -> void:
 	_largar(_dedo_pos)
 	await _esperar(0.12)
 	await _print("03_juntando")
-	await _esperar(1.4)
+	await _esperar(0.6)
+	# a fusão em si: dois iguais viram um, com o estouro de estrelas e cal
+	var f1 := _criar_boleiro(2, Vector2(600, 1130), false)
+	var f2 := _criar_boleiro(2, Vector2(690, 1150), false)
+	await _esperar(0.3)
+	var fusoes_antes := Estado.fusoes
+	_fundir(f1, f2, 3)
+	await _esperar(0.3)
+	print("captura: fusão fez o estouro = ", Estado.fusoes == fusoes_antes + 1, " | efeitos vivos ", Juice.efeitos_vivos)
+	await _print("03b_estouro")
+	_remover_boleiro(_boleiros.back())
+	await _esperar(0.8)
 	_descoberta.pular()
 	await _esperar(0.2)
 	await _print("04_depois")
@@ -1512,6 +1592,20 @@ func _rodar_captura() -> void:
 	_painel.escolher("olho_clinico")
 	await _esperar(0.6)
 	await _print("05_arvore")
+	# comprando: estrelinhas e moedas saindo da placa
+	var nivel_antes := Estado.nivel("olho_clinico")
+	Estado.ganhar(Estado.custo_upgrade("olho_clinico") * 2.0)
+	var comprou := _painel.tocar(_painel.centro_placa())
+	if comprou != "" and comprou != "fechar":
+		_comprou(comprou)
+	await _esperar(0.12)
+	print("captura: comprou pela placa = ", comprou == "olho_clinico")
+	await _print("05a_comprou")
+	if nivel_antes == 0:
+		Estado.upgrades.erase("olho_clinico")
+	else:
+		Estado.upgrades["olho_clinico"] = nivel_antes
+	_painel.escolher("olho_clinico")
 	_painel.escolher("olheiro_esperto")
 	await _esperar(0.3)
 	await _print("06_arvore_trancado")
@@ -1576,6 +1670,7 @@ func _rodar_captura() -> void:
 	print("captura: depois do pênalti = ", _partida._lances_log)
 	await _esperar(0.8)
 	await _print("09d_racha_falta")
+	await _medir("racha esperando o lance", 2.0)
 	# chute riscando: da bola até o ângulo, com uma curvinha
 	var bola := _partida._tela(_partida._bola)
 	var angulo := _partida._tela(Vector3(-2.6, 1.9, Partida.GOL_Z))
@@ -1633,7 +1728,7 @@ func _rodar_captura() -> void:
 	await _esperar(0.4)
 	print("captura: empate vai pros pênaltis = ", _partida._disputa)
 	var cobrancas := 0
-	while _partida.fase != PartidaTela.Fase.RESULTADO and cobrancas < 14:
+	while _partida.fase != PartidaTela.Fase.RESULTADO and cobrancas < 30:
 		await _ate(func() -> bool: return _partida.fase in [PartidaTela.Fase.LANCE, PartidaTela.Fase.PEN_ELES, PartidaTela.Fase.RESULTADO], 8.0)
 		if _partida.fase == PartidaTela.Fase.LANCE:
 			# bate no canto, longe do goleiro
@@ -1654,6 +1749,9 @@ func _rodar_captura() -> void:
 			_partida.soltar(qp)
 		cobrancas += 1
 		await _ate(func() -> bool: return _partida.fase in [PartidaTela.Fase.POS_LANCE, PartidaTela.Fase.RESULTADO], 8.0)
+		if cobrancas == 1 and not _partida._dp_log.is_empty() and bool(_partida._dp_log.back()["gol"]):
+			await _esperar(0.25)
+			await _print("09i0_racha_gol")
 		if cobrancas == 2:
 			await _print("09i2_racha_disputa")
 		await _ate(func() -> bool: return _partida.fase != PartidaTela.Fase.POS_LANCE, 4.0)
@@ -1863,6 +1961,26 @@ func _toque_falso(p: Vector2) -> void:
 		get_viewport().push_input(ev)
 
 
+## Mede o custo por quadro por `s` segundos e imprime no log da captura.
+func _medir(nome: String, s: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	var fim := t0 + int(s * 1000000.0)
+	var n := 0
+	var soma := 0.0
+	var pior := 0.0
+	var chamadas := 0.0
+	while Time.get_ticks_usec() < fim:
+		await get_tree().process_frame
+		n += 1
+		var p := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		soma += p
+		pior = maxf(pior, p)
+		chamadas += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	var dt := (Time.get_ticks_usec() - t0) / 1000000.0
+	print("medida: %s | quadros/s %.1f | lógica média %.2f ms | pior %.2f ms | desenhos por quadro %.0f | nós %d" % [
+		nome, n / dt, soma / maxf(1.0, n), pior, chamadas / maxf(1.0, n), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
+
+
 func _esperar(s: float) -> Signal:
 	return get_tree().create_timer(s).timeout
 
@@ -1876,6 +1994,9 @@ func _ate(cond: Callable, limite: float) -> void:
 
 func _print(nome: String) -> void:
 	_conferir_textos(self)
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame
+		return
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(_captura.path_join(nome + ".png"))

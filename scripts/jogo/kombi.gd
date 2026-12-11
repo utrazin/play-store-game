@@ -30,6 +30,9 @@ var _arrastando := false
 var _porta: Node2D
 
 
+var _ultima_marca := -1
+
+
 func _ready() -> void:
 	_corpo = GameData.sprite("kombi")
 	add_child(_corpo)
@@ -87,7 +90,10 @@ func _process(delta: float) -> void:
 	# fica meio transparente quando alguém está atrás dela
 	_corpo.modulate.a = move_toward(_corpo.modulate.a, _alvo_alfa, delta * 4.0)
 	_bola.modulate.a = _corpo.modulate.a
-	queue_redraw()
+	var marca := int(progresso * 40.0)
+	if marca != _ultima_marca:
+		_ultima_marca = marca
+		queue_redraw()
 	if _arrastando or _porta.visible:
 		_porta.visible = _arrastando
 		_porta.queue_redraw()
@@ -152,6 +158,8 @@ func tocar() -> bool:
 		tw.tween_property(_dica, "modulate:a", 0.0, 0.4)
 		tw.tween_callback(func() -> void: _dica.visible = false)
 	_t_balao = 0.25
+	Juice.som("buzina", 0.9 + progresso * 0.25, -4.0)
+	Juice.vibrar(12, 0.25)
 	var tw2 := _corpo.create_tween()
 	tw2.tween_property(_corpo, "scale", Vector2(1.04, 0.95), 0.05)
 	tw2.tween_property(_corpo, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
@@ -172,6 +180,10 @@ func _tremer() -> void:
 
 func _soltar() -> void:
 	progresso = 0.0
+	Juice.som("buzina", 1.12)
+	var cor := _corpo.create_tween()
+	cor.tween_property(_corpo, "scale", Vector2(0.94, 1.08), 0.06)
+	cor.tween_property(_corpo, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	_t_balao = 0.3
 	soltou.emit(Estado.sortear_caixote(), position + PORTA)
 	_bola.scale = Vector2.ZERO

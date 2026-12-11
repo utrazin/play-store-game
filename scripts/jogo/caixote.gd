@@ -66,6 +66,9 @@ func chegar(de: Vector2) -> void:
 	tw.chain().tween_callback(func() -> void:
 		_corpo.rotation = 0.0
 		_pousou = true
+		Juice.som("caixote_cai", randf_range(0.92, 1.08))
+		Juice.vibrar(10, 0.2)
+		Faiscas.soltar(get_parent(), position + Vector2(0, -4), Faiscas.Tipo.CAL, 8, 1.0, Color("#e9d3a6"))
 		_quicar())
 
 
@@ -89,7 +92,8 @@ func _process(delta: float) -> void:
 	_corpo.rotation = sin(ciclo * 30.0) * forca if ciclo < 0.35 and not em_teste else 0.0
 	if not peneira and _t >= _espera + 3.0:
 		abrir()
-	queue_redraw()
+	if sorte > 0 or peneira:
+		queue_redraw()
 
 
 ## Pode ser chamado pelo toque ou pelo tempo. Emite `abriu` uma vez.

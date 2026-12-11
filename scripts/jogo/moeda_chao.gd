@@ -43,7 +43,6 @@ func _process(delta: float) -> void:
 		visible = int(_t * 8.0) % 2 == 0
 	if _t >= dura:
 		queue_free()
-	queue_redraw()
 
 
 func pegar() -> bool:
@@ -51,6 +50,7 @@ func pegar() -> bool:
 		return false
 	_pegou = true
 	visible = true
+	queue_redraw()
 	pega.emit(self)
 	return true
 

@@ -15,6 +15,9 @@ const COR_NAO := Color("#2f8f3a")
 ## Botões, relativos ao centro da plaquinha.
 const BOTAO_NAO := Rect2(-340, 150, 320, 112)
 const BOTAO_SIM := Rect2(20, 150, 320, 112)
+## Chavinhas de som e vibração, só nos Ajustes (dentro do papel, embaixo do texto).
+const CHAVE_SOM := Rect2(-310, 52, 300, 58)
+const CHAVE_VIBRA := Rect2(10, 52, 300, 58)
 
 var area_tela := Rect2(0, 0, 1080, 1920)
 var ativo := false
@@ -37,6 +40,9 @@ var _txt_sim: Label
 var _apertado := ""
 var _resposta: Callable
 var _tw: Tween
+var _ajustes := false
+var _txt_som: Label
+var _txt_vibra: Label
 
 
 func _ready() -> void:
@@ -63,6 +69,10 @@ func _ready() -> void:
 	_placa.add_child(_txt_nao)
 	_txt_sim = Texto.rotulo("DISPENSA", Texto.BOWLBY, 42, Texto.CREME, BOTAO_SIM.get_center() + Vector2(0, 16), Texto.Ancora.MEIO, 8, Texto.TINTA, 300.0)
 	_placa.add_child(_txt_sim)
+	_txt_som = Texto.rotulo("", Texto.BOWLBY, 26, Texto.CREME, Vector2(CHAVE_SOM.position.x + 18, CHAVE_SOM.get_center().y + 10), Texto.Ancora.INICIO, 6, Texto.TINTA, 230.0)
+	_placa.add_child(_txt_som)
+	_txt_vibra = Texto.rotulo("", Texto.BOWLBY, 26, Texto.CREME, Vector2(CHAVE_VIBRA.position.x + 18, CHAVE_VIBRA.get_center().y + 10), Texto.Ancora.INICIO, 6, Texto.TINTA, 230.0)
+	_placa.add_child(_txt_vibra)
 
 
 ## Pergunta se dispensa o boleiro do `tier`. `resposta` recebe true (dispensa) ou false (fica).
@@ -75,10 +85,12 @@ func perguntar_dispensa(tier: int, nome: String, valor: float, resposta: Callabl
 	_cor_sim = COR_SIM
 
 
-## Plaquinha dos Ajustes: por enquanto só o relatório da jogatina.
+## Plaquinha dos Ajustes: meu time, relatório da jogatina e as chavinhas de som e vibração.
 func perguntar_relatorio(resposta: Callable) -> void:
 	_abrir("AJUSTES", "Time e relatório", "MEU TIME: nome, escudo e cores.",
-		"COPIAR: o relatório da jogatina,", "pra colar no chat do Claude.", "MEU TIME", "COPIAR", false, resposta)
+		"COPIAR: relatório pro chat do Claude.", "", "MEU TIME", "COPIAR", false, resposta)
+	_ajustes = true
+	_atualizar_chaves()
 	_cor_nao = Color("#d8861f")
 	_cor_sim = COR_NAO
 
@@ -94,6 +106,9 @@ func _abrir(titulo: String, nome: String, l1: String, l2: String, l3: String,
 	_txt_sim.text = sim
 	_com_foto = com_foto
 	_foto.visible = com_foto
+	_ajustes = false
+	_atualizar_chaves()
+	Juice.som("abrir")
 	var x := -100.0 if com_foto else -310.0
 	var larg := 440.0 if com_foto else 620.0
 	for l: Label in [_nome, _linha, _ganho, _linha3]:
@@ -120,7 +135,23 @@ func _abrir(titulo: String, nome: String, l1: String, l2: String, l3: String,
 
 ## Toque com a plaquinha aberta. Só responde quando o dedo sobe no mesmo botão.
 func tocar(p: Vector2) -> void:
+	if _ajustes:
+		var local := (p - _placa.position).rotated(-_placa.rotation)
+		if CHAVE_SOM.grow(10).has_point(local):
+			Juice.alternar_som()
+			Juice.som("toque")
+			_atualizar_chaves()
+			return
+		if CHAVE_VIBRA.grow(10).has_point(local):
+			Juice.alternar_vibrar()
+			Juice.som("toque")
+			Juice.vibrar(40, 0.6)
+			_atualizar_chaves()
+			return
 	_apertado = _botao_em(p)
+	if _apertado == "sim" or _apertado == "nao":
+		Juice.som("toque")
+		Juice.vibrar(10, 0.2)
 	if _apertado == "":
 		ultimo = "fora"
 		_responder(false)
@@ -155,6 +186,7 @@ func _responder(sim: bool) -> void:
 	if not ativo:
 		return
 	ativo = false
+	Juice.som("fechar")
 	var cb := _resposta
 	_resposta = Callable()
 	if _tw:
@@ -205,10 +237,32 @@ func _desenhar_placa() -> void:
 	for c in [Vector2(-350, -250), Vector2(350, -250), Vector2(-350, 250), Vector2(350, 250)]:
 		_placa.draw_circle(c, 9.0, Texto.TINTA)
 		_placa.draw_circle(c, 6.0, Color("#cfd3d8"))
+	if _ajustes:
+		_chave(CHAVE_SOM, Juice.som_ligado)
+		_chave(CHAVE_VIBRA, Juice.vibrar_ligado)
 	_botao(BOTAO_NAO, _cor_nao, _apertado == "nao")
 	_botao(BOTAO_SIM, _cor_sim, _apertado == "sim")
 	_txt_nao.position.y = BOTAO_NAO.get_center().y + 17 - Texto.BOWLBY.get_ascent(46) + (6 if _apertado == "nao" else 0)
 	_txt_sim.position.y = BOTAO_SIM.get_center().y + 16 - Texto.BOWLBY.get_ascent(42) + (6 if _apertado == "sim" else 0)
+
+
+func _atualizar_chaves() -> void:
+	_txt_som.visible = _ajustes
+	_txt_vibra.visible = _ajustes
+	_txt_som.text = "SOM: " + ("LIGADO" if Juice.som_ligado else "DESLIGADO")
+	_txt_vibra.text = "VIBRAR: " + ("SIM" if Juice.vibrar_ligado else "NÃO")
+	_placa.queue_redraw()
+
+
+## Chavinha de pílula: verde quando ligada, cinza quando não, com a bolinha do lado certo.
+func _chave(r: Rect2, ligada: bool) -> void:
+	var cor := Color("#2f8f3a") if ligada else Color("#9a8f7c")
+	_placa.draw_rect(Rect2(r.position + Vector2(0, 5), r.size), Color(0, 0, 0, 0.3), true)
+	_placa.draw_rect(r, cor, true)
+	_placa.draw_rect(r, Texto.TINTA, false, 4.0)
+	var bx := r.end.x - 26.0 if ligada else r.position.x + 26.0
+	_placa.draw_circle(Vector2(bx, r.get_center().y), 18.0, Texto.CREME)
+	_placa.draw_arc(Vector2(bx, r.get_center().y), 18.0, 0.0, TAU, 20, Texto.TINTA, 3.0)
 
 
 func _botao(r: Rect2, cor: Color, apertado: bool) -> void:

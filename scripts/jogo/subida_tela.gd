@@ -90,6 +90,12 @@ func _mostrar_festa() -> void:
 	_tw.tween_property(self, "_escuro", 1.0, 0.2)
 	_tw.tween_property(_boleiro, "scale", Vector2.ONE * 1.5, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tw.tween_property(_boleiro, "modulate", Color.WHITE, 0.4)
+	Juice.som("subida")
+	Juice.som("estouro", 1.0, -3.0)
+	Juice.vibrar(220, 0.9)
+	Juice.tremer(0.9)
+	Faiscas.soltar(self, c + Vector2(-250, -200), Faiscas.Tipo.CONFETE, 30, 1.3)
+	Faiscas.soltar(self, c + Vector2(250, -200), Faiscas.Tipo.CONFETE, 30, 1.3)
 
 
 func _mostrar_time() -> void:

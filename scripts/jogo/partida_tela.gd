@@ -130,6 +130,17 @@ var _dedo := Vector2.ZERO
 
 # nós e textos
 var _cena: Node2D
+## O que muda todo quadro em cima do campo (anéis no pé e setinha). O cenário (_cena) só
+## é redesenhado quando a câmera anda ou a rede está balançando.
+var _cena_viva: Node2D
+var _chave_cena := 0
+var _chave_telas := 0
+## Rede estufando depois do gol: tempo que falta (s) e onde a bola bateu.
+var _rede_t := 0.0
+var _rede_p := Vector3.ZERO
+var _flash := 0.0
+## A bola já chegou no fim do caminho do chute (o "impacto" só toca uma vez).
+var _bateu := false
 var _atores_no: Node2D
 var _bola_no: Node2D
 var _bola_sp: Sprite2D
@@ -155,6 +166,9 @@ func _ready() -> void:
 	_cena = Node2D.new()
 	_cena.draw.connect(_desenhar_cena)
 	add_child(_cena)
+	_cena_viva = Node2D.new()
+	_cena_viva.draw.connect(_desenhar_cena_viva)
+	add_child(_cena_viva)
 	_atores_no = Node2D.new()
 	_atores_no.y_sort_enabled = true
 	add_child(_atores_no)
@@ -283,6 +297,10 @@ func _horizonte() -> float:
 func _mostrar_vs() -> void:
 	fase = Fase.VS
 	_t = 0.0
+	# o cartaz bate no muro: pá!
+	Juice.som("carimbo")
+	Juice.tremer(0.35)
+	Juice.vibrar(40, 0.5)
 	_limpar_textos_tela()
 	_mostrar_hud(false)
 	# A tela do VS é um cartaz de lambe-lambe colado no muro, como os de jogo e de baile
@@ -403,6 +421,9 @@ func tocar(p: Vector2) -> void:
 	match fase:
 		Fase.VS, Fase.RESULTADO:
 			_apertado = _botao_em(p)
+			if _apertado != "":
+				Juice.som("toque")
+				Juice.vibrar(10, 0.2)
 			_telas.queue_redraw()
 		Fase.SIMULANDO:
 			_t = maxf(_t, 99.0)      # um toque pula para o fim do telão
@@ -682,6 +703,7 @@ func _comecar_jogo(plano: Dictionary = {}) -> void:
 
 func _comecar_jogo_de_fato(plano: Dictionary) -> void:
 	_modo = "jogou"
+	Juice.som("apito")
 	fase = Fase.ENTRE
 	_limpar_textos_tela()
 	_plano = plano if not plano.is_empty() else Partida.plano(chance, _rng)
@@ -797,6 +819,7 @@ func _fim_do_lance(res: String) -> void:
 		_l_dica2.text = ""
 		var quem2 := _chutador if _chutador >= 0 else _com_bola
 		if fez:
+			Faiscas.soltar(self, Vector2(_cx(), _y(0.32)), Faiscas.Tipo.CONFETE, 26, 1.2)
 			_mensagem("GOOOL!", COR_NOS, String(_atores[quem2]["nome"]) if quem2 >= 0 else "")
 			if quem2 >= 0:
 				_pose(_atores[quem2], "comemora", 9.0)
@@ -809,6 +832,7 @@ func _fim_do_lance(res: String) -> void:
 	match res:
 		"gol":
 			_nos += 1
+			Faiscas.soltar(self, Vector2(_cx(), _y(0.32)), Faiscas.Tipo.CONFETE, 34, 1.3)
 			var quem := _chutador if _chutador >= 0 else _com_bola
 			_mensagem("GOOOL!", COR_NOS, String(_atores[quem]["nome"]) if quem >= 0 else "")
 			if quem >= 0:
@@ -826,8 +850,12 @@ func _fim_do_lance(res: String) -> void:
 		"curto":
 			_mensagem("FRACO!", COR_ELES, "risca até o gol")
 		"cortou":
+			Juice.som("defesa", 0.85, -4.0)
+			Juice.vibrar(30, 0.4)
 			_mensagem("CORTOU!", COR_ELES, "a zaga leu o passe")
 		"desarme":
+			Juice.som("defesa", 0.85, -4.0)
+			Juice.vibrar(30, 0.4)
 			_mensagem("DESARMOU!", COR_ELES, "demorou com a bola")
 		"afastou":
 			_mensagem("A ZAGA AFASTOU", COR_ELES, "risca logo depois do cruzamento")
@@ -837,6 +865,7 @@ func _fim_do_lance(res: String) -> void:
 
 func _fim_do_tempo() -> void:
 	_minuto = 90
+	Juice.som("apito_fim")
 	if _nos == _eles:
 		_comecar_disputa()
 		return
@@ -855,6 +884,8 @@ func _comecar_disputa() -> void:
 	_dp_log = []
 	_limpar_lance()
 	_tipo = ""
+	Juice.som("apito")
+	Juice.vibrar(40, 0.4)
 	_mensagem("PÊNALTIS!", COR_NOS, "%d x %d no tempo: 3 pra cada, depois alternadas" % [_nos, _eles])
 	_encaixar(_l_sub, 40)
 	fase = Fase.POS_LANCE
@@ -1102,6 +1133,8 @@ func _passar(alvo: int, alto: bool) -> void:
 		_passe_ate = Vector3(pc.x, Partida.RAIO_BOLA, pc.z - 0.3)
 		_passe_dur *= 0.7
 	_pose(de, "passe", 0.45)
+	Juice.som("passe", 0.95 if _passe_alto else 1.05)
+	Juice.vibrar(10, 0.25)
 	_com_bola = -1
 	fase = Fase.PASSE
 	_t = 0.0
@@ -1146,7 +1179,13 @@ func _chutar(pontos: PackedVector2Array, dur: float) -> void:
 	_pose(chutador, "cabeceio" if alto else "chute", 0.6)
 	_chutador = _com_bola
 	_com_bola = -1
+	# o pé na bola: som seco, um congelinho de nada, o celular dá um tranco
+	Juice.som("chute", 1.0 + clampf((tier - 1) * 0.02, 0.0, 0.2))
+	Juice.congelar(0.045)
+	Juice.vibrar(30, 0.6)
+	Juice.tremer(0.12)
 	fase = Fase.CHUTE
+	_bateu = false
 	_t = 0.0
 
 
@@ -1204,9 +1243,12 @@ func _passo_penalti_deles() -> void:
 	_goleiro_lado = signf(_goleiro_alvo)
 	if not batedor.is_empty():
 		_pose(batedor, "chute", 0.6)
+	Juice.som("chute", 0.92)
+	Juice.vibrar(20, 0.4)
 	_chutador = -1
 	_com_bola = -1
 	fase = Fase.CHUTE
+	_bateu = false
 	_t = 0.0
 
 
@@ -1295,10 +1337,21 @@ func _process(delta: float) -> void:
 			pass
 	_atualizar_atores(d_jogo)
 	_atualizar_hud()
+	var balancando := _rede_t > 0.0
+	_rede_t = maxf(0.0, _rede_t - delta)
+	_flash = maxf(0.0, _flash - delta * 5.0)
 	queue_redraw()
-	_cena.queue_redraw()
+	# cenário pesado (céu, grama, bairro, gol): só quando a câmera mexe ou a rede balança
+	var chave := hash([_cam, area_tela, fase in [Fase.VS, Fase.SIMULANDO, Fase.RESULTADO, Fase.FECHADO]])
+	if chave != _chave_cena or balancando:
+		_chave_cena = chave
+		_cena.queue_redraw()
+	_cena_viva.queue_redraw()
 	_hud.queue_redraw()
-	_telas.queue_redraw()
+	var chave_t := hash([fase, _apertado, _botoes, area_tela])
+	if fase == Fase.VS or chave_t != _chave_telas:
+		_chave_telas = chave_t
+		_telas.queue_redraw()
 	_bola_no.queue_redraw()
 
 
@@ -1361,6 +1414,7 @@ func _passo_passe() -> void:
 			_fim_do_lance("cortou")
 			return
 		_com_bola = _passe_para
+		Juice.som("toque_bola", 1.1)
 		var recebe := _atores[_com_bola]
 		recebe["alvo"] = recebe["pos"]
 		var p: Vector3 = recebe["pos"]
@@ -1381,6 +1435,9 @@ func _passo_chute() -> void:
 		_bola = _caminho[idx]
 	else:
 		var ult := _caminho[_caminho.size() - 1]
+		if not _bateu:
+			_bateu = true
+			_impacto(ult)
 		var depois := _t - _caminho.size() * dt
 		if _resultado == "gol":
 			# entra e morre na rede
@@ -1395,6 +1452,46 @@ func _passo_chute() -> void:
 			_fim_do_penalti_deles()
 		else:
 			_fim_do_lance(_resultado)
+
+
+## A bola chegou onde ia: rede estufando, defesa, trave... cada um com seu som e seu peso.
+func _impacto(p: Vector3) -> void:
+	var deles := _tipo == "penalti_deles"
+	match _resultado:
+		"gol":
+			_rede_t = 0.9
+			_rede_p = p
+			Juice.som("rede")
+			if deles:
+				Juice.vibrar(40, 0.4)
+				Juice.tremer(0.15)
+			else:
+				Juice.congelar(0.08)
+				Juice.som("torcida")
+				Juice.vibrar(130, 0.85)
+				Juice.tremer(0.6)
+				_flash = 1.0
+		"defendeu":
+			Juice.som("defesa")
+			Juice.vibrar(45, 0.5)
+			Juice.tremer(0.3)
+			if deles:
+				Juice.som("torcida", 1.05, -3.0)
+		"trave":
+			Juice.som("trave")
+			Juice.vibrar(60, 0.6)
+			Juice.tremer(0.35)
+			if not deles:
+				Juice.som("uuh")
+		"barreira":
+			Juice.som("defesa", 0.8)
+			Juice.vibrar(35, 0.4)
+			Juice.tremer(0.2)
+		_:
+			if not deles:
+				Juice.som("uuh")
+			elif _resultado == "fora":
+				Juice.som("torcida", 1.0, -4.0)
 
 
 # ------------------------------------------------------------------ boleiros na tela
@@ -1517,6 +1614,15 @@ func _tela(p: Vector3) -> Vector2:
 func _mostrar_resultado() -> void:
 	fase = Fase.RESULTADO
 	_t = 0.0
+	if _venceu:
+		Juice.som("vitoria")
+		Juice.vibrar(160, 0.8)
+		Juice.tremer(0.4)
+		Faiscas.soltar(self, Vector2(_cx() - 260, _y(0.28)), Faiscas.Tipo.CONFETE, 30, 1.3)
+		Faiscas.soltar(self, Vector2(_cx() + 260, _y(0.28)), Faiscas.Tipo.CONFETE, 30, 1.3)
+	else:
+		Juice.som("derrota")
+		Juice.vibrar(60, 0.3)
 	_limpar_lance()
 	_mostrar_hud(false)
 	_limpar_textos_tela()
@@ -1889,6 +1995,12 @@ func _desenhar_cena() -> void:
 		_poli(pc["p"], pc["c"])
 	if not _camera_atras_do_gol():
 		_desenhar_gol(_cena)
+
+
+func _desenhar_cena_viva() -> void:
+	if _cam.is_empty() or fase in [Fase.VS, Fase.SIMULANDO, Fase.RESULTADO, Fase.FECHADO]:
+		return
+	var c := _cena_viva
 	# anéis dos jogadores no chão
 	for idx in _atores.size():
 		var at := _atores[idx]
@@ -1911,6 +2023,9 @@ func _desenhar_cena() -> void:
 		if Partida.profundidade(pc2, _cam) > PERTO + 0.5:
 			var topo := _tela(Vector3(pc2.x, ALTURA_BOLEIRO + 0.45 + 0.08 * sin(_t * 6.0), pc2.z))
 			c.draw_colored_polygon(PackedVector2Array([topo + Vector2(-18, -22), topo + Vector2(18, -22), topo]), COR_NOS)
+	# clarão do gol por cima do campo
+	if _flash > 0.0:
+		c.draw_rect(area_tela, Color(1, 1, 0.85, 0.35 * _flash), true)
 
 
 func _camera_atras_do_gol() -> bool:
@@ -2029,14 +2144,23 @@ func _desenhar_gol(ci: CanvasItem) -> void:
 	var gz := Partida.GOL_Z
 	var fz := gz + 2.0
 	var rede := Color(1, 1, 1, 0.45)
-	# rede: fundo, lados e teto
+	# rede: fundo, lados e teto. Depois de um gol o fundo estufa onde a bola bateu e volta
+	# balançando (as linhas viram pedacinhos para poder curvar).
+	var partes := 6 if _rede_t > 0.0 else 1
 	for i in 13:
 		var x := lerpf(-tx, tx, i / 12.0)
-		_segmento(ci, Vector3(x, 0, fz), Vector3(x, tb * 0.8, fz), rede, 2.0)
-		_segmento(ci, Vector3(x, tb, gz), Vector3(x, tb * 0.8, fz), rede, 2.0)
+		for k in partes:
+			var y0 := tb * 0.8 * k / partes
+			var y1 := tb * 0.8 * (k + 1) / partes
+			_segmento(ci, _ponto_rede(x, y0, fz), _ponto_rede(x, y1, fz), rede, 2.0)
+		_segmento(ci, Vector3(x, tb, gz), _ponto_rede(x, tb * 0.8, fz), rede, 2.0)
 	for i in 7:
 		var y := lerpf(0.0, tb * 0.8, i / 6.0)
-		_segmento(ci, Vector3(-tx, y, fz), Vector3(tx, y, fz), rede, 2.0)
+		var pk := 12 if _rede_t > 0.0 else 1
+		for k in pk:
+			var x0 := lerpf(-tx, tx, float(k) / pk)
+			var x1 := lerpf(-tx, tx, float(k + 1) / pk)
+			_segmento(ci, _ponto_rede(x0, y, fz), _ponto_rede(x1, y, fz), rede, 2.0)
 	for lado in [-1.0, 1.0]:
 		for i in 5:
 			var zz := lerpf(gz, fz, i / 4.0)
@@ -2047,6 +2171,17 @@ func _desenhar_gol(ci: CanvasItem) -> void:
 	_segmento(ci, Vector3(-tx, 0, gz), Vector3(-tx, tb, gz), Color.WHITE, larg)
 	_segmento(ci, Vector3(tx, 0, gz), Vector3(tx, tb, gz), Color.WHITE, larg)
 	_segmento(ci, Vector3(-tx - 0.06, tb, gz), Vector3(tx + 0.06, tb, gz), Color.WHITE, larg)
+
+
+## Ponto do fundo da rede, empurrado para trás perto de onde a bola entrou.
+func _ponto_rede(x: float, y: float, fz: float) -> Vector3:
+	if _rede_t <= 0.0:
+		return Vector3(x, y, fz)
+	var t := 1.0 - _rede_t / 0.9
+	var onda := sin(t * PI * 3.0) * (1.0 - t) * 1.4
+	var d := Vector2(x - _rede_p.x, y - _rede_p.y).length()
+	var peso := maxf(0.0, 1.0 - d / 2.6)
+	return Vector3(x, y, fz + onda * peso * peso)
 
 
 func _segmento(ci: CanvasItem, a: Vector3, b: Vector3, cor: Color, larg: float) -> void:

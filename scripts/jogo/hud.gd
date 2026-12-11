@@ -344,6 +344,7 @@ func atualizar_contador(n: int) -> void:
 	_contador.visible = n > 0
 	_contador_txt.text = str(n) if n < 10 else "9+"
 	if n > 0 and subiu:
+		Juice.som("bolha", 1.35, -8.0)
 		_contador.scale = Vector2(0.5, 0.5)
 		var tw := _contador.create_tween()
 		tw.tween_property(_contador, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

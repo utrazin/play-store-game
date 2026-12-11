@@ -15,6 +15,7 @@ config/icon="res://icon.svg"
 
 GameData="*res://scripts/autoload/game_data.gd"
 Estado="*res://scripts/autoload/estado.gd"
+Juice="*res://scripts/autoload/juice.gd"
 
 [display]
 

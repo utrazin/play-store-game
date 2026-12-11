@@ -155,6 +155,7 @@ func _montar_detalhe() -> void:
 
 func abrir() -> void:
 	aberto = true
+	Juice.som("abrir")
 	visible = true
 	if escolhido == "" or not Estado.pode_comprar(escolhido):
 		escolhido = _sugestao()
@@ -194,6 +195,7 @@ func fechar() -> void:
 	if not aberto:
 		return
 	aberto = false
+	Juice.som("fechar")
 	if _tw:
 		_tw.kill()
 	_tw = create_tween().set_parallel(true)
@@ -359,6 +361,9 @@ func tocar(p: Vector2) -> String:
 
 
 func escolher(id: String) -> void:
+	if id != escolhido:
+		Juice.som("toque", 1.15)
+		Juice.vibrar(8, 0.15)
 	escolhido = id
 	for n: Dictionary in _nos:
 		if String(n["id"]) == id:
@@ -383,7 +388,18 @@ func _animar_compra() -> void:
 			no.create_tween().tween_property(no, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
+## Centro do ícone da melhoria escolhida, no mesmo espaço de centro_placa.
+func centro_no(id: String) -> Vector2:
+	for n: Dictionary in _nos:
+		if String(n["id"]) == id:
+			return _prancheta.position + (n["no"] as Node2D).position
+	return centro_placa(id)
+
+
 func _negar() -> void:
+	Juice.som("sem_grana")
+	Juice.vibrar(30, 0.35)
+	Juice.tremer(0.1)
 	var tw := _placa.create_tween()
 	for i in 4:
 		tw.tween_property(_placa, "position:x", PLACA.x + (10.0 if i % 2 == 0 else -10.0), 0.04)
