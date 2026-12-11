@@ -6,11 +6,14 @@ cada jogador, a kombi, o campo de terra e os botões são formas desenhadas aqui
 
 ## Arquivos
 
+- `faces.py`: cabeças e rostos de cada jogador (formato, olhos, sobrancelha, nariz, boca, cabelo, barba).
 - `lib.py`: base comum. Personagens caricatos (`player`), bola, moeda, kombi, cachorro caramelo, cenário da Várzea.
 - `album.py`: lista das figurinhas da Várzea, busto do jogador e escudo fictício.
 - `dir_a.py`: direção A, prancheta do professor.
 - `dir_b.py`: direção B, figurinha pop.
 - `dir_c.py`: direção C, transmissão de TV.
+- `dir_ab.py`: a escolhida, tela do A e álbum do B.
+- `lineup.py`: folha com os 10 jogadores da Várzea.
 - `render.js`: converte um SVG em PNG usando as fontes da pasta `fonts/`.
 
 ## Como gerar de novo
@@ -19,7 +22,7 @@ cada jogador, a kombi, o campo de terra e os botões são formas desenhadas aqui
 2. Crie `fonts/` e baixe do Google Fonts (licença OFL), em TTF: Anton, Bowlby One, Kalam 700,
    Luckiest Guy, Rubik 700 e 900, Saira Extra Condensed 800 e 900, Permanent Marker, Caveat Brush,
    Teko 700, Oswald 700. As fontes não vão para o repositório.
-3. `mkdir -p out && python3 dir_a.py && python3 dir_b.py && python3 dir_c.py`
+3. `mkdir -p out && python3 dir_ab.py && python3 lineup.py`
 4. `node render.js out/a_principal.svg out/a_principal.png 1080` (e o mesmo para os outros SVGs).
 
 A pasta tem `.gdignore` para o Godot não importar nada daqui.

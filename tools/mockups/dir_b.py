@@ -209,10 +209,10 @@ def sticker_b(x, y, w, h, slot):
     o.append(f'<clipPath id="{cid}"><rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="12"/></clipPath>')
     o.append(f'<g clip-path="url(#{cid})">' + sunburst(px + pw / 2, py + ph * 0.55, 260, "#ff8a3d", "#ffb347") +
              f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" fill="url(#htB)"/>' + '</g>')
-    o.append(bust(key, px, py, pw, ph, sw=7))
     if new:
-        o.append(f'<g clip-path="url(#{cid})"><rect x="{px}" y="{py}" width="{pw}" height="{ph}" fill="url(#holo)" opacity="0.18"/>'
-                 f'<path d="M {px-20} {py+ph} L {px+pw*0.55} {py} L {px+pw*0.85} {py} L {px+pw*0.1} {py+ph}" fill="#fff" opacity="0.16"/></g>')
+        o.append(f'<g clip-path="url(#{cid})"><rect x="{px}" y="{py}" width="{pw}" height="{ph}" fill="url(#holo)" opacity="0.45"/>'
+                 f'<path d="M {px-20} {py+ph} L {px+pw*0.55} {py} L {px+pw*0.85} {py} L {px+pw*0.1} {py+ph}" fill="#fff" opacity="0.2"/></g>')
+    o.append(bust(key, px, py, pw, ph, sw=7))
     o.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="12" fill="none" stroke="{INK}" stroke-width="5"/>')
     # fita do nome
     o.append(f'<path d="M {x+4} {y+h-74} L {x+w-4} {y+h-74} L {x+w-14} {y+h-14} L {x+14} {y+h-14} Z" fill="#2f7ff2" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>')
@@ -223,7 +223,7 @@ def sticker_b(x, y, w, h, slot):
              + text(0, 14, str(ovr), 38, FONT, INK, "middle") + '</g>')
     o.append(f'<g transform="translate({x+w-46},{y+36})">' + pill(-34, -20, 68, 40, "#e8394d", 4, 4) + text(0, 12, pos, 26, FONT, "#fff", "middle", INK, 4) + '</g>')
     if new:
-        o.append(starburst(x + w - 20, y + 96, 50, "#e4002b", "NOVA!"))
+        o.append(starburst(x + w - 16, y + h - 108, 46, "#e4002b", "NOVA!"))
     return "".join(o)
 
 

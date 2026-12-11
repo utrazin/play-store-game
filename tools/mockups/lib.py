@@ -4,6 +4,7 @@ Personagens cabeçudos com contorno grosso, cenário da Várzea e peças de UI.
 Tudo em coordenadas de 1080x1920.
 """
 import math
+from faces import draw_head, HEADS
 
 W, H = 1080, 1920
 INK = "#1d0f07"
@@ -97,42 +98,69 @@ def coin(x, y, r, sw=4, tilt=1.0):
 # --------------------------------------------------------------------------
 
 PLAYERS = {
-    "leo": dict(nome="LÉO PELÉ", skin="#7a4a2e", hair="#1a1a1a", hairstyle="hightop",
+    # Léo Pelé: rosto redondo e simpático, black power baixo, bigodinho fino, olhão.
+    "leo": dict(nome="LÉO PELÉ", skin="#7a4a2e", hair="#1a1a1a",
                 shirt="#7b1e2b", pattern=("stripes", ["#7b1e2b", "#ffffff", "#1f6b3a"]),
                 shorts="#ffffff", socks="#7b1e2b", boots="#ffffff", num="6", build="slim",
-                face="grin", extra=["mustache"]),
-    "obina": dict(nome="OBINA", skin="#5a3520", hair="#111111", hairstyle="buzz",
+                extra=["mustache"],
+                f=dict(head="round", hs=1.0, wr=1.0, eyes="big", es=0.36, brows="thin", nose="wide",
+                       mouth="grin", ear=1.0, hair="afro", hl=0.5)),
+    # Obina: cara comprida, orelhas de abano, sorrisão com janelinha, faixa na testa.
+    "obina": dict(nome="OBINA", skin="#4e2c1a", hair="#111111",
                   shirt="#c8102e", pattern=("hoops", ["#c8102e", "#111111"]),
                   shorts="#ffffff", socks="#111111", boots="#f2c200", num="9", build="chunky",
-                  face="laugh", extra=["headband"]),
-    "walter": dict(nome="WALTER", skin="#6b4128", hair="#151515", hairstyle="buzz",
+                  extra=["headband"],
+                  f=dict(head="long", hs=1.04, wr=0.88, eyes="dots", es=0.34, brows="thick", nose="wide",
+                         mouth="toothy", ear=1.55, hair="buzz", hl=0.62)),
+    # Walter: cabeça de pera, bochechudo, papada, olho de sono, barbinha.
+    "walter": dict(nome="WALTER", skin="#6b4128", hair="#151515",
                    shirt="#1d4f91", pattern=("solid", []), shorts="#1d4f91", socks="#ffffff",
-                   boots="#ff6a00", num="18", build="round", face="smile", extra=["beard"]),
-    "deyverson": dict(nome="DEYVERSON", skin="#8a5a3c", hair="#2b1b10", hairstyle="curly",
+                   boots="#ff6a00", num="18", build="round", extra=["stubble", "double_chin"],
+                   f=dict(head="pear", hs=1.06, wr=1.12, eyes="sleepy", es=0.3, brows="thin", nose="button",
+                          mouth="smile", ear=0.9, hair="buzz", hl=0.86)),
+    # Deyverson: cara fina e comprida, cabelo cacheado doido, olho arregalado torto, língua de fora.
+    "deyverson": dict(nome="DEYVERSON", skin="#8a5a3c", hair="#2b1b10",
                       shirt="#006437", pattern=("solid", []), shorts="#ffffff", socks="#006437",
-                      boots="#e4002b", num="16", build="slim", face="tongue", extra=["goatee"]),
-    "gabigol": dict(nome="GABIGOL", skin="#9b6a45", hair="#e2b93b", hairstyle="crest",
+                      boots="#e4002b", num="16", build="slim", extra=["goatee"],
+                      f=dict(head="long", hs=0.98, wr=0.82, eyes="crazy", es=0.36, brows="raised", nose="long",
+                             mouth="tongue", ear=1.0, hair="curly", hl=0.55)),
+    # Gabigol: topete loiro, sobrancelha levantada, sorriso de canto, brinco.
+    "gabigol": dict(nome="GABIGOL", skin="#9b6a45", hair="#e2b93b",
                     shirt="#c8102e", pattern=("hoops", ["#c8102e", "#111111"]), shorts="#ffffff",
-                    socks="#c8102e", boots="#ff2bd6", num="9", build="normal", face="smirk",
-                    extra=["goatee"]),
-    "hulk": dict(nome="HULK", skin="#a8744c", hair="#111111", hairstyle="buzz",
+                    socks="#c8102e", boots="#ff2bd6", num="9", build="normal", extra=["goatee", "earring"],
+                    f=dict(head="egg", hs=1.0, wr=0.94, eyes="big", es=0.35, brows="raised", nose="button",
+                           mouth="smirk", ear=1.0, hair="crest", hl=0.6)),
+    # Hulk: cabecinha larga em corpo gigante, olhinho bravo, dente cerrado, barba por fazer.
+    "hulk": dict(nome="HULK", skin="#a8744c", hair="#111111",
                  shirt="#111111", pattern=("stripes", ["#111111", "#ffffff"]), shorts="#111111",
-                 socks="#111111", boots="#39ff14", num="7", build="muscle", face="shout",
-                 extra=["stubble"]),
-    "cassio": dict(nome="CÁSSIO", skin="#f0cfae", hair="#2b1b10", hairstyle="slick",
+                 socks="#111111", boots="#39ff14", num="7", build="muscle", extra=["stubble"],
+                 f=dict(head="bean", hs=0.82, wr=1.24, eyes="dots", es=0.3, brows="angry", nose="wide",
+                        mouth="grit", ear=0.85, hair="buzz", hl=0.72)),
+    # Cássio: goleirão de queixo comprido, olho fino e calmo, cabelo lambido, barba de contorno.
+    "cassio": dict(nome="CÁSSIO", skin="#f0cfae", hair="#2b1b10",
                    shirt="#3a3a3a", pattern=("solid", []), shorts="#3a3a3a", socks="#3a3a3a",
-                   boots="#ff6a00", num="12", build="tall", face="smile", extra=["gloves", "beard"]),
-    "diego": dict(nome="DIEGO SOUZA", skin="#b07a52", hair="#1b1b1b", hairstyle="buzz",
+                   boots="#ff6a00", num="12", build="tall", extra=["gloves", "stubble", "goatee"],
+                   f=dict(head="long", hs=1.0, wr=0.9, eyes="narrow", es=0.34, brows="thin", nose="long",
+                          mouth="smile", ear=1.1, hair="slick", hl=0.5, sd=0.1)),
+    # Diego Souza: cabeção quadrado, sobrancelha grossa, narigão, barba cheia, cara séria.
+    "diego": dict(nome="DIEGO SOUZA", skin="#b07a52", hair="#1b1b1b",
                   shirt="#0a2a66", pattern=("stripes", ["#0a2a66", "#55a8e0"]), shorts="#0a2a66",
-                  socks="#0a2a66", boots="#111111", num="10", build="chunky", face="smile",
-                  extra=["beard"]),
-    "felipe": dict(nome="FELIPE MELO", skin="#d6a57c", hair="#1a1a1a", hairstyle="buzz",
+                  socks="#0a2a66", boots="#111111", num="10", build="chunky", extra=["beard"],
+                  f=dict(head="square", hs=1.12, wr=1.06, eyes="narrow", es=0.34, brows="thick", nose="big",
+                         mouth="flat", ear=1.0, hair="buzz", hl=0.62, sd=0.2)),
+    # Felipe Melo: queixo quadrado, monocelha, careca raspada, gritando.
+    "felipe": dict(nome="FELIPE MELO", skin="#d6a57c", hair="#1a1a1a",
                    shirt="#7b1e2b", pattern=("solid", []), shorts="#1f6b3a", socks="#7b1e2b",
-                   boots="#111111", num="30", build="normal", face="shout", extra=["beard"]),
-    "fred": dict(nome="FRED", skin="#e0b08a", hair="#3a2412", hairstyle="buzz",
+                   boots="#111111", num="30", build="normal", extra=["beard"],
+                   f=dict(head="square", hs=1.0, wr=1.02, eyes="angry", es=0.33, brows="unibrow", nose="big",
+                          mouth="shout", ear=0.95, hair="shaved", hl=0.6)),
+    # Fred: cabeça de ovo, entradas na testa, narigão, bigode e barba, olheira, sorrisão.
+    "fred": dict(nome="FRED", skin="#e0b08a", hair="#3a2412",
                  shirt="#7b1e2b", pattern=("stripes", ["#7b1e2b", "#ffffff", "#1f6b3a"]),
                  shorts="#ffffff", socks="#ffffff", boots="#ffffff", num="9", build="normal",
-                 face="smile", extra=["beard"]),
+                 extra=["mustache", "beard", "bags"],
+                 f=dict(head="egg", hs=1.06, wr=1.0, eyes="sleepy", es=0.34, brows="thick", nose="big",
+                        mouth="grin", ear=1.05, hair="receding", hl=0.8, sd=0.15)),
 }
 
 
@@ -269,47 +297,13 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
         out.append(draw_arm(-1))
         out.append(draw_arm(1))
 
-    # ---- cabeça
-    hr = 54 if build != "muscle" else 47
-    hrx = hr * (1.08 if build in ("chunky", "round") else 1.0)
-    jaw = 1.0 if build != "muscle" else 1.15
-    hcx, hcy = 0, head_cy
-    # orelhas
-    for side in (-1, 1):
-        out.append(f'<ellipse cx="{side*(hrx-2)}" cy="{hcy+4}" rx="12" ry="15" fill="{C(skin)}" stroke="{INK}" stroke-width="{sw}"/>')
-        if not sil:
-            out.append(f'<path d="M {side*(hrx-2)} {hcy-2} q {side*6} 6 0 12" stroke="{skin_d}" stroke-width="3" fill="none"/>')
-    head = (f'M {hcx-hrx} {hcy} C {hcx-hrx} {hcy-hr*1.32} {hcx+hrx} {hcy-hr*1.32} {hcx+hrx} {hcy} '
-            f'C {hcx+hrx*jaw} {hcy+hr*0.72} {hcx+hrx*0.45} {hcy+hr*1.0} {hcx} {hcy+hr*1.0} '
-            f'C {hcx-hrx*0.45} {hcy+hr*1.0} {hcx-hrx*jaw} {hcy+hr*0.72} {hcx-hrx} {hcy} Z')
-    hid = uid("h")
-    out.append(f'<clipPath id="{hid}"><path d="{head}"/></clipPath>')
-    out.append(f'<path d="{head}" fill="{C(skin)}"/>')
-    if not sil:
-        out.append(f'<g clip-path="url(#{hid})"><ellipse cx="{hrx*0.95}" cy="{hcy+10}" rx="{hrx*0.75}" ry="{hr*1.4}" fill="#000" opacity="0.16"/>'
-                   f'<ellipse cx="{-hrx*0.45}" cy="{hcy-hr*0.55}" rx="{hrx*0.42}" ry="{hr*0.28}" fill="#fff" opacity="0.16"/></g>')
-    out.append(f'<path d="{head}" fill="none" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>')
-
-    ex = p.get("extra", [])
-    # barba / cavanhaque
-    if not sil:
-        if "beard" in ex or "stubble" in ex:
-            op = 0.85 if "beard" in ex else 0.35
-            out.append(f'<g clip-path="url(#{hid})"><path d="M {-hrx} {hcy+8} Q {-hrx*0.6} {hcy+hr*0.95} 0 {hcy+hr*1.05} Q {hrx*0.6} {hcy+hr*0.95} {hrx} {hcy+8} '
-                       f'L {hrx} {hcy+hr*1.3} L {-hrx} {hcy+hr*1.3} Z" fill="{hair}" opacity="{op}"/>'
-                       f'<ellipse cx="0" cy="{hcy+26}" rx="26" ry="16" fill="{skin}"/></g>')
-        if "goatee" in ex:
-            out.append(f'<path d="M -9 {hcy+hr*0.78} Q 0 {hcy+hr*1.12} 9 {hcy+hr*0.78} Z" fill="{hair}" stroke="{INK}" stroke-width="3"/>')
-
-    # cabelo
-    if hair and p["hairstyle"]:
-        out.append(_hair(p["hairstyle"], hcx, hcy, hrx, hr, C(hair), sw, sil))
-
-    if "headband" in ex:
-        out.append(f'<g clip-path="url(#{hid})"><path d="M {hcx-hrx-4} {hcy-hr*0.62} Q {hcx} {hcy-hr*0.86} {hcx+hrx+4} {hcy-hr*0.62} L {hcx+hrx+4} {hcy-hr*0.38} Q {hcx} {hcy-hr*0.62} {hcx-hrx-4} {hcy-hr*0.38} Z" fill="{C('#ffffff')}" stroke="{INK}" stroke-width="{sw*0.7}"/></g>')
-        out.append(f'<path d="M {hcx+hrx-6} {hcy-hr*0.5} q 22 4 30 26 M {hcx+hrx-6} {hcy-hr*0.46} q 14 14 14 34" stroke="{INK}" stroke-width="{sw*2.2}" fill="none" stroke-linecap="round"/><path d="M {hcx+hrx-6} {hcy-hr*0.5} q 22 4 30 26 M {hcx+hrx-6} {hcy-hr*0.46} q 14 14 14 34" stroke="{C('#ffffff')}" stroke-width="{sw*1.0}" fill="none" stroke-linecap="round"/>')
-    if not sil:
-        out.append(_face(p["face"], hcx, hcy, hrx, hr, skin, sw, look, ex, hair))
+    # ---- cabeça (formato e rosto próprios de cada jogador, ver faces.py)
+    F = p["f"]
+    hr = 54 * F.get("hs", 1.0)
+    hrx = hr * F.get("wr", 1.0)
+    bh = HEADS[F.get("head", "round")][4]
+    hcx, hcy = 0, sh_y + 12 - hr * bh
+    out.append(draw_head(p, hcx, hcy, hr, hrx, sw, look, sil, C))
     if raised:
         out.append(draw_arm(-1))
         out.append(draw_arm(1))

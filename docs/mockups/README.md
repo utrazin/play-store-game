@@ -1,5 +1,17 @@
 # Mockups da etapa 3: direção de arte
 
+## Escolhida: A (prancheta) com o álbum do B
+
+- `escolhida-principal.png`: tela de jogo da direção A.
+- `escolhida-album.png`: o álbum é uma página no estilo do B (laranja, figurinhas com raios de sol,
+  anel de progresso, card aberto), aberta em cima da prancheta de madeira, com abas de papel
+  para os estágios e a mesma prancheta de giz embaixo.
+- `personagens-varzea.png`: os 10 jogadores da Várzea refeitos, cada um com formato de cabeça,
+  olhos, nariz, boca, cabelo e corpo próprios.
+
+As três direções originais ficam abaixo como registro (com os personagens da primeira versão).
+
+
 Três direções para a tela principal e o álbum de figurinhas, todas no estágio Várzea,
 com os mesmos jogadores e o mesmo momento do jogo (Fred acabou de entrar no álbum,
 Léo Pelé sendo arrastado para juntar com outro Léo Pelé, bola de ouro no campo).

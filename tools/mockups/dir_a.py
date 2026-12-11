@@ -164,8 +164,8 @@ def main_screen():
     # moedas voando para o placar
     for (cx_, cy_, r_, t) in ((300, 760, 22, 0.6), (370, 560, 20, 0.9), (420, 380, 18, 1.0)):
         b.append(coin(cx_, cy_, r_, 4, t))
-    b.append(floater(250, 720, "+128", 58))
-    b.append(floater(860, 690, "+64", 44, rot=5))
+    b.append(floater(330, 690, "+128", 58))
+    b.append(floater(960, 640, "+64", 44, rot=5))
     b.append(f'<path d="M 270 790 Q 330 600 430 330" stroke="#ffe14d" stroke-width="5" fill="none" stroke-dasharray="4 16" stroke-linecap="round" opacity="0.8"/>')
     # kombi do olheiro + timer
     b.append(kombi(820, 1560, 0.78, label="OLHEIRO", label_font="Permanent Marker"))

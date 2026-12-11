@@ -20,15 +20,30 @@ NEW = "fred"
 GABIGOL = dict(nome="GABIGOL", skin="#9b6a45", hair="#e2b93b", hairstyle="crest")
 
 
-def bust(key, px, py, pw, ph, sw=6, silhouette=None, pose="stand"):
-    """Retrato do jogador (cabeça e ombros) recortado na janela."""
-    s = pw * 0.29 / 54
+def bust(key, px, py, pw, ph, sw=6, silhouette=None, pose="stand", zoom=1.0):
+    """Retrato do jogador (cabeça e ombros) recortado na janela.
+
+    A escala sai do tamanho real da cabeça de cada um (cabelo incluído), para o
+    black power do Léo ou o topete do Gabigol não serem cortados.
+    """
+    from faces import HEADS
     p = PLAYERS[key]
+    F = p["f"]
     leg = 1.12 if p["build"] == "tall" else 1.0
-    head_off = 50 * leg + 28 + (62 if p["build"] == "muscle" else 50) + 44
+    sh_y = -(50 * leg + 28 + (62 if p["build"] == "muscle" else 50))
+    hr = 54 * F.get("hs", 1.0)
+    hrx = hr * F.get("wr", 1.0)
+    tw, th, jw, cw, bh = HEADS[F.get("head", "round")]
+    hcy = sh_y + 12 - hr * bh
+    extra = {"afro": 22, "curly": 44, "crest": 56}.get(F.get("hair"), 4)
+    top = hcy - hr * th * 0.75 - extra
+    chin = hcy + hr * bh
+    half_w = hrx * max(1.0, jw) + 14 * F.get("ear", 1.0) + (14 if F.get("hair") in ("afro", "curly") else 0)
+    s = min(pw * 0.27 / 54 * zoom, 0.84 * ph / (chin - top + 24), 0.47 * pw / half_w)
     hx = px + pw / 2
-    hy = py + ph * 0.52
-    fy = hy + head_off * s
+    fy = py + ph * 0.72 - chin * s           # queixo a 72% da altura
+    if fy + top * s < py + ph * 0.04:         # cabelo alto: desce até caber
+        fy = py + ph * 0.04 - top * s
     cid = uid("bw")
     return (f'<clipPath id="{cid}"><rect x="{px}" y="{py}" width="{pw}" height="{ph}"/></clipPath>'
             f'<g clip-path="url(#{cid})">' + player(key, hx, fy, s, pose, sw=sw / s * 0.55, silhouette=silhouette) + '</g>')

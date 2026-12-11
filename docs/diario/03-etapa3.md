@@ -76,6 +76,47 @@ O campo de terra, os personagens e a kombi são iguais nas três. O que muda é 
 **Lição para o vídeo:** a primeira tela que o Enzo viu era um teste técnico, e pareceu o jogo pronto. Vale mostrar a
 direção de arte cedo, nem que seja em imagem parada, porque é ela que diz se o jogo vai parecer genérico ou não.
 
+
+## 8. A escolha do Enzo, e a segunda bronca
+
+- Ele escolheu a direção A, mas com o álbum no estilo do B: "gostei um pouco mais do estilo do B, das páginas e tal.
+  Daí tenta mesclar os dois por um jeito que fique bom."
+- E veio a crítica que mais importa: "os bonequinhos capricha mais [...] eu não consigo diferenciar, eles estão com o
+  mesmo rosto, mesmo tudo." Ele até cogitou que os bonecos não fossem a solução.
+- Ele tinha razão. Na primeira versão, todos tinham a mesma cabeça redonda, os mesmos olhos e o mesmo nariz. Só mudavam
+  cor de pele, cabelo e camisa. De longe, viravam o mesmo boneco.
+
+## 9. Como os jogadores ganharam cara própria
+
+- A IA separou o rosto num arquivo novo, `tools/mockups/faces.py`, onde cada parte é uma escolha:
+  - **Cabeça:** 6 formatos (redonda, comprida, quadrada, pera, ovo e feijão), com tamanho e largura próprios.
+  - **Olhos:** arregalado, bolinha, de sono, fino, torto (um maior que o outro) e bravo.
+  - **Sobrancelha:** fina, grossa, monocelha, uma levantada e brava.
+  - **Nariz:** botão, largo, narigão e comprido. **Boca:** 9 tipos, de sorriso de canto a dente cerrado.
+  - **Cabelo:** o cabelo rente agora segue o formato de cada cabeça, e os volumosos (black power, cacho, topete)
+    são desenhados por cima, acompanhando a curva da cabeça.
+- Resultado, em uma linha por jogador: Léo Pelé de black power e olhão; Obina de orelha de abano e janelinha no dente;
+  Walter bochechudo com olho de sono; Deyverson de cacho doido e olho torto; Diego Souza de cabeção quadrado e cara séria;
+  Cássio de queixo comprido; Felipe Melo de monocelha, gritando; Fred de testa grande e narigão; Gabigol de topete e
+  sobrancelha levantada; Hulk de cabecinha num corpo enorme.
+- O teste foi a folha `docs/mockups/personagens-varzea.png`: os 10 lado a lado, para ver se dá para reconhecer cada um
+  sem ler o nome.
+- Problemas no caminho: a cabeça de pera do Walter virou um cogumelo (bochecha larga demais), o topete do Gabigol ficou
+  alto demais, a barba do Cássio parecia um capuz e os olhos de bolinha sumiam na pele escura. Tudo ajustado.
+- As figurinhas do álbum cortavam o black power e o topete. O retrato agora mede a cabeça de cada um, com cabelo, antes
+  de enquadrar.
+
+## 10. O álbum mesclado
+
+- A página é a do B: laranja com listras, figurinhas com raios de sol, escudo amarelo com o OVR, anel de progresso e o
+  card aberto com os números do Fred.
+- O mundo em volta é o do A: a página está aberta em cima da prancheta de madeira, os estágios são abas de papel saindo
+  da folha, e embaixo fica a mesma prancheta de giz da tela de jogo. Assim o álbum parece um objeto de verdade dentro
+  do mesmo mundo, em vez de outra tela de outro jogo.
+
+**Lição para o vídeo:** personagem não se diferencia por cor de camisa. Se dá para trocar a cabeça de dois jogadores e
+ninguém perceber, eles ainda não têm cara. Vale montar a folha com todos lado a lado antes de pôr no jogo.
+
 ## Próximo episódio
 
-Etapa 4: começar a interface de verdade no Godot, na direção escolhida pelo Enzo.
+Etapa 4: começar a interface de verdade no Godot, na direção A com o álbum do B, depois do ok do Enzo nos personagens novos.
