@@ -21,6 +21,8 @@ var destaque: float = 0.0       # 0 = nada, 1 = par possível, 2 = em cima do pa
 var evitar: Array[Rect2] = []
 ## Está escalado no racha: some do campo, mas continua ocupando a vaga.
 var no_racha := false
+## Esperando a resposta de "dispensar?": ninguém mexe nele (nem o Roupeiro).
+var reservado := false
 
 ## Animáveis por tween: achatamento do corpo e altura do corpo acima do chão.
 var squash: Vector2 = Vector2.ONE
@@ -92,7 +94,7 @@ func area_toque() -> Rect2:
 
 
 func pode_interagir() -> bool:
-	return modo != Modo.FUNDINDO and modo != Modo.ENTRANDO
+	return not reservado and modo != Modo.FUNDINDO and modo != Modo.ENTRANDO
 
 
 func _process(delta: float) -> void:
@@ -144,11 +146,30 @@ func _decidir() -> void:
 ## Um ponto do campo fora das áreas a evitar (desiste depois de algumas tentativas).
 func ponto_livre() -> Vector2:
 	var p := position
-	for i in 10:
+	var reserva := position
+	var tem_reserva := false
+	for i in 16:
 		p = Vector2(randf_range(limites.position.x, limites.end.x), randf_range(limites.position.y, limites.end.y))
-		if not esta_em_area_evitada(p):
+		if esta_em_area_evitada(p):
+			continue
+		if not caminho_cruza(position, p):
 			return p
-	return p
+		if not tem_reserva:
+			reserva = p
+			tem_reserva = true
+	return reserva if tem_reserva else p
+
+
+## O caminho reto de `a` até `b` passa por dentro de alguma área evitada?
+## Quem já está dentro (a placa apareceu em cima dele) pode sair andando.
+func caminho_cruza(a: Vector2, b: Vector2) -> bool:
+	for r in evitar:
+		if r.has_point(a):
+			continue
+		for i in range(1, 13):
+			if r.has_point(a.lerp(b, i / 12.0)):
+				return true
+	return false
 
 
 func esta_em_area_evitada(p: Vector2) -> bool:
@@ -156,6 +177,17 @@ func esta_em_area_evitada(p: Vector2) -> bool:
 		if r.has_point(p):
 			return true
 	return false
+
+
+## A área evitada mudou (a placa do racha apareceu): quem está dentro sai, e quem
+## ia passar por dentro dela troca de destino.
+func revisar_rumo() -> void:
+	if modo == Modo.PEGO or modo == Modo.FUNDINDO or reservado or no_racha:
+		return
+	if esta_em_area_evitada(position):
+		ir_para(ponto_livre())
+	elif modo == Modo.ANDANDO and (esta_em_area_evitada(_alvo) or caminho_cruza(position, _alvo)):
+		ir_para(ponto_livre())
 
 
 func ir_para(p: Vector2) -> void:
@@ -173,6 +205,14 @@ func _andar(delta: float) -> void:
 	var passo := d.normalized() * _vel * delta
 	if passo.length() > d.length():
 		passo = d
+	# não entra atrás da Kombi nem da placa do racha: se o próximo passo cai lá dentro, muda o rumo
+	if not esta_em_area_evitada(position) and esta_em_area_evitada(position + passo):
+		var novo := ponto_livre()
+		if caminho_cruza(position, novo):
+			parar()
+		else:
+			ir_para(novo)
+		return
 	position += passo
 	if absf(d.x) > 4.0:
 		lado = "d" if d.x > 0.0 else "e"

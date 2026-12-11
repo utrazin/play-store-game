@@ -40,6 +40,7 @@ var _painel: PainelUpgrades
 var _avisos: Node2D
 var _aviso: Aviso
 var _descoberta: Descoberta
+var _confirmar: Confirmar
 var _kombi: Kombi
 var _dica_dispensa: Label
 
@@ -100,6 +101,9 @@ func _ready() -> void:
 		_aviso.mostrar("O jogo mudou bastante, então a pelada recomeçou do zero.", 4.0)
 	elif Estado.segundos_fora > 60.0:
 		_ganho_offline(Estado.segundos_fora)
+	if _captura == "":
+		Estado.sessoes += 1
+		Estado.registrar_evento("sessao", {"fora_s": Estado.segundos_fora})
 
 
 func _arg_captura() -> String:
@@ -156,6 +160,8 @@ func _montar() -> void:
 	_avisos.add_child(_aviso)
 	_descoberta = Descoberta.new()
 	_tela.add_child(_descoberta)
+	_confirmar = Confirmar.new()
+	_tela.add_child(_confirmar)
 
 	_kombi = Kombi.new()
 	_kombi.progresso = clampf(Estado.spawn_progresso, 0.0, 0.99)
@@ -187,7 +193,7 @@ func _relayout() -> void:
 	_placa_peneira.arame_ini = Vector2(POSTES_X[0] - PENEIRA_NO_FUNDO.x, -6)
 	_placa_peneira.arame_fim = Vector2(POSTES_X[1] - PENEIRA_NO_FUNDO.x, -6)
 	_kombi.position = Vector2(806, _h - 412)
-	_dica_dispensa.position = _kombi.position + Vector2(-270, -450 - Texto.KALAM.get_ascent(36))
+	_dica_dispensa.position = _kombi.position + Vector2(-210, -470 - Texto.KALAM.get_ascent(36))
 	if not _kombi.has_meta("balao"):
 		_kombi.montar_balao(_efeitos)
 		_kombi.set_meta("balao", true)
@@ -197,6 +203,7 @@ func _relayout() -> void:
 	_aviso.position = Vector2(540, 500)
 	_painel.area_tela = Rect2(-_tela.position.x - 10, -10, vp.x + 20, _h + 20)
 	_descoberta.area_tela = Rect2(-_tela.position.x - 10, -10, vp.x + 20, _h + 20)
+	_confirmar.area_tela = _descoberta.area_tela
 	_atualizar_evitar()
 	for b in _boleiros:
 		b.position = _prender(b.position)
@@ -397,6 +404,8 @@ func _notification(what: int) -> void:
 				var fora := float(int(Time.get_unix_time_from_system()) - _pausado_em)
 				_pausado_em = 0
 				if fora > 60.0:
+					Estado.sessoes += 1
+					Estado.registrar_evento("sessao", {"fora_s": fora})
 					_ganho_offline(fora)
 
 
@@ -405,6 +414,7 @@ func _ganho_offline(segundos: float) -> void:
 	if ganho < 1.0:
 		return
 	Estado.ganhar(ganho)
+	Estado.registrar_evento("offline", {"valor": ganho})
 	_aviso.mostrar("Enquanto você tava fora, a pelada rendeu R$ %s" % Economia.curto(ganho), 3.6)
 	_hud.pulsar_placar()
 
@@ -437,6 +447,9 @@ func _ao_tocar(p: Vector2) -> void:
 	if _descoberta.ativo:
 		_descoberta.pular()
 		_dedo = -1
+		return
+	if _confirmar.ativo:
+		_confirmar.tocar(p)
 		return
 	if _painel.aberto:
 		var r := _painel.tocar(p)
@@ -489,6 +502,9 @@ func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 
 
 func _ao_soltar(p: Vector2) -> void:
+	if _confirmar.ativo:
+		_confirmar.soltar(p)
+		return
 	if _arrastando:
 		_largar(p)
 		return
@@ -525,6 +541,7 @@ func _caixote_em(p: Vector2) -> Caixote:
 func _tocar_boleiro(b: Boleiro) -> void:
 	if not b.tocar():
 		return
+	Estado.contar("toque_boleiro")
 	var valor := maxf(1.0, float(GameData.bal("toque_vale_s", 1.0)) * Estado.cache_do_tier(b.tier)) * Estado.mult_toque()
 	Estado.ganhar(valor)
 	_flutuar("+" + Texto.dinheiro(valor), b.position + Vector2(0, -250), 50)
@@ -532,6 +549,7 @@ func _tocar_boleiro(b: Boleiro) -> void:
 
 
 func _tocar_kombi() -> void:
+	Estado.contar("toque_kombi")
 	if _kombi.tocar():
 		return
 	_avisar_cheio(true)
@@ -543,6 +561,7 @@ func _avisar_cheio(forcar: bool) -> void:
 	if _t_aviso_cheio > 1.2:
 		return
 	_t_aviso_cheio = 4.0
+	Estado.contar("campo_cheio")
 	if _tem_par():
 		_aviso.mostrar("Campo cheio! Junta dois iguais.")
 	else:
@@ -570,7 +589,9 @@ func _apertar_botao(id: String) -> void:
 		"estagios":
 			_aviso.mostrar("Os outros estágios chegam numa próxima etapa.")
 		"ajustes":
-			_aviso.mostrar("Os ajustes chegam numa próxima etapa.")
+			_confirmar.perguntar_relatorio(func(sim: bool) -> void:
+				if sim:
+					_copiar_relatorio())
 
 
 # ------------------------------------------------------------------ arrastar, juntar, dispensar
@@ -581,13 +602,15 @@ func _comecar_arrasto(b: Boleiro, p: Vector2) -> void:
 	_pega_offset = b.position - p
 	b.reparent(_arrasto)
 	b.pegar()
+	_kombi.mostrar_porta(true)
 	for o in _boleiros:
 		if o != b and o.tier == b.tier and o.pode_interagir() and not o.no_racha:
 			o.destaque = 1.0
 
 
+## O dedo está na porta da Kombi (só ali dispensa).
 func _sobre_kombi(p: Vector2) -> bool:
-	return _kombi.area_corpo().grow(10).has_point(p)
+	return _kombi.area_porta().has_point(p)
 
 
 func _sobre_racha(p: Vector2) -> bool:
@@ -630,14 +653,14 @@ func _par_de(b: Boleiro) -> Boleiro:
 func _largar(p: Vector2) -> void:
 	var b := _arrastando
 	_arrastando = null
-	_kombi.destacar_dispensa(false)
+	_kombi.mostrar_porta(false)
 	_dica_dispensa.visible = false
 	if _racha:
 		_racha.modulate = Color.WHITE
 	for o in _boleiros:
 		o.destaque = 0.0
 	if _sobre_kombi(p):
-		_dispensar(b)
+		_pedir_dispensa(b)
 		return
 	if _sobre_racha(p):
 		_escalar_no_racha(b)
@@ -661,7 +684,43 @@ func _largar(p: Vector2) -> void:
 	_fundir(b, par, novo)
 
 
-## Arrastou até a Kombi: o boleiro vai embora e devolve parte do cachê.
+## Ajustes > Relatório: copia o texto da jogatina para colar no chat (e guarda uma cópia no aparelho).
+func _copiar_relatorio() -> void:
+	var tiers: Array = []
+	for b in _boleiros:
+		tiers.append(b.tier)
+	var txt := Relatorio.gerar({"por_segundo": _producao(), "em_campo": tiers, "vagas": Estado.capacidade()})
+	DisplayServer.clipboard_set(txt)
+	var f := FileAccess.open("user://relatorio.txt", FileAccess.WRITE)
+	if f:
+		f.store_string(txt)
+		f.close()
+	if not _sem_save:
+		Estado.salvar()
+	_aviso.mostrar("Relatório copiado! Cola no chat do Claude.", 3.0)
+
+
+## Soltou na porta da Kombi: o boleiro espera na porta e a plaquinha pergunta antes.
+func _pedir_dispensa(b: Boleiro) -> void:
+	b.reservado = true
+	b.position = _kombi.position + Kombi.VAO_PORTA.get_center() + Vector2(0, 70)
+	var nome := GameData.nome_exibido(GameData.jogador_por_tier(b.tier))
+	var valor := float(GameData.bal("dispensa_reembolso_s", 20.0)) * Estado.cache_do_tier(b.tier)
+	_confirmar.perguntar_dispensa(b.tier, nome, valor, func(sim: bool) -> void:
+		if not is_instance_valid(b):
+			return
+		b.reservado = false
+		Estado.registrar_evento("dispensa_" + ("sim" if sim else "nao"), {"tier": b.tier})
+		if sim:
+			_dispensar(b)
+			return
+		b.reparent(_campo)
+		b.position = _ponto_livre(true)
+		b.soltar()
+		_poeira(b.position, false))
+
+
+## Confirmou na plaquinha: o boleiro vai embora e devolve parte do cachê.
 func _dispensar(b: Boleiro) -> void:
 	_boleiros.erase(b)
 	var valor := float(GameData.bal("dispensa_reembolso_s", 20.0)) * Estado.cache_do_tier(b.tier)
@@ -695,6 +754,7 @@ func _fundir(a: Boleiro, b: Boleiro, tier: int) -> void:
 		_poeira(destino, true)
 		_tremer_tela(6.0)
 		Estado.fusoes += 1
+		Estado.registrar_evento("fusao", {"tier": tier})
 		var nome := GameData.nome_exibido(GameData.jogador_por_tier(tier))
 		_flutuar(nome + "!", destino + Vector2(0, -290), 52, Color("#fff3dc"))
 		Estado.registrar_descoberta(tier)
@@ -745,6 +805,7 @@ func _tremer_tela(forca: float) -> void:
 func _ao_descobrir(tier: int) -> void:
 	if tier <= 1:
 		return
+	Estado.registrar_evento("descoberta", {"tier": tier})
 	_descoberta.mostrar(tier)
 	if not _sem_save:
 		Estado.salvar()
@@ -761,6 +822,13 @@ func _kombi_soltou(info: Dictionary, porta: Vector2) -> void:
 func _abriu_caixote(c: Caixote) -> void:
 	_caixotes.erase(c)
 	Estado.abriu_caixote(c.peneira)
+	Estado.registrar_evento("caixote", {"tier": c.tier, "sorte": c.sorte, "peneira": c.peneira})
+	if c.peneira:
+		Estado.contar("caixote_peneira")
+	elif c.sorte >= 2:
+		Estado.contar("caixote_sorte2")
+	elif c.sorte == 1:
+		Estado.contar("caixote_sorte")
 	_atualizar_peneira()
 	var pos := c.position
 	var b := _criar_boleiro(c.tier, pos, false)
@@ -797,6 +865,7 @@ func _pegar_moeda(m: MoedaChao, gandula: bool = false) -> void:
 		return
 	_moedas.erase(m)
 	Estado.ganhar(m.valor)
+	Estado.contar("moeda_gandula" if gandula else "moeda")
 	_flutuar("+" + Texto.dinheiro(m.valor), m.position + Vector2(0, -80), 40 if gandula else 46)
 	m.reparent(_voo)
 	m.voar_para(Hud.VACA)
@@ -861,6 +930,7 @@ func _pegar_bolinha(bo: Bolinha) -> void:
 	_bolinhas.erase(bo)
 	var dados := GameData.poder(bo.tipo)
 	Estado.ativar_poder(bo.tipo)
+	Estado.registrar_evento("poder", {"tipo": bo.tipo})
 	if bo.tipo == "ima":
 		for b in _boleiros:
 			b.encurtar_moeda()
@@ -938,10 +1008,9 @@ func _abrir_racha() -> void:
 		_atualizar_evitar())
 	_campo.add_child(_racha)
 	_atualizar_evitar()
-	# quem estiver parado em cima da placa sai da frente
+	# quem estiver em cima da placa sai da frente, e quem ia passar por trás dela muda o rumo
 	for b in _boleiros:
-		if b.esta_em_area_evitada(b.position) and b.modo != Boleiro.Modo.PEGO:
-			b.ir_para(b.ponto_livre())
+		b.revisar_rumo()
 	for c in _caixotes:
 		if _racha.area_ocupada().has_point(c.position):
 			c.position = _ponto_livre(true)
@@ -986,6 +1055,14 @@ func _voltar_do_racha(b: Boleiro) -> void:
 func _fim_do_racha(venceu: bool, premio: float) -> void:
 	Estado.ganhar(premio)
 	Estado.rachas += 1
+	var niveis: Array = []
+	for rb: Boleiro in _racha.boleiros:
+		if is_instance_valid(rb):
+			niveis.append(rb.tier)
+	Estado.registrar_evento("racha", {"rival": _racha.rival_nome, "venceu": venceu, "chance": _racha.chance(),
+		"niveis": niveis, "premio": premio})
+	if venceu:
+		Estado.contar("racha_vitoria")
 	var topo := _racha.position + Vector2(0, -420)
 	_flutuar("+" + Texto.dinheiro(premio), topo, 54)
 	_hud.pulsar_placar()
@@ -1027,6 +1104,8 @@ func _flutuar(texto: String, pos: Vector2, tamanho: int = 56, cor: Color = Color
 
 
 func _comprou(id: String) -> void:
+	var nivel := Estado.nivel(id)
+	Estado.registrar_evento("compra", {"id": id, "nivel": nivel, "custo": Economia.custo(GameData.upgrade(id), nivel - 1)})
 	var p := _painel.centro_placa(id)
 	_flutuar("Feito!", p + Vector2(0, -70), 44, Color("#fff3dc"))
 
@@ -1121,10 +1200,35 @@ func _rodar_captura() -> void:
 	var d := _boleiros[1]
 	_comecar_arrasto(d, d.position + Vector2(0, -120))
 	_pega_offset = Vector2(0, 120)
-	_dedo_pos = _kombi.position + Vector2(-60, -150)
+	_dedo_pos = _kombi.position + Kombi.VAO_PORTA.get_center()
 	await _esperar(0.5)
 	await _print("10_dispensar")
+	var antes_d := _boleiros.size()
 	_largar(_dedo_pos)
+	await _esperar(0.5)
+	await _print("10b_dispensar_confirma")
+	print("captura: dispensa pediu confirmação = ", _confirmar.ativo and _boleiros.size() == antes_d)
+	# toque no FICA!: o boleiro volta pro campo
+	_toque_falso(_confirmar._placa.position + Confirmar.BOTAO_NAO.get_center())
+	await _esperar(0.6)
+	print("captura: FICA manteve o boleiro = ", not _confirmar.ativo and _boleiros.size() == antes_d)
+	# soltar fora da porta, encostado na Kombi, não dispensa nada
+	var e := _boleiros[1]
+	_comecar_arrasto(e, e.position + Vector2(0, -120))
+	_pega_offset = Vector2(0, 120)
+	_dedo_pos = _kombi.position + Vector2(-230, -120)
+	await _esperar(0.3)
+	_largar(_dedo_pos)
+	await _esperar(0.3)
+	print("captura: soltar na lataria não pede dispensa = ", not _confirmar.ativo)
+	# relatório pelos Ajustes
+	_apertar_botao("ajustes")
+	await _esperar(0.5)
+	await _print("12_ajustes")
+	_confirmar.soltar(Vector2.ZERO)
+	_confirmar._responder(true)
+	await _esperar(0.3)
+	print("captura: relatório tem linhas = ", DisplayServer.clipboard_get().count("\n"))
 	await _esperar(1.0)
 	_aviso.mostrar("Campo cheio! Junta dois iguais.", 5.0)
 	await _esperar(0.5)

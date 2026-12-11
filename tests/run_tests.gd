@@ -15,6 +15,8 @@ func _initialize() -> void:
 	_testar_save()
 	_testar_caixote()
 	_testar_poderes()
+	_testar_relatorio()
+	_testar_rumo()
 	if _falhas == 0:
 		print("OK: todos os testes passaram")
 	else:
@@ -222,3 +224,52 @@ func _testar_poderes() -> void:
 			iguais = false
 	_checar(iguais, "o saco solta uma de cada antes de repetir")
 	e.free()
+
+
+func _testar_relatorio() -> void:
+	var Est: GDScript = load("res://scripts/autoload/estado.gd")
+	var a: Node = Est.new()
+	for i in 450:
+		a.registrar_evento("fusao", {"tier": 2})
+	_checar(a.eventos.size() == a.MAX_EVENTOS, "linha do tempo do relatório não passa do limite")
+	_checar(int(a.contagem.get("fusao", 0)) == 450, "contagem do relatório conta tudo, mesmo o que saiu da linha do tempo")
+	a.contar("moeda", 3)
+	a.tempo_jogado = 125.0
+	a.sessoes = 2
+	var b: Node = Est.new()
+	b.desserializar(Est.migrar(JSON.parse_string(JSON.stringify(a.serializar()))))
+	_checar(is_equal_approx(float(b.tempo_jogado), 125.0) and int(b.sessoes) == 2, "save guarda tempo jogado e sessões")
+	_checar(int(b.contagem.get("moeda", 0)) == 3 and b.eventos.size() == a.MAX_EVENTOS, "save guarda o relatório")
+	a.free()
+	b.free()
+	var est: Node = root.get_node_or_null("Estado")
+	_checar(est != null, "Estado carregado nos testes")
+	if est == null:
+		return
+	est.registrar_evento("caixote", {"tier": 2, "sorte": 1, "peneira": false})
+	est.registrar_evento("racha", {"rival": "Unidos do Brejo", "venceu": true, "chance": 0.6, "niveis": [3, 4], "premio": 500.0})
+	est.registrar_evento("dispensa_sim", {"tier": 1})
+	var R: GDScript = load("res://scripts/logica/relatorio.gd")
+	var txt: String = R.gerar({"por_segundo": 3.0, "em_campo": [1, 2, 2], "vagas": 6})
+	_checar(txt.begins_with("RELATÓRIO DA PELADA"), "relatório tem cabeçalho")
+	_checar(txt.contains("[sorte +1]") and txt.contains("GANHOU") and txt.contains("dispensou"), "relatório escreve os eventos")
+	_checar(txt.contains("Em campo: 3 de 6"), "relatório mostra o campo")
+
+
+func _testar_rumo() -> void:
+	var Bol: GDScript = load("res://scripts/jogo/boleiro.gd")
+	var b: Node2D = Bol.new()
+	var ev: Array[Rect2] = [Rect2(100, 100, 200, 200)]
+	b.evitar = ev
+	_checar(b.caminho_cruza(Vector2(50, 200), Vector2(400, 200)), "caminho que atravessa a placa é recusado")
+	_checar(not b.caminho_cruza(Vector2(50, 50), Vector2(400, 50)), "caminho por cima da placa passa")
+	_checar(not b.caminho_cruza(Vector2(200, 200), Vector2(400, 200)), "quem está dentro da placa pode sair")
+	b.limites = Rect2(0, 0, 600, 600)
+	b.position = Vector2(50, 200)
+	var bom := 0
+	for i in 40:
+		var p: Vector2 = b.ponto_livre()
+		if not b.esta_em_area_evitada(p) and not b.caminho_cruza(b.position, p):
+			bom += 1
+	_checar(bom >= 38, "ponto livre quase sempre tem caminho limpo (%d de 40)" % bom)
+	b.free()

@@ -39,9 +39,35 @@ var recomecou: bool = false
 ## A cena principal entrega aqui uma função que devolve o campo atual, para salvar.
 var coletar_campo: Callable
 
+## Relatório da jogatina (Ajustes > Relatório): tempo jogado, contadores e a linha do
+## tempo dos últimos eventos. Fica só no aparelho; o jogador copia e cola onde quiser.
+const MAX_EVENTOS := 400
+var tempo_jogado: float = 0.0
+var sessoes: int = 0
+var contagem: Dictionary = {}
+## [segundos jogados, nome, dados]
+var eventos: Array = []
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _process(delta: float) -> void:
+	tempo_jogado += delta
+
+
+## Conta um evento e põe na linha do tempo do relatório.
+func registrar_evento(nome: String, dados: Dictionary = {}) -> void:
+	contar(nome)
+	eventos.append([snappedf(tempo_jogado, 0.1), nome, dados])
+	if eventos.size() > MAX_EVENTOS:
+		eventos = eventos.slice(eventos.size() - MAX_EVENTOS)
+
+
+## Só conta (para coisas que acontecem toda hora, como pegar moeda).
+func contar(nome: String, n: int = 1) -> void:
+	contagem[nome] = int(contagem.get(nome, 0)) + n
 
 
 # ------------------------------------------------------------------ economia
@@ -298,6 +324,7 @@ func serializar() -> Dictionary:
 		"poderes": poderes.duplicate(),
 		"saco_poder": saco_poder.duplicate(),
 		"ultimo_poder": ultimo_poder,
+		"relatorio": {"tempo": tempo_jogado, "sessoes": sessoes, "contagem": contagem.duplicate(), "eventos": eventos.duplicate(true)},
 	}
 
 
@@ -338,6 +365,18 @@ func desserializar(d: Dictionary) -> void:
 		saco_poder.append(String(s))
 	ultimo_poder = String(d.get("ultimo_poder", ""))
 	salvo_em = int(d.get("salvo_em", 0))
+	var rel: Dictionary = d.get("relatorio", {})
+	tempo_jogado = float(rel.get("tempo", 0.0))
+	sessoes = int(rel.get("sessoes", 0))
+	contagem = {}
+	var cont: Dictionary = rel.get("contagem", {})
+	for k: Variant in cont:
+		contagem[String(k)] = int(cont[k])
+	eventos = []
+	for e: Variant in rel.get("eventos", []):
+		if e is Array and (e as Array).size() >= 2:
+			var ea: Array = e
+			eventos.append([float(ea[0]), String(ea[1]), ea[2] if ea.size() > 2 and ea[2] is Dictionary else {}])
 
 
 ## Migração de saves antigos. A versão 1 era a economia antiga (rodada 4), que
@@ -397,6 +436,10 @@ func novo_jogo() -> void:
 	saco_poder = []
 	ultimo_poder = ""
 	salvo_em = 0
+	tempo_jogado = 0.0
+	sessoes = 0
+	contagem = {}
+	eventos = []
 
 
 func apagar_save() -> void:

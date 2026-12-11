@@ -85,9 +85,11 @@ func area_placa() -> Rect2:
 	return _no_campo(Rect2(-190, -466, 380, 400))
 
 
-## Retângulo que os boleiros evitam ao passear.
+## Retângulo que os boleiros evitam ao passear. A posição do boleiro é o pé, e o corpo
+## tem uns 60 px para cada lado: a margem dos lados é essa, para ninguém ficar com
+## meio corpo atrás da placa. Em cima e embaixo a margem é curta, para não roubar campo.
 func area_ocupada() -> Rect2:
-	return _no_campo(Rect2(-210, -480, 420, 490)).grow(30)
+	return _no_campo(Rect2(-210, -480, 420, 490)).grow_individual(62, 24, 62, 24)
 
 
 func area_bora() -> Rect2:

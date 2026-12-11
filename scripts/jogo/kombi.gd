@@ -9,6 +9,8 @@ signal soltou(info: Dictionary, porta: Vector2)
 signal lotado
 
 const PORTA := Vector2(-4, 32)     # onde a próxima bola espera, relativo ao nó
+## O vão da porta aberta no desenho (só ali dispensa), relativo ao nó.
+const VAO_PORTA := Rect2(-22, -196, 84, 158)
 
 var progresso: float = 0.0
 ## A cena diz se cabe mais um boleiro.
@@ -23,6 +25,9 @@ var _cheio := false
 var _t_balao := 0.0
 var _alvo_alfa := 1.0
 var _dispensa := false
+var _arrastando := false
+## O contorno da porta fica num filho desenhado depois da lataria (o _draw do próprio nó fica embaixo dos filhos).
+var _porta: Node2D
 
 
 func _ready() -> void:
@@ -32,6 +37,9 @@ func _ready() -> void:
 	_bola.position = PORTA
 	_bola.scale = Vector2.ONE * 1.1
 	add_child(_bola)
+	_porta = Node2D.new()
+	_porta.draw.connect(_desenhar_porta)
+	add_child(_porta)
 
 
 ## A buzina e a dica ficam numa camada de cima (para os boleiros não taparem).
@@ -75,6 +83,9 @@ func _process(delta: float) -> void:
 	_corpo.modulate.a = move_toward(_corpo.modulate.a, _alvo_alfa, delta * 4.0)
 	_bola.modulate.a = _corpo.modulate.a
 	queue_redraw()
+	if _arrastando or _porta.visible:
+		_porta.visible = _arrastando
+		_porta.queue_redraw()
 
 
 ## Retângulo da lataria, em coordenadas do campo.
@@ -91,16 +102,28 @@ func transparente(sim: bool) -> void:
 	_alvo_alfa = 0.45 if sim else 1.0
 
 
-## Enquanto um boleiro é arrastado por cima: a Kombi fica vermelha (soltar = dispensar).
+## Área de soltar para dispensar: só o vão da porta, com uma folga pequena.
+## No teste do Enzo a Kombi inteira valia, e soltar perto dela descartava o boleiro sem querer.
+func area_porta() -> Rect2:
+	return Rect2(position + VAO_PORTA.position, VAO_PORTA.size).grow(12)
+
+
+## Alguém está sendo arrastado: a porta ganha um contorno tracejado para mostrar onde dispensa.
+func mostrar_porta(sim: bool) -> void:
+	_arrastando = sim
+	if not sim:
+		destacar_dispensa(false)
+
+
+## O dedo está em cima da porta: a porta acende em vermelho (soltar pede confirmação).
 func destacar_dispensa(sim: bool) -> void:
 	if sim == _dispensa:
 		return
 	_dispensa = sim
 	if _dica:
 		_dica.modulate.a = 0.0 if sim else 1.0
-	_corpo.self_modulate = Color(1.0, 0.55, 0.5) if sim else Color.WHITE
 	var tw := _corpo.create_tween()
-	tw.tween_property(_corpo, "scale", Vector2.ONE * (1.04 if sim else 1.0), 0.12)
+	tw.tween_property(_corpo, "scale", Vector2.ONE * (1.03 if sim else 1.0), 0.12)
 
 
 func _atualizar_buzina(delta: float) -> void:
@@ -160,3 +183,22 @@ func _draw() -> void:
 	var a := 0.4 + 0.4 * progresso
 	draw_arc(Vector2(55, 40), 28.0, deg_to_rad(200), deg_to_rad(290), 8, Color(1, 1, 1, a), 5.0, true)
 	draw_arc(Vector2(50, 66), 26.0, deg_to_rad(210), deg_to_rad(300), 8, Color(1, 1, 1, a * 0.75), 5.0, true)
+
+
+func _desenhar_porta() -> void:
+	var r := VAO_PORTA.grow(4)
+	if _dispensa:
+		var p := 0.5 + 0.5 * sin(_t * 12.0)
+		_porta.draw_rect(r, Color(0.85, 0.08, 0.05, 0.35 + 0.2 * p), true)
+		_porta.draw_rect(r, Color("#ff3b2a"), false, 7.0)
+		return
+	# contorno tracejado, como giz, piscando devagar
+	var cor := Color(1, 1, 1, 0.55 + 0.25 * sin(_t * 4.0))
+	var cantos := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for i in 4:
+		var a: Vector2 = cantos[i]
+		var b: Vector2 = cantos[(i + 1) % 4]
+		var n := int(a.distance_to(b) / 22.0)
+		for k in n:
+			if k % 2 == 0:
+				_porta.draw_line(a.lerp(b, float(k) / n), a.lerp(b, float(k + 1) / n), cor, 5.0, true)

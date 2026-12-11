@@ -62,9 +62,10 @@ func _ready() -> void:
 	add_child(_tabua)
 	var tb := GameData.sprite("tabua")
 	_tabua.add_child(tb)
-	_num_campo = Texto.rotulo("1", Texto.BOWLBY, 84, Color("#ffd23f"), Vector2(92, 96), Texto.Ancora.MEIO, 10, Texto.TINTA, 200.0)
+	_num_campo = Texto.rotulo("1", Texto.BOWLBY, 78, Color("#ffd23f"), Vector2(92, 92), Texto.Ancora.MEIO, 10, Texto.TINTA, 200.0)
 	_tabua.add_child(_num_campo)
-	_de_max = Texto.rotulo("de 12", Texto.MARKER, 30, Texto.CREME, Vector2(92, 132), Texto.Ancora.MEIO, 6, Texto.TINTA, 200.0)
+	# "DE 12" grande e em caixa alta: no teste do Enzo o "de 12" a caneta sumia na madeira
+	_de_max = Texto.rotulo("DE 12", Texto.BOWLBY, 40, Texto.CREME, Vector2(92, 146), Texto.Ancora.MEIO, 9, Texto.TINTA, 200.0)
 	_tabua.add_child(_de_max)
 	_coletes = Node2D.new()
 	_tabua.add_child(_coletes)
@@ -212,7 +213,7 @@ func atualizar_campo(em_campo: int, vagas: int) -> void:
 	_vagas = vagas
 	_num_campo.text = str(em_campo)
 	_num_campo.add_theme_color_override("font_color", Color("#ff5a3c") if em_campo >= vagas else Color("#ffd23f"))
-	_de_max.text = "de %d" % vagas
+	_de_max.text = "DE %d" % vagas
 	for c in _coletes.get_children():
 		c.queue_free()
 	for i in vagas:
