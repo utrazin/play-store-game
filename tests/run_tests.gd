@@ -13,6 +13,8 @@ func _initialize() -> void:
 	_testar_upgrades()
 	_testar_arte()
 	_testar_save()
+	_testar_caixote()
+	_testar_poderes()
 	if _falhas == 0:
 		print("OK: todos os testes passaram")
 	else:
@@ -75,12 +77,42 @@ func _testar_economia() -> void:
 	var defs := [{"id": "a", "efeito": {"tipo": "mult_cache", "fator": 2.0}}, {"id": "b", "efeito": {"tipo": "capacidade", "soma": 1}}]
 	_checar(Economia.efeito(defs, {"a": 3}, "mult_cache", 1.0) == 8.0, "efeito com fator")
 	_checar(Economia.efeito(defs, {"b": 2}, "capacidade", 12.0) == 14.0, "efeito com soma")
+	_checar(Economia.chance_racha(9, 7, 0.5, 0.1, 0.1, 0.95) == 0.7, "chance do racha sobe com a força")
+	_checar(Economia.chance_racha(30, 7, 0.5, 0.1, 0.1, 0.95) == 0.95, "chance do racha tem teto")
+	_checar(Economia.chance_racha(0, 20, 0.5, 0.1, 0.1, 0.95) == 0.1, "chance do racha tem piso")
+	_checar(Economia.porcento(0.62) == "62%", "porcentagem para mostrar")
 
 
 func _testar_upgrades() -> void:
 	var ups: Array = _ler("res://data/upgrades.json").get("upgrades", [])
 	_checar(ups.size() >= 5, "pelo menos 5 upgrades")
-	var tipos := ["intervalo_spawn", "mult_cache", "mult_toque", "capacidade", "tier_spawn"]
+	var tipos := ["intervalo_spawn", "sorte", "meta_peneira", "sorte_dupla", "mult_cache", "mult_toque",
+		"duracao_poder", "intervalo_poder", "capacidade", "gandula", "ima", "offline_horas"]
+	var ramos: Array = _ler("res://data/upgrades.json").get("ramos", [])
+	var ids_ramo: Array = ramos.map(func(r: Dictionary) -> String: return String(r.get("id", "")))
+	_checar(ramos.size() == 3, "três ramos na árvore")
+	var por_lugar := {}
+	var ids: Array = ups.map(func(u: Dictionary) -> String: return String(u.get("id", "")))
+	for u: Dictionary in ups:
+		var lugar := "%s/%d" % [u.get("ramo", ""), int(u.get("linha", -1))]
+		_checar(String(u.get("ramo", "")) in ids_ramo, "upgrade %s está num ramo conhecido" % u.get("id", "?"))
+		_checar(int(u.get("linha", -1)) >= 0 and int(u.get("linha", -1)) <= 3, "upgrade %s está numa linha de 0 a 3" % u.get("id", "?"))
+		_checar(not por_lugar.has(lugar), "um upgrade por lugar da árvore (%s)" % lugar)
+		por_lugar[lugar] = String(u.get("id", ""))
+		for r: Dictionary in u.get("requisitos", []):
+			if r.has("upgrade"):
+				_checar(String(r["upgrade"]) in ids, "requisito de %s existe" % u.get("id", "?"))
+	# a seta de giz entre duas bolinhas diz a verdade: cada uma pede a de cima
+	for u: Dictionary in ups:
+		var linha := int(u.get("linha", 0))
+		if linha == 0:
+			continue
+		var acima := String(por_lugar.get("%s/%d" % [u.get("ramo", ""), linha - 1], ""))
+		var pede := false
+		for r: Dictionary in u.get("requisitos", []):
+			if String(r.get("upgrade", "")) == acima:
+				pede = true
+		_checar(pede, "upgrade %s pede o de cima (%s)" % [u.get("id", "?"), acima])
 	for u: Dictionary in ups:
 		for campo: String in ["id", "icone", "nome", "descricao", "custo_base", "fator_custo", "max", "efeito"]:
 			_checar(u.has(campo), "upgrade %s tem %s" % [u.get("id", "?"), campo])
@@ -92,7 +124,9 @@ func _testar_arte() -> void:
 	var sprites := _ler("res://art/varzea/sprites.json")
 	_checar(sprites.size() > 100, "manifesto de sprites carregado")
 	for nome: String in ["fundo_1920", "fundo_2400", "kombi", "placar", "plaquinha", "tabua", "prancheta",
-			"placa_estagio", "fita", "moeda_0", "bola", "cachorro", "bibi_0", "bibi_8", "upgrades/prancheta"]:
+			"placa_estagio", "fita", "moeda_0", "bola", "cachorro", "bibi_0", "bibi_8", "upgrades/prancheta_arvore",
+			"upgrades/cadeado", "caixote_comum", "caixote_sorte", "caixote_dupla", "caixote_peneira", "lasca",
+			"poder_dobro", "poder_turbo", "poder_ima", "poder_junta", "placa_peneira", "placa_racha", "trofeu"]:
 		_checar(sprites.has(nome) and ResourceLoader.exists("res://art/varzea/%s.png" % nome), "arte %s existe" % nome)
 	var jogs: Array = _ler("res://data/players.json").get("jogadores", [])
 	for j: Dictionary in jogs:
@@ -114,15 +148,77 @@ func _testar_save() -> void:
 	a.descobertos = desc
 	a.campo = [{"tier": 2, "x": 300.0, "y": 900.0}]
 	a.fusoes = 7
+	a.peneira = 12
+	a.sem_sorte = 4
+	a.trofeus = 3
+	a.poderes = {"dobro": 5.0}
+	a.campo.append({"tier": 3, "x": 500.0, "y": 1000.0, "caixote": true, "peneira": false, "sorte": 1})
 	var texto := JSON.stringify(a.serializar())
 	var b: Node = Est.new()
 	b.desserializar(Est.migrar(JSON.parse_string(texto)))
 	_checar(is_equal_approx(float(b.moedas), 1234.5), "save guarda o cachê")
 	_checar(int(b.upgrades.get("toque", 0)) == 3, "save guarda os upgrades")
 	_checar(b.descobertos.size() == 3, "save guarda as descobertas")
-	_checar(b.campo.size() == 1 and int(b.campo[0]["tier"]) == 2, "save guarda quem está em campo")
+	_checar(b.campo.size() == 2 and int(b.campo[0]["tier"]) == 2, "save guarda quem está em campo")
+	_checar(bool(b.campo[1].get("caixote", false)) and int(b.campo[1]["sorte"]) == 1, "save guarda os caixotes fechados")
 	_checar(int(b.fusoes) == 7, "save guarda as fusões")
-	var velho: Dictionary = Est.migrar({"moedas": 10})
-	_checar(int(velho.get("versao", 0)) == 1, "save antigo ganha versão")
+	_checar(int(b.peneira) == 12 and int(b.sem_sorte) == 4, "save guarda a Peneira e a garantia")
+	_checar(int(b.trofeus) == 3, "save guarda os troféus")
+	_checar(is_equal_approx(float(b.poderes.get("dobro", 0.0)), 5.0), "save guarda os poderes ativos")
+	# a economia mudou na rodada 5: save da versão 1 recomeça do zero
+	_checar(Est.migrar({"moedas": 10}).is_empty(), "save sem versão é descartado")
+	_checar(Est.migrar({"versao": 1, "moedas": 10}).is_empty(), "save da versão 1 é descartado")
 	a.free()
 	b.free()
+
+
+func _testar_caixote() -> void:
+	# com o maior descoberto 2, o caixote sempre traz o nível 1
+	for i in 20:
+		_checar(int(Economia.tier_caixote(2, randf(), 0.5, 0.2, 0, 12)[0]) == 1, "caixote no começo traz nível 1")
+	# sem sorte nenhuma, a garantia solta um nível acima no caixote de número 12
+	var sem := 0
+	var saltos := 0
+	for i in 24:
+		var r := Economia.tier_caixote(8, 0.99, 0.0, 0.0, sem, 12)
+		sem = int(r[1])
+		if int(r[0]) == 2:
+			saltos += 1
+	_checar(saltos == 2, "garantia: um caixote melhor a cada 12 sem sorte")
+	_checar(int(Economia.tier_caixote(8, 0.001, 0.05, 0.01, 0, 12)[0]) == 3, "sorte dupla traz dois níveis acima")
+	_checar(int(Economia.tier_caixote(3, 0.001, 0.05, 0.01, 0, 12)[0]) == 2, "caixote nunca passa do maior menos um")
+	# Peneira: entre o maior-5 e o maior-3, e nunca abaixo de 1
+	for i in 50:
+		var t := Economia.tier_peneira(9, randf(), 5, 3, [0.5, 0.3, 0.2])
+		_checar(t >= 4 and t <= 6, "Peneira traz um conhecido da faixa")
+	_checar(Economia.tier_peneira(3, 0.99, 5, 3, [0.5, 0.3, 0.2]) == 1, "Peneira no começo não passa do nível 1")
+
+
+func _testar_poderes() -> void:
+	var Est: GDScript = load("res://scripts/autoload/estado.gd")
+	var e: Node = Est.new()
+	var gd: Node = root.get_node_or_null("GameData")
+	_checar(gd != null, "GameData carregado nos testes")
+	if gd == null:
+		e.free()
+		return
+	if gd.tipos_de_poder().is_empty():
+		gd.carregar()
+	var tipos: Array[String] = gd.tipos_de_poder()
+	_checar(tipos.size() == 4, "quatro bolinhas de poder")
+	var ultimo := ""
+	var repetiu := false
+	var contagem := {}
+	for i in tipos.size() * 50:
+		var t: String = e.proximo_poder()
+		if t == ultimo:
+			repetiu = true
+		ultimo = t
+		contagem[t] = int(contagem.get(t, 0)) + 1
+	_checar(not repetiu, "bolinha nunca vem igual duas vezes seguidas")
+	var iguais := true
+	for t: String in tipos:
+		if int(contagem.get(t, 0)) != 50:
+			iguais = false
+	_checar(iguais, "o saco solta uma de cada antes de repetir")
+	e.free()

@@ -17,6 +17,10 @@ var modo: Modo = Modo.PARADO
 var lado: String = "d"          # "d" olhando para a direita, "e" para a esquerda
 var limites: Rect2 = Rect2(90, 650, 900, 900)
 var destaque: float = 0.0       # 0 = nada, 1 = par possível, 2 = em cima do par
+## Áreas onde não para (a Kombi, a placa do racha). A cena atualiza.
+var evitar: Array[Rect2] = []
+## Está escalado no racha: some do campo, mas continua ocupando a vaga.
+var no_racha := false
 
 ## Animáveis por tween: achatamento do corpo e altura do corpo acima do chão.
 var squash: Vector2 = Vector2.ONE
@@ -62,8 +66,16 @@ func _ready() -> void:
 
 
 func _novo_t_moeda() -> float:
-	var faixa: Array = GameData.bal("moeda_chao_intervalo_s", [7.0, 12.0])
-	return randf_range(float(faixa[0]), float(faixa[1]))
+	var faixa: Array = GameData.bal("moeda_chao_intervalo_s", [9.0, 14.0])
+	var t := randf_range(float(faixa[0]), float(faixa[1]))
+	if Estado.poder_ativo("ima"):
+		t *= float(GameData.poder("ima").get("moeda_intervalo", 0.35))
+	return t
+
+
+## O ímã acabou de ligar: a próxima moeda cai logo.
+func encurtar_moeda() -> void:
+	_t_moeda = minf(_t_moeda, _novo_t_moeda())
 
 
 func _pose(p: String) -> void:
@@ -122,11 +134,28 @@ func _aplicar_corpo() -> void:
 func _decidir() -> void:
 	var r := randf()
 	if r < 0.72:
-		ir_para(Vector2(randf_range(limites.position.x, limites.end.x), randf_range(limites.position.y, limites.end.y)))
+		ir_para(ponto_livre())
 	elif r < 0.9:
 		embaixadinha(1.4)
 	else:
 		comemorar(1.0)
+
+
+## Um ponto do campo fora das áreas a evitar (desiste depois de algumas tentativas).
+func ponto_livre() -> Vector2:
+	var p := position
+	for i in 10:
+		p = Vector2(randf_range(limites.position.x, limites.end.x), randf_range(limites.position.y, limites.end.y))
+		if not esta_em_area_evitada(p):
+			return p
+	return p
+
+
+func esta_em_area_evitada(p: Vector2) -> bool:
+	for r in evitar:
+		if r.has_point(p):
+			return true
+	return false
 
 
 func ir_para(p: Vector2) -> void:

@@ -1,10 +1,11 @@
 class_name Kombi
 extends Node2D
 ## A Kombi do Seu Zé, o olheiro. Enche a buzina sozinha; cada toque acelera.
-## Quando a buzina enche e tem vaga, solta um boleiro pela porta.
+## Quando a buzina enche e tem vaga, solta um caixote pela porta.
 ## A posição do nó é o chão debaixo da Kombi (o campo ordena por y).
 
-signal soltou(tier: int, porta: Vector2)
+## info: {"tier", "peneira", "sorte"} (ver Estado.sortear_caixote)
+signal soltou(info: Dictionary, porta: Vector2)
 signal lotado
 
 const PORTA := Vector2(-4, 32)     # onde a próxima bola espera, relativo ao nó
@@ -20,6 +21,8 @@ var _dica: Node2D
 var _t := 0.0
 var _cheio := false
 var _t_balao := 0.0
+var _alvo_alfa := 1.0
+var _dispensa := false
 
 
 func _ready() -> void:
@@ -68,7 +71,36 @@ func _process(delta: float) -> void:
 	var agito := 1.0 + progresso * 3.0
 	_bola.position = PORTA + Vector2(sin(_t * 9.0 * agito) * progresso * 4.0, 0)
 	_bola.rotation = sin(_t * 6.0) * 0.2 * progresso
+	# fica meio transparente quando alguém está atrás dela
+	_corpo.modulate.a = move_toward(_corpo.modulate.a, _alvo_alfa, delta * 4.0)
+	_bola.modulate.a = _corpo.modulate.a
 	queue_redraw()
+
+
+## Retângulo da lataria, em coordenadas do campo.
+func area_corpo() -> Rect2:
+	return Rect2(position + Vector2(-270, -400), Vector2(520, 420))
+
+
+## Só a lataria desenhada (sem a placa), para saber se alguém está escondido atrás.
+func area_lataria() -> Rect2:
+	return Rect2(position + Vector2(-262, -270), Vector2(470, 290))
+
+
+func transparente(sim: bool) -> void:
+	_alvo_alfa = 0.45 if sim else 1.0
+
+
+## Enquanto um boleiro é arrastado por cima: a Kombi fica vermelha (soltar = dispensar).
+func destacar_dispensa(sim: bool) -> void:
+	if sim == _dispensa:
+		return
+	_dispensa = sim
+	if _dica:
+		_dica.modulate.a = 0.0 if sim else 1.0
+	_corpo.self_modulate = Color(1.0, 0.55, 0.5) if sim else Color.WHITE
+	var tw := _corpo.create_tween()
+	tw.tween_property(_corpo, "scale", Vector2.ONE * (1.04 if sim else 1.0), 0.12)
 
 
 func _atualizar_buzina(delta: float) -> void:
@@ -98,7 +130,8 @@ func tocar() -> bool:
 	if _cheio:
 		_tremer()
 		return false
-	progresso = minf(1.0, progresso + float(GameData.bal("toque_kombi_avanco", 0.125)))
+	var avanco := float(GameData.bal("toque_kombi_s", 0.2)) / maxf(0.3, Estado.intervalo_spawn())
+	progresso = minf(1.0, progresso + avanco)
 	return true
 
 
@@ -112,7 +145,7 @@ func _tremer() -> void:
 func _soltar() -> void:
 	progresso = 0.0
 	_t_balao = 0.3
-	soltou.emit(Estado.tier_spawn(), position + PORTA)
+	soltou.emit(Estado.sortear_caixote(), position + PORTA)
 	_bola.scale = Vector2.ZERO
 	var tw := _bola.create_tween()
 	tw.tween_interval(0.25)

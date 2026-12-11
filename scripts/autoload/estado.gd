@@ -1,24 +1,40 @@
 extends Node
-## Estado do jogador: cachê, upgrades, descobertas e quem está em campo.
+## Estado do jogador: cachê, melhorias, descobertas, quem está em campo, Peneira,
+## bolinhas de poder e troféus do racha.
 ## Salva em user://save.json a cada N segundos, ao pausar e ao sair.
 
 signal moedas_mudaram(valor: float)
 signal upgrades_mudaram
 signal descoberta(tier: int)
+signal poderes_mudaram
 
-const VERSAO_SAVE := 1
+const VERSAO_SAVE := 2
 const ARQ_SAVE := "user://save.json"
 
 var moedas: float = 0.0
 var upgrades: Dictionary = {}          # id -> nível
 var descobertos: Array[int] = [1]
-var campo: Array = []                  # [{"tier": int, "x": float, "y": float}] (preenchido pela cena)
+## Quem está em campo, para salvar: [{"tier", "x", "y"}] e caixotes [{"tier", "x", "y", "caixote": true}]
+var campo: Array = []
 var spawn_progresso: float = 0.0
 var toques_kombi: int = 0
 var fusoes: int = 0
+## Caixotes abertos desde o último caixote da Peneira.
+var peneira: int = 0
+## Caixotes seguidos sem sorte (a garantia olha isso).
+var sem_sorte: int = 0
+var trofeus: int = 0
+var rachas: int = 0
+## Bolinhas de poder ativas: tipo -> segundos restantes.
+var poderes: Dictionary = {}
+## Saco embaralhado das bolinhas: sai uma de cada antes de repetir.
+var saco_poder: Array[String] = []
+var ultimo_poder: String = ""
 var salvo_em: int = 0
 ## Segundos fora do jogo no último carregamento (para o aviso de ganhos offline).
 var segundos_fora: float = 0.0
+## O save era de uma versão antiga e o jogo recomeçou (para avisar uma vez).
+var recomecou: bool = false
 
 ## A cena principal entrega aqui uma função que devolve o campo atual, para salvar.
 var coletar_campo: Callable
@@ -53,14 +69,41 @@ func custo_upgrade(id: String) -> float:
 	return Economia.custo(GameData.upgrade(id), nivel(id))
 
 
+func maior_descoberto() -> int:
+	var m := 1
+	for t in descobertos:
+		m = maxi(m, t)
+	return m
+
+
+## O que falta para liberar a melhoria, em palavras. Vazio se já está liberada.
+func requisito_pendente(id: String) -> String:
+	var d := GameData.upgrade(id)
+	var falta: Array[String] = []
+	for r: Variant in d.get("requisitos", []):
+		var rd: Dictionary = r
+		if rd.has("upgrade"):
+			var outro := String(rd["upgrade"])
+			if nivel(outro) < int(rd["nivel"]):
+				falta.append("%s nível %d" % [String(GameData.upgrade(outro).get("nome", outro)), int(rd["nivel"])])
+		elif rd.has("descoberto"):
+			var t := int(rd["descoberto"])
+			if maior_descoberto() < t:
+				falta.append("descobrir %s" % GameData.nome_exibido(GameData.jogador_por_tier(t)))
+	return " e ".join(falta)
+
+
+func liberado(id: String) -> bool:
+	return requisito_pendente(id) == ""
+
+
 func pode_comprar(id: String) -> bool:
 	var d := GameData.upgrade(id)
-	return not Economia.no_maximo(d, nivel(id)) and moedas >= custo_upgrade(id)
+	return not d.is_empty() and liberado(id) and not Economia.no_maximo(d, nivel(id)) and moedas >= custo_upgrade(id)
 
 
 func comprar(id: String) -> bool:
-	var d := GameData.upgrade(id)
-	if d.is_empty() or Economia.no_maximo(d, nivel(id)):
+	if not pode_comprar(id):
 		return false
 	if not gastar(custo_upgrade(id)):
 		return false
@@ -78,28 +121,83 @@ func quantos_da_pra_comprar() -> int:
 	return n
 
 
+# ------------------------------------------------------------------ efeitos
+
 func efeito(tipo: String, base: float) -> float:
 	return Economia.efeito(GameData.upgrades, upgrades, tipo, base)
 
 
+func poder_ativo(tipo: String) -> bool:
+	return float(poderes.get(tipo, 0.0)) > 0.0
+
+
+## Intervalo da Kombi, com a melhoria e a bolinha de turbo.
 func intervalo_spawn() -> float:
-	return efeito("intervalo_spawn", float(GameData.bal("spawn_intervalo_s", 4.0)))
+	var v := efeito("intervalo_spawn", float(GameData.bal("spawn_intervalo_s", 10.0)))
+	if poder_ativo("turbo"):
+		v /= float(GameData.poder("turbo").get("mult_spawn", 2.0))
+	return v
 
 
 func capacidade() -> int:
-	return int(efeito("capacidade", float(GameData.bal("capacidade_campo_inicial", 12))))
+	return int(efeito("capacidade", float(GameData.bal("capacidade_campo_inicial", 6))))
 
 
+## Multiplicador do cachê: melhoria, troféus do racha e bolinha de cachê em dobro.
 func mult_cache() -> float:
-	return efeito("mult_cache", 1.0)
+	var m := efeito("mult_cache", 1.0) * bonus_trofeus()
+	if poder_ativo("dobro"):
+		m *= float(GameData.poder("dobro").get("mult_cache", 2.0))
+	return m
+
+
+func bonus_trofeus() -> float:
+	return 1.0 + float(GameData.racha("bonus_trofeu", 0.04)) * trofeus
 
 
 func mult_toque() -> float:
 	return efeito("mult_toque", 1.0)
 
 
-func tier_spawn() -> int:
-	return mini(int(efeito("tier_spawn", 1.0)), GameData.tier_max_liberado())
+func sorte() -> float:
+	return efeito("sorte", float(GameData.bal("sorte_base", 0.03)))
+
+
+func sorte_dupla() -> float:
+	return efeito("sorte_dupla", 0.0)
+
+
+func meta_peneira() -> int:
+	return maxi(5, int(efeito("meta_peneira", float(GameData.bal("peneira_meta", 40)))))
+
+
+func duracao_poder() -> float:
+	return efeito("duracao_poder", float(GameData.bal("poder_dura_s", 15.0)))
+
+
+func intervalo_poder() -> float:
+	return efeito("intervalo_poder", float(GameData.bal("poder_intervalo_s", 60.0)))
+
+
+## Segundos até o gandula pegar uma moeda do chão; -1 se não tem gandula.
+func atraso_gandula() -> float:
+	var n := nivel("gandula")
+	if n <= 0:
+		return -1.0
+	var tabela: Array = GameData.bal("gandula_atraso_s", [6.0, 4.0, 2.0])
+	return float(tabela[mini(n, tabela.size()) - 1])
+
+
+## Segundos entre as juntadas do roupeiro; -1 se ainda não tem roupeiro.
+func intervalo_roupeiro() -> float:
+	var n := nivel("ima")
+	if n <= 0:
+		return -1.0
+	return float(GameData.bal("ima_intervalo_s", 30.0)) * pow(float(GameData.bal("ima_fator", 0.8)), n - 1)
+
+
+func horas_offline() -> float:
+	return efeito("offline_horas", float(GameData.bal("offline_horas_base", 2)))
 
 
 func cache_do_tier(tier: int) -> float:
@@ -113,6 +211,69 @@ func registrar_descoberta(tier: int) -> bool:
 	descobertos.sort()
 	descoberta.emit(tier)
 	return true
+
+
+# ------------------------------------------------------------------ caixote e Peneira
+
+## Sorteia o próximo caixote da Kombi.
+## Devolve {"tier": int, "peneira": bool, "sorte": 0 (comum), 1 ou 2 (níveis acima)}.
+func sortear_caixote() -> Dictionary:
+	var maior := maior_descoberto()
+	if peneira_cheia():
+		peneira = 0
+		var faixa: Array = GameData.bal("peneira_faixa", [5, 3])
+		var t := Economia.tier_peneira(maior, randf(), int(faixa[0]), int(faixa[1]), GameData.bal("peneira_pesos", [0.5, 0.3, 0.2]))
+		return {"tier": t, "peneira": true, "sorte": 0}
+	var r := Economia.tier_caixote(maior, randf(), sorte(), sorte_dupla(), sem_sorte, int(GameData.bal("garantia_caixotes", 12)))
+	sem_sorte = int(r[1])
+	return {"tier": int(r[0]), "peneira": false, "sorte": int(r[0]) - 1}
+
+
+## Um caixote foi aberto: enche a barra da Peneira (o da Peneira não conta).
+func abriu_caixote(era_peneira: bool) -> void:
+	if not era_peneira:
+		peneira = mini(peneira + 1, meta_peneira())
+
+
+func peneira_cheia() -> bool:
+	return peneira >= meta_peneira()
+
+
+# ------------------------------------------------------------------ bolinhas de poder
+
+## Próxima bolinha do saco. O saco tem uma de cada; quando acaba, embaralha de novo
+## sem deixar a primeira do saco novo ser igual à última do anterior.
+func proximo_poder() -> String:
+	if saco_poder.is_empty():
+		var tipos := GameData.tipos_de_poder()
+		tipos.shuffle()
+		if tipos.size() > 1 and tipos[tipos.size() - 1] == ultimo_poder:
+			var t := tipos[0]
+			tipos[0] = tipos[tipos.size() - 1]
+			tipos[tipos.size() - 1] = t
+		saco_poder = tipos
+	ultimo_poder = saco_poder.pop_back()
+	return ultimo_poder
+
+
+func ativar_poder(tipo: String) -> void:
+	poderes[tipo] = maxf(float(poderes.get(tipo, 0.0)), duracao_poder())
+	poderes_mudaram.emit()
+
+
+## Desconta o tempo das bolinhas ativas. Devolve true se alguma acabou agora.
+func passar_poderes(delta: float) -> bool:
+	var acabou := false
+	for k: Variant in poderes.keys():
+		var v := float(poderes[k]) - delta
+		if v <= 0.0:
+			poderes.erase(k)
+			acabou = true
+		else:
+			poderes[k] = v
+	if acabou:
+		poderes_mudaram.emit()
+	return acabou
 
 
 # ------------------------------------------------------------------ save
@@ -130,6 +291,13 @@ func serializar() -> Dictionary:
 		"spawn_progresso": spawn_progresso,
 		"toques_kombi": toques_kombi,
 		"fusoes": fusoes,
+		"peneira": peneira,
+		"sem_sorte": sem_sorte,
+		"trofeus": trofeus,
+		"rachas": rachas,
+		"poderes": poderes.duplicate(),
+		"saco_poder": saco_poder.duplicate(),
+		"ultimo_poder": ultimo_poder,
 	}
 
 
@@ -148,19 +316,36 @@ func desserializar(d: Dictionary) -> void:
 	campo = []
 	for c: Variant in d.get("campo", []):
 		var cd: Dictionary = c
-		campo.append({"tier": int(cd.get("tier", 1)), "x": float(cd.get("x", 540)), "y": float(cd.get("y", 1000))})
+		var item := {"tier": int(cd.get("tier", 1)), "x": float(cd.get("x", 540)), "y": float(cd.get("y", 1000))}
+		if bool(cd.get("caixote", false)):
+			item["caixote"] = true
+			item["peneira"] = bool(cd.get("peneira", false))
+			item["sorte"] = int(cd.get("sorte", 0))
+		campo.append(item)
 	spawn_progresso = float(d.get("spawn_progresso", 0.0))
 	toques_kombi = int(d.get("toques_kombi", 0))
 	fusoes = int(d.get("fusoes", 0))
+	peneira = int(d.get("peneira", 0))
+	sem_sorte = int(d.get("sem_sorte", 0))
+	trofeus = int(d.get("trofeus", 0))
+	rachas = int(d.get("rachas", 0))
+	poderes = {}
+	var pw: Dictionary = d.get("poderes", {})
+	for k: Variant in pw:
+		poderes[String(k)] = float(pw[k])
+	saco_poder = []
+	for s: Variant in d.get("saco_poder", []):
+		saco_poder.append(String(s))
+	ultimo_poder = String(d.get("ultimo_poder", ""))
 	salvo_em = int(d.get("salvo_em", 0))
 
 
-## Migração de saves antigos para a versão atual. Hoje só existe a versão 1.
+## Migração de saves antigos. A versão 1 era a economia antiga (rodada 4), que
+## estourava em minutos; ela não é aproveitada: devolve {} e o jogo recomeça.
 static func migrar(d: Dictionary) -> Dictionary:
 	var v := int(d.get("versao", 0))
-	if v < 1:
-		# versão 0 (nunca publicada): sem campo "versao". Mantém o que der.
-		d["versao"] = 1
+	if v < 2:
+		return {}
 	return d
 
 
@@ -176,6 +361,7 @@ func salvar() -> void:
 ## Carrega o save. Devolve false se não havia save (jogo novo).
 func carregar() -> bool:
 	segundos_fora = 0.0
+	recomecou = false
 	if not FileAccess.file_exists(ARQ_SAVE):
 		novo_jogo()
 		return false
@@ -184,7 +370,12 @@ func carregar() -> bool:
 		push_warning("Save ilegível, começando do zero")
 		novo_jogo()
 		return false
-	desserializar(migrar(dados))
+	var migrado := migrar(dados)
+	if migrado.is_empty():
+		novo_jogo()
+		recomecou = true
+		return false
+	desserializar(migrado)
 	if salvo_em > 0:
 		segundos_fora = maxf(0.0, Time.get_unix_time_from_system() - salvo_em)
 	return true
@@ -195,9 +386,16 @@ func novo_jogo() -> void:
 	upgrades = {}
 	descobertos = [1]
 	campo = [{"tier": 1, "x": 380.0, "y": 1040.0}]
-	spawn_progresso = float(GameData.bal("spawn_progresso_inicial", 0.6))
+	spawn_progresso = float(GameData.bal("spawn_progresso_inicial", 0.7))
 	toques_kombi = 0
 	fusoes = 0
+	peneira = 0
+	sem_sorte = 0
+	trofeus = 0
+	rachas = 0
+	poderes = {}
+	saco_poder = []
+	ultimo_poder = ""
 	salvo_em = 0
 
 

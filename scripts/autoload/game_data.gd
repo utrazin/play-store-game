@@ -14,6 +14,8 @@ var jogadores: Array[Dictionary] = []
 var config: Dictionary = {}
 var balanco: Dictionary = {}
 var upgrades: Array[Dictionary] = []
+## Ramos da árvore de melhorias (olheiro, treino, estrutura), na ordem das colunas.
+var ramos: Array[Dictionary] = []
 var estagios: Array[Dictionary] = []
 var sprites: Dictionary = {}
 ## tier -> cachê por segundo (cache_base de players.json)
@@ -38,8 +40,12 @@ func carregar() -> void:
 	for j: Dictionary in jogadores:
 		cache_por_tier[int(j["tier"])] = float(j["cache_base"])
 	upgrades.clear()
-	for u: Variant in _ler_json(ARQ_UPGRADES).get("upgrades", []):
+	ramos.clear()
+	var dados_up := _ler_json(ARQ_UPGRADES)
+	for u: Variant in dados_up.get("upgrades", []):
 		upgrades.append(u as Dictionary)
+	for r: Variant in dados_up.get("ramos", []):
+		ramos.append(r as Dictionary)
 	estagios.clear()
 	for e: Variant in _ler_json(ARQ_ESTAGIOS).get("estagios", []):
 		estagios.append(e as Dictionary)
@@ -74,6 +80,25 @@ func tier_max_liberado() -> int:
 
 func bal(chave: String, padrao: Variant) -> Variant:
 	return balanco.get(chave, padrao)
+
+
+## Um valor do bloco "desafio" do balance.json (o racha).
+func racha(chave: String, padrao: Variant) -> Variant:
+	var d: Dictionary = balanco.get("desafio", {})
+	return d.get(chave, padrao)
+
+
+## Definição de uma bolinha de poder (balance.json > poderes).
+func poder(tipo: String) -> Dictionary:
+	var d: Dictionary = balanco.get("poderes", {})
+	return d.get(tipo, {})
+
+
+func tipos_de_poder() -> Array[String]:
+	var out: Array[String] = []
+	for k: Variant in (balanco.get("poderes", {}) as Dictionary):
+		out.append(String(k))
+	return out
 
 
 # ------------------------------------------------------------------ arte

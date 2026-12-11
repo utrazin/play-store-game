@@ -1,20 +1,94 @@
 {
-  "_sobre": "Balanceamento provisório. Será calibrado pela simulação na etapa 8.",
+  "_sobre": "Balanceamento da Várzea (rodada 5). Meta: completar a Várzea (descobrir o tier 10) em 45 a 60 min jogando ativo. Confira com python3 tools/sim/simular_varzea.py depois de mexer.",
   "cache_base_tier1": 1.0,
   "fator_cache_por_tier": 2.7,
-  "fator_custo_upgrade": 1.15,
-  "capacidade_campo_inicial": 12,
-  "spawn_intervalo_s": 4.0,
-  "offline_horas_max": 8,
-  "autosave_s": 10,
-  "moeda_chao_intervalo_s": [
-    7.0,
-    12.0
+  "capacidade_campo_inicial": 6,
+  "spawn_intervalo_s": 11.0,
+  "spawn_progresso_inicial": 0.7,
+  "toque_kombi_s": 0.2,
+  "caixote_abre_sozinho_s": 8.0,
+  "sorte_base": 0.03,
+  "garantia_caixotes": 12,
+  "peneira_meta": 40,
+  "peneira_faixa": [
+    5,
+    3
   ],
-  "moeda_chao_vale_s": 5.0,
+  "toque_vale_s": 1.0,
+  "moeda_chao_intervalo_s": [
+    9.0,
+    14.0
+  ],
+  "moeda_chao_vale_s": 3.0,
   "moeda_chao_dura_s": 10.0,
-  "toque_vale_s": 2.0,
-  "toque_kombi_avanco": 0.125,
+  "gandula_atraso_s": [
+    6.0,
+    4.0,
+    2.0
+  ],
+  "ima_intervalo_s": 30.0,
+  "ima_fator": 0.8,
+  "dispensa_reembolso_s": 20.0,
+  "offline_horas_base": 2,
   "offline_taxa": 0.5,
-  "spawn_progresso_inicial": 0.6
+  "autosave_s": 10,
+  "poder_primeiro_s": 40.0,
+  "poder_intervalo_s": 60.0,
+  "poder_dura_s": 15.0,
+  "poder_some_s": 15.0,
+  "poderes": {
+    "dobro": {
+      "nome": "Cachê em dobro",
+      "cor": "#ffd23f",
+      "mult_cache": 2.0
+    },
+    "turbo": {
+      "nome": "Kombi turbo",
+      "cor": "#3aa0ff",
+      "mult_spawn": 1.6
+    },
+    "ima": {
+      "nome": "Ímã de moedas",
+      "cor": "#3fbf5f",
+      "moeda_intervalo": 0.35
+    },
+    "junta": {
+      "nome": "Junta sozinho",
+      "cor": "#b45cff",
+      "junta_intervalo_s": 1.2
+    }
+  },
+  "desafio": {
+    "descoberto_minimo": 3,
+    "primeiro_s": 120.0,
+    "intervalo_s": [
+      150.0,
+      210.0
+    ],
+    "espera_s": 60.0,
+    "jogo_s": 18.0,
+    "max_boleiros": 3,
+    "premio_s": 60.0,
+    "consolo_s": 15.0,
+    "bonus_trofeu": 0.04,
+    "chance_base": 0.5,
+    "chance_por_nivel": 0.1,
+    "chance_min": 0.1,
+    "chance_max": 0.95,
+    "times": [
+      "Rua de Cima FC",
+      "Unidos do Brejo",
+      "Bonde da Laje",
+      "Sem Camisa EC",
+      "Real Matagal",
+      "Inter do Beco",
+      "Barreira Velha",
+      "Juventude do Morro"
+    ]
+  },
+  "peneira_pesos": [
+    0.5,
+    0.3,
+    0.2
+  ]
 }

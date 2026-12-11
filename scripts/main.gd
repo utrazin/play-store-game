@@ -1,7 +1,8 @@
 extends Node2D
-## Tela principal da Várzea (protótipo da etapa 4).
-## Monta as camadas, cuida do toque (pegar, arrastar, juntar, tocar), da produção,
-## das moedas no chão, da Kombi do olheiro, dos upgrades e do save.
+## Tela principal da Várzea.
+## Monta as camadas, cuida do toque (pegar, arrastar, juntar, tocar, dispensar),
+## da produção, dos caixotes da Kombi, das moedas no chão, das bolinhas de poder,
+## do racha contra os times do bairro, das melhorias e do save.
 ##
 ## Modo de captura (para os prints do diário):
 ##   godot --path . -- --captura=/caminho/da/pasta
@@ -14,25 +15,40 @@ const COR_CEU := Color("#3c2a6b")
 const COR_FORA := Color("#2a160b")
 const VINHETA := Color("#1a0800")
 const MAX_MOEDAS := 8
+## Onde a tábua da Peneira fica pendurada, relativo ao fundo (entre os postes do varal velho).
+const PENEIRA_NO_FUNDO := Vector2(394, 328)
+const POSTES_X: Array[float] = [384.0, 626.0]
+const PILULAS := Vector2(56, 612)
+const TROFEUS := Vector2(1010, 612)
 
 var _h := 1920.0
 var _tela: Node2D
 var _fundo: Sprite2D
 var _ceu: ColorRect
+var _placa_peneira: PlacaPeneira
 var _campo: Node2D
 var _efeitos: Node2D
 var _arrasto: Node2D
 var _vinheta: Node2D
+var _sobre_campo: Node2D
+var _pilulas: Node2D
+var _trofeus: Node2D
+var _trofeus_txt: Label
 var _hud: Hud
 var _voo: Node2D
 var _painel: PainelUpgrades
 var _avisos: Node2D
 var _aviso: Aviso
+var _descoberta: Descoberta
 var _kombi: Kombi
+var _dica_dispensa: Label
 
 var _boleiros: Array[Boleiro] = []
+var _caixotes: Array[Caixote] = []
 var _moedas: Array[MoedaChao] = []
+var _bolinhas: Array[Bolinha] = []
 var _cachorro: Cachorro
+var _racha: Racha
 
 # toque
 var _dedo := -1
@@ -47,6 +63,11 @@ var _botao := ""
 var _t_save := 0.0
 var _t_cachorro := 25.0
 var _t_aviso_cheio := 0.0
+var _t_poder := 40.0
+var _t_racha := 120.0
+var _t_roupeiro := 0.0
+var _t_junta := 0.0
+var _ultimo_time := ""
 var _pausado_em := 0
 var _captura := ""
 var _sem_save := false
@@ -61,14 +82,22 @@ func _ready() -> void:
 	else:
 		Estado.carregar()
 	Estado.coletar_campo = _coletar_campo
+	_t_poder = float(GameData.bal("poder_primeiro_s", 40.0))
+	_t_racha = float(GameData.racha("primeiro_s", 120.0))
 	_montar()
 	get_viewport().size_changed.connect(_relayout)
 	_relayout()
 	_carregar_campo()
 	_hud.atualizar_placar(Estado.moedas)
 	Estado.descoberta.connect(_ao_descobrir)
+	Estado.poderes_mudaram.connect(_montar_pilulas)
+	_montar_pilulas()
+	_atualizar_trofeus()
 	if _captura != "":
 		_rodar_captura.call_deferred()
+	elif Estado.recomecou:
+		Estado.recomecou = false
+		_aviso.mostrar("O jogo mudou bastante, então a pelada recomeçou do zero.", 4.0)
 	elif Estado.segundos_fora > 60.0:
 		_ganho_offline(Estado.segundos_fora)
 
@@ -92,6 +121,8 @@ func _montar() -> void:
 	_fundo = Sprite2D.new()
 	_fundo.centered = false
 	_tela.add_child(_fundo)
+	_placa_peneira = PlacaPeneira.new()
+	_tela.add_child(_placa_peneira)
 	_campo = Node2D.new()
 	_campo.y_sort_enabled = true
 	_tela.add_child(_campo)
@@ -102,6 +133,17 @@ func _montar() -> void:
 	_vinheta = Node2D.new()
 	_vinheta.draw.connect(_desenhar_vinheta)
 	_tela.add_child(_vinheta)
+	_sobre_campo = Node2D.new()
+	_tela.add_child(_sobre_campo)
+	_pilulas = Node2D.new()
+	_pilulas.position = PILULAS
+	_sobre_campo.add_child(_pilulas)
+	_trofeus = Node2D.new()
+	_trofeus.position = TROFEUS
+	_sobre_campo.add_child(_trofeus)
+	_trofeus.add_child(GameData.sprite("trofeu"))
+	_trofeus_txt = Texto.rotulo("", Texto.BOWLBY, 34, Color("#ffd23f"), Vector2(-40, 14), Texto.Ancora.FIM, 8, Texto.TINTA, 140.0)
+	_trofeus.add_child(_trofeus_txt)
 	_hud = Hud.new()
 	_tela.add_child(_hud)
 	_voo = Node2D.new()
@@ -112,13 +154,18 @@ func _montar() -> void:
 	_tela.add_child(_avisos)
 	_aviso = Aviso.new()
 	_avisos.add_child(_aviso)
+	_descoberta = Descoberta.new()
+	_tela.add_child(_descoberta)
 
 	_kombi = Kombi.new()
 	_kombi.progresso = clampf(Estado.spawn_progresso, 0.0, 0.99)
-	_kombi.tem_vaga = func() -> bool: return _boleiros.size() < Estado.capacidade()
+	_kombi.tem_vaga = func() -> bool: return _ocupado() < Estado.capacidade()
 	_kombi.soltou.connect(_kombi_soltou)
 	_kombi.lotado.connect(func() -> void: _avisar_cheio(false))
 	_campo.add_child(_kombi)
+	_dica_dispensa = Texto.rotulo("solta pra dispensar", Texto.KALAM, 36, Texto.CREME, Vector2.ZERO, Texto.Ancora.MEIO, 10, Color("#b3001e"), 460.0)
+	_dica_dispensa.visible = false
+	_efeitos.add_child(_dica_dispensa)
 
 	Estado.moedas_mudaram.connect(func(v: float) -> void: _hud.atualizar_placar(v))
 	Estado.upgrades_mudaram.connect(_ao_comprar)
@@ -136,16 +183,22 @@ func _relayout() -> void:
 	_fundo.position = Vector2(0, _h - alt)
 	_ceu.position = Vector2(-2000, -10)
 	_ceu.size = Vector2(LARG + 4000, _h - alt + 12)
+	_placa_peneira.position = _fundo.position + PENEIRA_NO_FUNDO
+	_placa_peneira.arame_ini = Vector2(POSTES_X[0] - PENEIRA_NO_FUNDO.x, -6)
+	_placa_peneira.arame_fim = Vector2(POSTES_X[1] - PENEIRA_NO_FUNDO.x, -6)
 	_kombi.position = Vector2(806, _h - 412)
+	_dica_dispensa.position = _kombi.position + Vector2(-270, -450 - Texto.KALAM.get_ascent(36))
 	if not _kombi.has_meta("balao"):
 		_kombi.montar_balao(_efeitos)
 		_kombi.set_meta("balao", true)
+	if _racha:
+		_racha.position = _pos_racha()
 	_hud.posicionar(_h)
 	_aviso.position = Vector2(540, 500)
 	_painel.area_tela = Rect2(-_tela.position.x - 10, -10, vp.x + 20, _h + 20)
-	var lim := _limites()
+	_descoberta.area_tela = Rect2(-_tela.position.x - 10, -10, vp.x + 20, _h + 20)
+	_atualizar_evitar()
 	for b in _boleiros:
-		b.limites = lim
 		b.position = _prender(b.position)
 	_vinheta.queue_redraw()
 	queue_redraw()
@@ -178,14 +231,57 @@ func _prender(p: Vector2) -> Vector2:
 	return Vector2(clampf(p.x, l.position.x, l.end.x), clampf(p.y, l.position.y, l.end.y))
 
 
-# ------------------------------------------------------------------ boleiros
+## Áreas onde boleiro e caixote não param: a Kombi e a placa do racha.
+func _areas_evitar() -> Array[Rect2]:
+	var r: Array[Rect2] = [_kombi.area_corpo().grow_individual(40, 60, 40, 30)]
+	if _racha:
+		r.append(_racha.area_ocupada())
+	return r
+
+
+func _atualizar_evitar() -> void:
+	var ev := _areas_evitar()
+	var lim := _limites()
+	for b in _boleiros:
+		b.limites = lim
+		b.evitar = ev
+
+
+## Um ponto livre do campo (fora da Kombi e do racha).
+func _ponto_livre(perto_de_baixo: bool = false) -> Vector2:
+	var ev := _areas_evitar()
+	var lim := _limites()
+	var p := lim.get_center()
+	for i in 14:
+		var y0 := lim.position.y + (lim.size.y * 0.35 if perto_de_baixo else 0.0)
+		p = Vector2(randf_range(lim.position.x + 40, lim.end.x - 40), randf_range(y0, lim.end.y))
+		var ok := true
+		for r in ev:
+			if r.has_point(p):
+				ok = false
+		if ok:
+			return p
+	return p
+
+
+func _ocupado() -> int:
+	return _boleiros.size() + _caixotes.size()
+
+
+# ------------------------------------------------------------------ boleiros e caixotes
 
 func _carregar_campo() -> void:
 	for c: Dictionary in Estado.campo:
-		var t := clampi(int(c["tier"]), 1, GameData.tier_max_liberado())
-		_criar_boleiro(t, _prender(Vector2(float(c["x"]), float(c["y"]))), false)
-	if _boleiros.is_empty():
+		var pos := _prender(Vector2(float(c["x"]), float(c["y"])))
+		if bool(c.get("caixote", false)):
+			var cx := _criar_caixote(c, pos)
+			cx.ja_no_chao()
+		else:
+			var t := clampi(int(c["tier"]), 1, GameData.tier_max_liberado())
+			_criar_boleiro(t, pos, false)
+	if _ocupado() == 0:
 		_criar_boleiro(1, Vector2(380, 1040), false)
+	_atualizar_peneira()
 	_atualizar_hud()
 
 
@@ -195,12 +291,23 @@ func _criar_boleiro(tier: int, pos: Vector2, entrando: bool) -> Boleiro:
 	b.lado = "d" if randf() < 0.5 else "e"
 	b.position = pos
 	b.limites = _limites()
+	b.evitar = _areas_evitar()
 	b.soltou_moeda.connect(_soltar_moeda)
 	_campo.add_child(b)
 	_boleiros.append(b)
 	if entrando:
 		b.entrar(false)
 	return b
+
+
+func _criar_caixote(info: Dictionary, pos: Vector2) -> Caixote:
+	var c := Caixote.new()
+	c.configurar(info)
+	c.position = pos
+	c.abriu.connect(_abriu_caixote)
+	_campo.add_child(c)
+	_caixotes.append(c)
+	return c
 
 
 func _remover_boleiro(b: Boleiro) -> void:
@@ -213,20 +320,29 @@ func _coletar_campo() -> Array:
 	for b in _boleiros:
 		if is_instance_valid(b):
 			out.append({"tier": b.tier, "x": roundf(b.position.x), "y": roundf(b.position.y)})
+	for c in _caixotes:
+		if is_instance_valid(c) and not c.aberto:
+			out.append({"tier": c.tier, "x": roundf(c.position.x), "y": roundf(c.position.y),
+				"caixote": true, "peneira": c.peneira, "sorte": c.sorte})
 	return out
 
 
 func _producao() -> float:
 	var tiers: Array = []
 	for b in _boleiros:
-		tiers.append(b.tier)
+		if not b.no_racha:
+			tiers.append(b.tier)
 	return Economia.producao(tiers, GameData.cache_por_tier, Estado.mult_cache())
 
 
 func _atualizar_hud() -> void:
-	_hud.atualizar_campo(_boleiros.size(), Estado.capacidade())
+	_hud.atualizar_campo(_ocupado(), Estado.capacidade())
 	_hud.atualizar_por_segundo(_producao())
 	_hud.atualizar_contador(Estado.quantos_da_pra_comprar())
+
+
+func _atualizar_peneira() -> void:
+	_placa_peneira.atualizar(Estado.peneira, Estado.meta_peneira())
 
 
 # ------------------------------------------------------------------ laço
@@ -243,11 +359,31 @@ func _process(delta: float) -> void:
 	_t_cachorro -= delta
 	if _t_cachorro <= 0.0 and _cachorro == null:
 		_soltar_cachorro()
+	_passar_poderes(delta)
+	_passar_ajudantes(delta)
+	_passar_racha(delta)
+	_kombi_transparente()
 	if not _sem_save:
 		_t_save += delta
 		if _t_save >= float(GameData.bal("autosave_s", 10)):
 			_t_save = 0.0
 			Estado.salvar()
+
+
+## A Kombi fica meio transparente quando tem alguém atrás dela.
+func _kombi_transparente() -> void:
+	var corpo := _kombi.area_lataria()
+	var atras := false
+	for b in _boleiros:
+		if b.visible and b.get_parent() == _campo and b.position.y < _kombi.position.y and corpo.intersects(b.area_toque()):
+			atras = true
+			break
+	if not atras:
+		for c in _caixotes:
+			if c.position.y < _kombi.position.y and corpo.intersects(c.area_toque()):
+				atras = true
+				break
+	_kombi.transparente(atras)
 
 
 func _notification(what: int) -> void:
@@ -265,8 +401,7 @@ func _notification(what: int) -> void:
 
 
 func _ganho_offline(segundos: float) -> void:
-	var ganho := Economia.ganho_offline(_producao(), segundos,
-		float(GameData.bal("offline_horas_max", 8)), float(GameData.bal("offline_taxa", 0.5)))
+	var ganho := Economia.ganho_offline(_producao(), segundos, Estado.horas_offline(), float(GameData.bal("offline_taxa", 0.5)))
 	if ganho < 1.0:
 		return
 	Estado.ganhar(ganho)
@@ -299,6 +434,10 @@ func _ao_tocar(p: Vector2) -> void:
 	_dedo_pos = p
 	_alvo_toque = null
 	_botao = ""
+	if _descoberta.ativo:
+		_descoberta.pular()
+		_dedo = -1
+		return
 	if _painel.aberto:
 		var r := _painel.tocar(p)
 		if r != "" and r != "fechar":
@@ -308,15 +447,29 @@ func _ao_tocar(p: Vector2) -> void:
 	if _hud.na_prancheta(p):
 		_botao = _hud.botao_em(p)
 		return
-	# moedas primeiro (são pequenas e somem)
+	# coisas pequenas que somem primeiro: bolinhas e moedas
+	for bo in _bolinhas:
+		if is_instance_valid(bo) and bo.area_toque().has_point(p):
+			_pegar_bolinha(bo)
+			_dedo = -1
+			return
 	for m in _moedas:
 		if is_instance_valid(m) and m.area_toque().grow(14).has_point(p):
 			_pegar_moeda(m)
 			_dedo = -1
 			return
+	# boleiro ou caixote: vale o que está mais à frente
 	var b := _boleiro_em(p)
+	var cx := _caixote_em(p)
+	if cx and (b == null or cx.position.y >= b.position.y):
+		cx.abrir()
+		_dedo = -1
+		return
 	if b:
 		_alvo_toque = b
+		return
+	if _racha and _racha.tocar(p):
+		_dedo = -1
 		return
 	if _cachorro and _cachorro.area_toque().has_point(p):
 		_cachorro.latir()
@@ -354,7 +507,7 @@ func _ao_soltar(p: Vector2) -> void:
 func _boleiro_em(p: Vector2) -> Boleiro:
 	var melhor: Boleiro = null
 	for b in _boleiros:
-		if not b.pode_interagir():
+		if not b.pode_interagir() or b.no_racha:
 			continue
 		if b.area_toque().has_point(p):
 			if melhor == null or b.position.y > melhor.position.y:
@@ -362,10 +515,17 @@ func _boleiro_em(p: Vector2) -> Boleiro:
 	return melhor
 
 
+func _caixote_em(p: Vector2) -> Caixote:
+	for c in _caixotes:
+		if is_instance_valid(c) and not c.aberto and c.area_toque().has_point(p):
+			return c
+	return null
+
+
 func _tocar_boleiro(b: Boleiro) -> void:
 	if not b.tocar():
 		return
-	var valor := maxf(1.0, float(GameData.bal("toque_vale_s", 2.0)) * Estado.cache_do_tier(b.tier)) * Estado.mult_toque()
+	var valor := maxf(1.0, float(GameData.bal("toque_vale_s", 1.0)) * Estado.cache_do_tier(b.tier)) * Estado.mult_toque()
 	Estado.ganhar(valor)
 	_flutuar("+" + Texto.dinheiro(valor), b.position + Vector2(0, -250), 50)
 	_hud.pulsar_placar()
@@ -383,7 +543,21 @@ func _avisar_cheio(forcar: bool) -> void:
 	if _t_aviso_cheio > 1.2:
 		return
 	_t_aviso_cheio = 4.0
-	_aviso.mostrar("Campo cheio! Junta dois iguais.")
+	if _tem_par():
+		_aviso.mostrar("Campo cheio! Junta dois iguais.")
+	else:
+		_aviso.mostrar("Campo cheio! Arrasta alguém pra Kombi pra liberar vaga.", 3.2)
+
+
+func _tem_par() -> bool:
+	var vistos := {}
+	for b in _boleiros:
+		if b.no_racha:
+			continue
+		if vistos.has(b.tier) and b.tier < GameData.tier_max_liberado():
+			return true
+		vistos[b.tier] = true
+	return not _caixotes.is_empty()
 
 
 func _apertar_botao(id: String) -> void:
@@ -399,7 +573,7 @@ func _apertar_botao(id: String) -> void:
 			_aviso.mostrar("Os ajustes chegam numa próxima etapa.")
 
 
-# ------------------------------------------------------------------ arrastar e juntar
+# ------------------------------------------------------------------ arrastar, juntar, dispensar
 
 func _comecar_arrasto(b: Boleiro, p: Vector2) -> void:
 	_arrastando = b
@@ -408,20 +582,34 @@ func _comecar_arrasto(b: Boleiro, p: Vector2) -> void:
 	b.reparent(_arrasto)
 	b.pegar()
 	for o in _boleiros:
-		if o != b and o.tier == b.tier and o.pode_interagir():
+		if o != b and o.tier == b.tier and o.pode_interagir() and not o.no_racha:
 			o.destaque = 1.0
+
+
+func _sobre_kombi(p: Vector2) -> bool:
+	return _kombi.area_corpo().grow(10).has_point(p)
+
+
+func _sobre_racha(p: Vector2) -> bool:
+	return _racha != null and _racha.pode_receber() and _racha.area_placa().has_point(p)
 
 
 func _atualizar_arrasto() -> void:
 	var b := _arrastando
 	var alvo := _prender(_dedo_pos + _pega_offset)
 	alvo.y = clampf(_dedo_pos.y + _pega_offset.y, 560.0, _h - 330.0)
+	alvo.x = clampf(_dedo_pos.x + _pega_offset.x, 60.0, LARG - 60.0)
 	b.position = b.position.lerp(alvo, 0.55)
 	b.inclinar(_ultimo_x * 60.0)
 	_ultimo_x *= 0.8
-	var par := _par_de(b)
+	var na_kombi := _sobre_kombi(_dedo_pos)
+	_kombi.destacar_dispensa(na_kombi)
+	_dica_dispensa.visible = na_kombi
+	if _racha:
+		_racha.modulate = Color(1.25, 1.25, 1.1) if _sobre_racha(_dedo_pos) else Color.WHITE
+	var par := null if (na_kombi or _sobre_racha(_dedo_pos)) else _par_de(b)
 	for o in _boleiros:
-		if o == b or not o.pode_interagir() or o.tier != b.tier:
+		if o == b or not o.pode_interagir() or o.tier != b.tier or o.no_racha:
 			continue
 		o.destaque = 2.0 if o == par else 1.0
 
@@ -430,7 +618,7 @@ func _par_de(b: Boleiro) -> Boleiro:
 	var melhor: Boleiro = null
 	var dist := RAIO_PAR
 	for o in _boleiros:
-		if o == b or o.tier != b.tier or not o.pode_interagir():
+		if o == b or o.tier != b.tier or not o.pode_interagir() or o.no_racha:
 			continue
 		var d := o.position.distance_to(b.position)
 		if d < dist:
@@ -439,17 +627,29 @@ func _par_de(b: Boleiro) -> Boleiro:
 	return melhor
 
 
-func _largar(_p: Vector2) -> void:
+func _largar(p: Vector2) -> void:
 	var b := _arrastando
 	_arrastando = null
-	var par := _par_de(b)
+	_kombi.destacar_dispensa(false)
+	_dica_dispensa.visible = false
+	if _racha:
+		_racha.modulate = Color.WHITE
 	for o in _boleiros:
 		o.destaque = 0.0
+	if _sobre_kombi(p):
+		_dispensar(b)
+		return
+	if _sobre_racha(p):
+		_escalar_no_racha(b)
+		return
+	var par := _par_de(b)
 	b.reparent(_campo)
 	b.position = _prender(b.position)
 	if par == null:
 		b.soltar()
 		_poeira(b.position, false)
+		if b.esta_em_area_evitada(b.position):
+			b.ir_para(b.ponto_livre())
 		return
 	var novo := Economia.tier_da_fusao(b.tier, par.tier, GameData.tier_max_liberado())
 	if novo == -1:
@@ -461,10 +661,30 @@ func _largar(_p: Vector2) -> void:
 	_fundir(b, par, novo)
 
 
+## Arrastou até a Kombi: o boleiro vai embora e devolve parte do cachê.
+func _dispensar(b: Boleiro) -> void:
+	_boleiros.erase(b)
+	var valor := float(GameData.bal("dispensa_reembolso_s", 20.0)) * Estado.cache_do_tier(b.tier)
+	Estado.ganhar(valor)
+	var porta := _kombi.position + Kombi.PORTA
+	var tw := b.create_tween().set_parallel(true)
+	tw.tween_property(b, "position", porta, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_property(b, "scale", Vector2.ONE * 0.2, 0.25)
+	tw.tween_property(b, "modulate:a", 0.0, 0.25)
+	tw.chain().tween_callback(b.queue_free)
+	var nome := GameData.nome_exibido(GameData.jogador_por_tier(b.tier))
+	_flutuar("+" + Texto.dinheiro(valor), porta + Vector2(0, -200), 48)
+	_aviso.mostrar("Valeu, %s! Vaga liberada." % nome, 2.0)
+	_hud.pulsar_placar()
+	_atualizar_hud()
+
+
 func _fundir(a: Boleiro, b: Boleiro, tier: int) -> void:
 	var destino := b.position
 	_boleiros.erase(a)
 	_boleiros.erase(b)
+	if a.get_parent() != _campo:
+		a.reparent(_campo)
 	a.fundir_em(destino, 0.16)
 	var tw := b.fundir_em(destino, 0.16)
 	tw.chain().tween_callback(func() -> void:
@@ -479,6 +699,31 @@ func _fundir(a: Boleiro, b: Boleiro, tier: int) -> void:
 		_flutuar(nome + "!", destino + Vector2(0, -290), 52, Color("#fff3dc"))
 		Estado.registrar_descoberta(tier)
 		_atualizar_hud())
+
+
+## Junta sozinho o par mais baixo do campo (roupeiro e bolinha de juntar).
+## Devolve true se juntou alguém.
+func _juntar_sozinho(quem: String) -> bool:
+	var por_tier := {}
+	for b in _boleiros:
+		if b.no_racha or not b.pode_interagir() or b == _arrastando or b == _alvo_toque:
+			continue
+		if b.tier >= GameData.tier_max_liberado():
+			continue
+		if not por_tier.has(b.tier):
+			por_tier[b.tier] = []
+		(por_tier[b.tier] as Array).append(b)
+	var tiers := por_tier.keys()
+	tiers.sort()
+	for t: int in tiers:
+		var lista: Array = por_tier[t]
+		if lista.size() >= 2:
+			var a: Boleiro = lista[0]
+			var b: Boleiro = lista[1]
+			_flutuar(quem, b.position + Vector2(0, -330), 34, Color("#fff3dc"))
+			_fundir(a, b, t + 1)
+			return true
+	return false
 
 
 func _poeira(p: Vector2, forte: bool) -> void:
@@ -500,60 +745,269 @@ func _tremer_tela(forca: float) -> void:
 func _ao_descobrir(tier: int) -> void:
 	if tier <= 1:
 		return
-	var nome := GameData.nome_exibido(GameData.jogador_por_tier(tier))
-	_aviso.mostrar("Boleiro novo na Várzea: %s!" % nome, 2.8)
+	_descoberta.mostrar(tier)
 	if not _sem_save:
 		Estado.salvar()
 
 
-# ------------------------------------------------------------------ Kombi
+# ------------------------------------------------------------------ Kombi e caixote
 
-func _kombi_soltou(tier: int, porta: Vector2) -> void:
-	var destino := _prender(Vector2(randf_range(160, 900), randf_range(_h - 760, _h - 470)))
-	var bola := GameData.sprite("bola")
-	bola.position = porta
-	bola.scale = Vector2.ONE * 1.1
-	_efeitos.add_child(bola)
-	var ini := porta
-	var meio := (porta + destino) * 0.5 + Vector2(0, -200)
-	var tw := bola.create_tween().set_parallel(true)
-	tw.tween_method(func(t: float) -> void:
-		bola.position = ini.lerp(meio, t).lerp(meio.lerp(destino, t), t), 0.0, 1.0, 0.42)
-	tw.tween_property(bola, "rotation", -TAU, 0.42)
-	tw.chain().tween_callback(func() -> void:
-		bola.queue_free()
-		var b := _criar_boleiro(tier, destino, true)
-		_poeira(destino, false)
-		Estado.registrar_descoberta(tier)
-		_atualizar_hud()
-		get_tree().create_timer(0.5).timeout.connect(func() -> void:
-			if is_instance_valid(b) and b.modo == Boleiro.Modo.PARADO:
-				b.embaixadinha(0.8)))
+func _kombi_soltou(info: Dictionary, porta: Vector2) -> void:
+	var c := _criar_caixote(info, _ponto_livre(true))
+	c.chegar(porta)
+	_atualizar_hud()
 
 
-# ------------------------------------------------------------------ moedas no chão
+func _abriu_caixote(c: Caixote) -> void:
+	_caixotes.erase(c)
+	Estado.abriu_caixote(c.peneira)
+	_atualizar_peneira()
+	var pos := c.position
+	var b := _criar_boleiro(c.tier, pos, false)
+	b.entrar(c.sorte > 0 or c.peneira)
+	_poeira(pos, c.sorte > 0 or c.peneira)
+	if c.peneira:
+		_flutuar("Peneira!", pos + Vector2(0, -300), 54, Color("#9fd8ff"))
+	elif c.sorte == 2:
+		_flutuar("Sorte grande!", pos + Vector2(0, -300), 50, Color("#ffd23f"))
+	elif c.sorte == 1:
+		_flutuar("Sorte!", pos + Vector2(0, -300), 48, Color("#7fe08a"))
+	Estado.registrar_descoberta(c.tier)
+	_atualizar_hud()
+
+
+# ------------------------------------------------------------------ moedas no chão, gandula, roupeiro
 
 func _soltar_moeda(b: Boleiro) -> void:
-	_moedas = _moedas.filter(func(m: MoedaChao) -> bool: return is_instance_valid(m))
-	if _moedas.size() >= MAX_MOEDAS or b.get_parent() != _campo:
+	for i in range(_moedas.size() - 1, -1, -1):
+		if not is_instance_valid(_moedas[i]):
+			_moedas.remove_at(i)
+	if _moedas.size() >= MAX_MOEDAS or b.get_parent() != _campo or b.no_racha:
 		return
 	var m := MoedaChao.new()
-	m.valor = float(GameData.bal("moeda_chao_vale_s", 5.0)) * Estado.cache_do_tier(b.tier) * Estado.mult_toque()
+	m.valor = float(GameData.bal("moeda_chao_vale_s", 3.0)) * Estado.cache_do_tier(b.tier)
 	m.dura = float(GameData.bal("moeda_chao_dura_s", 10.0))
 	m.position = _prender(b.position + Vector2(randf_range(-60, 60), randf_range(10, 40)))
 	_campo.add_child(m)
 	_moedas.append(m)
 
 
-func _pegar_moeda(m: MoedaChao) -> void:
+func _pegar_moeda(m: MoedaChao, gandula: bool = false) -> void:
 	if not m.pegar():
 		return
 	_moedas.erase(m)
 	Estado.ganhar(m.valor)
-	_flutuar("+" + Texto.dinheiro(m.valor), m.position + Vector2(0, -80), 46)
+	_flutuar("+" + Texto.dinheiro(m.valor), m.position + Vector2(0, -80), 40 if gandula else 46)
 	m.reparent(_voo)
 	m.voar_para(Hud.VACA)
 	get_tree().create_timer(0.55).timeout.connect(_hud.pulsar_placar)
+
+
+func _passar_ajudantes(delta: float) -> void:
+	var atraso := Estado.atraso_gandula()
+	if atraso > 0.0:
+		for m in _moedas.duplicate():
+			if is_instance_valid(m) and m.idade() >= atraso:
+				_pegar_moeda(m, true)
+	var intervalo := Estado.intervalo_roupeiro()
+	if intervalo > 0.0:
+		_t_roupeiro += delta
+		if _t_roupeiro >= intervalo:
+			_t_roupeiro = 0.0 if _juntar_sozinho("Roupeiro!") else intervalo * 0.8
+	if Estado.poder_ativo("junta"):
+		_t_junta += delta
+		if _t_junta >= float(GameData.poder("junta").get("junta_intervalo_s", 1.2)):
+			_t_junta = 0.0
+			_juntar_sozinho("Junta!")
+
+
+# ------------------------------------------------------------------ bolinhas de poder
+
+func _passar_poderes(delta: float) -> void:
+	Estado.passar_poderes(delta)
+	_atualizar_pilulas()
+	for i in range(_bolinhas.size() - 1, -1, -1):
+		if not is_instance_valid(_bolinhas[i]):
+			_bolinhas.remove_at(i)
+	_t_poder -= delta
+	if _t_poder > 0.0:
+		return
+	_t_poder = Estado.intervalo_poder()
+	if not _bolinhas.is_empty():
+		return
+	var candidatos: Array[Boleiro] = []
+	for b in _boleiros:
+		if not b.no_racha and b.pode_interagir() and b.get_parent() == _campo:
+			candidatos.append(b)
+	if candidatos.is_empty():
+		return
+	var quem: Boleiro = candidatos[randi() % candidatos.size()]
+	var bo := Bolinha.new()
+	bo.tipo = Estado.proximo_poder()
+	bo.dura = float(GameData.bal("poder_some_s", 15.0))
+	bo.position = _prender(quem.position + Vector2(70 if quem.lado == "e" else -70, 12))
+	for r in _areas_evitar():
+		if r.has_point(bo.position):
+			bo.position = _ponto_livre()
+	_campo.add_child(bo)
+	_bolinhas.append(bo)
+	quem.comemorar(0.6)
+
+
+func _pegar_bolinha(bo: Bolinha) -> void:
+	var slot := PILULAS + Vector2(_pilulas.get_child_count() * 150.0 + 40.0, 0)
+	if not bo.pegar(slot):
+		return
+	_bolinhas.erase(bo)
+	var dados := GameData.poder(bo.tipo)
+	Estado.ativar_poder(bo.tipo)
+	if bo.tipo == "ima":
+		for b in _boleiros:
+			b.encurtar_moeda()
+	_aviso.mostrar("%s por %d s!" % [String(dados.get("nome", bo.tipo)), int(roundf(Estado.duracao_poder()))], 2.0)
+
+
+## Pílulas dos poderes ativos no alto do campo: ícone e segundos que faltam.
+func _montar_pilulas() -> void:
+	for c in _pilulas.get_children():
+		c.queue_free()
+	var i := 0
+	var tipos := Estado.poderes.keys()
+	tipos.sort()
+	for tipo: String in tipos:
+		var p := Node2D.new()
+		p.position = Vector2(i * 150.0, 0)
+		p.set_meta("tipo", tipo)
+		p.draw.connect(func() -> void:
+			p.draw_rect(Rect2(-8, -34, 140, 68), Color(0.11, 0.06, 0.03, 0.72), true)
+			p.draw_rect(Rect2(-8, -34, 140, 68), Color(GameData.poder(tipo).get("cor", "#ffffff")), false, 4.0))
+		var sp := GameData.sprite("poder_" + tipo)
+		sp.scale = Vector2.ONE * 0.62
+		sp.position = Vector2(28, 0)
+		p.add_child(sp)
+		var l := Texto.rotulo("", Texto.BOWLBY, 30, Texto.CREME, Vector2(94, 12), Texto.Ancora.MEIO, 6, Texto.TINTA, 70.0)
+		l.name = "seg"
+		p.add_child(l)
+		_pilulas.add_child(p)
+		i += 1
+	_atualizar_pilulas()
+
+
+func _atualizar_pilulas() -> void:
+	for p in _pilulas.get_children():
+		if p.is_queued_for_deletion():
+			continue
+		var tipo := String(p.get_meta("tipo", ""))
+		var l := p.get_node_or_null("seg") as Label
+		if l:
+			l.text = "%d" % int(ceilf(float(Estado.poderes.get(tipo, 0.0))))
+
+
+# ------------------------------------------------------------------ racha valendo
+
+func _pos_racha() -> Vector2:
+	return Vector2(232, _h - 404)
+
+
+func _passar_racha(delta: float) -> void:
+	if _racha != null or Estado.maior_descoberto() < int(GameData.racha("descoberto_minimo", 3)):
+		return
+	_t_racha -= delta
+	if _t_racha <= 0.0:
+		var faixa: Array = GameData.racha("intervalo_s", [150.0, 210.0])
+		_t_racha = randf_range(float(faixa[0]), float(faixa[1]))
+		_abrir_racha()
+
+
+func _abrir_racha() -> void:
+	var m := Estado.maior_descoberto()
+	_racha = Racha.new()
+	var times: Array = GameData.racha("times", ["Rua de Cima FC"])
+	var nome := String(times[randi() % times.size()])
+	if nome == _ultimo_time and times.size() > 1:
+		nome = String(times[(times.find(nome) + 1) % times.size()])
+	_ultimo_time = nome
+	_racha.rival_nome = nome
+	_racha.rival_forca = maxi(2, (m - 1) + 2 * (m - 2) + randi_range(-1, 1))
+	_racha.producao = _producao_total
+	_racha.position = _pos_racha()
+	_racha.pediu_volta.connect(_voltar_do_racha)
+	_racha.acabou.connect(_fim_do_racha)
+	_racha.sumiu.connect(func() -> void:
+		_racha = null
+		_atualizar_evitar())
+	_campo.add_child(_racha)
+	_atualizar_evitar()
+	# quem estiver parado em cima da placa sai da frente
+	for b in _boleiros:
+		if b.esta_em_area_evitada(b.position) and b.modo != Boleiro.Modo.PEGO:
+			b.ir_para(b.ponto_livre())
+	for c in _caixotes:
+		if _racha.area_ocupada().has_point(c.position):
+			c.position = _ponto_livre(true)
+	_aviso.mostrar("%s chamou pro racha! Arrasta até 3 boleiros pra placa." % nome, 3.4)
+
+
+## Produção contando quem está escalado no racha (o prêmio usa o time inteiro).
+func _producao_total() -> float:
+	var tiers: Array = []
+	for b in _boleiros:
+		tiers.append(b.tier)
+	return Economia.producao(tiers, GameData.cache_por_tier, Estado.mult_cache())
+
+
+func _escalar_no_racha(b: Boleiro) -> void:
+	b.reparent(_campo)
+	b.soltar()
+	b.no_racha = true
+	b.visible = false
+	b.process_mode = Node.PROCESS_MODE_DISABLED
+	b.position = _prender(_racha.position + Vector2(0, -40))
+	_racha.receber(b)
+	_atualizar_hud()
+
+
+func _voltar_do_racha(b: Boleiro) -> void:
+	if not is_instance_valid(b):
+		return
+	if _racha:
+		_racha.liberar(b)
+	b.no_racha = false
+	b.visible = true
+	b.process_mode = Node.PROCESS_MODE_INHERIT
+	b.position = _prender(_pos_racha() + Vector2(randf_range(-100, 100), -10))
+	b.entrar(false)
+	get_tree().create_timer(0.4).timeout.connect(func() -> void:
+		if is_instance_valid(b):
+			b.ir_para(b.ponto_livre()))
+	_atualizar_hud()
+
+
+func _fim_do_racha(venceu: bool, premio: float) -> void:
+	Estado.ganhar(premio)
+	Estado.rachas += 1
+	var topo := _racha.position + Vector2(0, -420)
+	_flutuar("+" + Texto.dinheiro(premio), topo, 54)
+	_hud.pulsar_placar()
+	if venceu:
+		Estado.trofeus += 1
+		_tremer_tela(8.0)
+		_atualizar_trofeus(true)
+		var bonus := Economia.porcento(Estado.bonus_trofeus() - 1.0)
+		_aviso.mostrar("Ganhamos o racha! Troféu na estante: +%s de cachê pra sempre." % bonus, 3.4)
+	else:
+		_aviso.mostrar("Perdemos dessa vez. Os boleiros voltam e a gente pega eles na próxima.", 3.0)
+	if not _sem_save:
+		Estado.salvar()
+
+
+func _atualizar_trofeus(animar: bool = false) -> void:
+	_trofeus.visible = Estado.trofeus > 0
+	_trofeus_txt.text = "x%d" % Estado.trofeus
+	if animar:
+		_trofeus.scale = Vector2.ONE * 1.8
+		var tw := _trofeus.create_tween()
+		tw.tween_property(_trofeus, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 # ------------------------------------------------------------------ outros
@@ -578,8 +1032,8 @@ func _comprou(id: String) -> void:
 
 
 func _ao_comprar() -> void:
-	for b in _boleiros:
-		b.limites = _limites()
+	_atualizar_evitar()
+	_atualizar_peneira()
 	_atualizar_hud()
 
 
@@ -587,17 +1041,37 @@ func _ao_comprar() -> void:
 
 func _rodar_captura() -> void:
 	DirAccess.make_dir_recursive_absolute(_captura)
-	# um campo de meio de jogo, parecido com o mockup
+	# um campo de meio de jogo
 	for b in _boleiros.duplicate():
 		_remover_boleiro(b)
+	for c in _caixotes.duplicate():
+		_caixotes.erase(c)
+		c.queue_free()
 	Estado.moedas = 48720.0
-	Estado.upgrades = {"olheiro_rapido": 6, "cache_mult": 4, "toque": 3, "campo_maior": 1}
+	Estado.upgrades = {"olheiro_rapido": 6, "olho_clinico": 2, "vaquinha": 5, "toque": 3, "campo_maior": 6, "gandula": 1}
 	Estado.descobertos = [1, 2, 3, 4, 5, 6, 7, 8]
+	Estado.peneira = 31
+	Estado.trofeus = 2
 	Estado.toques_kombi = 0
+	Estado.upgrades_mudaram.emit()
 	var elenco := [[8, 270, 930], [2, 840, 880], [3, 600, 1250], [1, 330, 1300], [4, 640, 1040],
-		[6, 540, 790], [7, 470, 1440], [5, 930, 1020], [1, 180, 1460], [3, 260, 1110]]
+		[6, 540, 790], [7, 470, 1440], [5, 930, 1020], [3, 260, 1110]]
 	for e: Array in elenco:
 		_criar_boleiro(int(e[0]), Vector2(float(e[1]), float(e[2])), false)
+	_criar_caixote({"tier": 1, "sorte": 0}, Vector2(400, 1180)).ja_no_chao()
+	_criar_caixote({"tier": 3, "sorte": 1}, Vector2(760, 1180)).ja_no_chao()
+	for b in _boleiros:
+		b.parar()
+	Estado.ativar_poder("dobro")
+	Estado.ativar_poder("turbo")
+	Estado.poderes["turbo"] = 6.0
+	var bo := Bolinha.new()
+	bo.tipo = "ima"
+	bo.position = Vector2(440, 1420)
+	_campo.add_child(bo)
+	_bolinhas.append(bo)
+	_atualizar_trofeus()
+	_atualizar_peneira()
 	Estado.moedas_mudaram.emit(Estado.moedas)
 	_atualizar_hud()
 	await _esperar(1.6)
@@ -613,19 +1087,56 @@ func _rodar_captura() -> void:
 	await _esperar(0.12)
 	await _print("03_juntando")
 	await _esperar(1.4)
+	_descoberta.pular()
+	await _esperar(0.2)
 	await _print("04_depois")
+	# árvore de melhorias: um item que dá pra comprar e um trancado
 	_painel.abrir()
+	_painel.escolher("olho_clinico")
 	await _esperar(0.6)
-	await _print("05_upgrades")
+	await _print("05_arvore")
+	_painel.escolher("olheiro_esperto")
+	await _esperar(0.3)
+	await _print("06_arvore_trancado")
 	_painel.fechar()
 	await _esperar(0.4)
+	# boleiro novo
+	_descoberta.mostrar(9)
+	await _esperar(0.7)
+	await _print("07_descoberta")
+	_descoberta.pular()
+	await _esperar(0.3)
+	# racha: placa com dois boleiros escalados
+	_abrir_racha()
+	_racha.rival_forca = 14
+	await _esperar(0.8)
+	_escalar_no_racha(_boleiros[0])
+	_escalar_no_racha(_boleiros[4])
+	await _esperar(0.4)
+	await _print("08_racha")
+	_racha._comecar()
+	await _esperar(7.0)
+	await _print("09_racha_jogando")
+	# dispensar: arrastando por cima da Kombi
+	var d := _boleiros[1]
+	_comecar_arrasto(d, d.position + Vector2(0, -120))
+	_pega_offset = Vector2(0, 120)
+	_dedo_pos = _kombi.position + Vector2(-60, -150)
+	await _esperar(0.5)
+	await _print("10_dispensar")
+	_largar(_dedo_pos)
+	await _esperar(1.0)
 	_aviso.mostrar("Campo cheio! Junta dois iguais.", 5.0)
 	await _esperar(0.5)
-	await _print("06_aviso")
+	await _print("11_aviso")
+	await _esperar(12.0)
+	print("captura: racha terminou = ", _racha == null, " | troféus = ", Estado.trofeus)
+	_conferir_textos(self)
 	# confere o caminho de toque de verdade (eventos de tela, como no celular)
 	_toque_falso(Vector2(415, _h - 162))
 	await _esperar(0.5)
 	print("captura: painel abriu pelo toque = ", _painel.aberto)
+	_conferir_textos(_painel)
 	_toque_falso(Vector2(1060, 20))
 	await _esperar(0.4)
 	print("captura: painel fechou pelo toque = ", not _painel.aberto)
@@ -633,7 +1144,38 @@ func _rodar_captura() -> void:
 	_toque_falso(_kombi.position + Vector2(-60, -120))
 	await _esperar(0.1)
 	print("captura: toque na Kombi contou = ", Estado.toques_kombi == antes + 1)
+	var caixa := _criar_caixote({"tier": 2, "sorte": 1}, Vector2(500, 1000))
+	caixa.ja_no_chao()
+	var antes_b := _boleiros.size()
+	_toque_falso(Vector2(500, 950))
+	await _esperar(0.3)
+	print("captura: toque abriu o caixote = ", _boleiros.size() == antes_b + 1)
+	print("captura: textos vazando = ", _vazamentos)
 	get_tree().quit()
+
+
+var _vazamentos := 0
+
+
+## Procura rótulos visíveis cujo texto não cabe na caixa (só no modo de captura).
+func _conferir_textos(raiz: Node) -> void:
+	for n in raiz.find_children("*", "Label", true, false):
+		var l := n as Label
+		if not l.is_visible_in_tree() or l.text == "":
+			continue
+		var fonte := l.get_theme_font("font")
+		var tam := l.get_theme_font_size("font_size")
+		var contorno := l.get_theme_constant("outline_size")
+		if l.autowrap_mode != TextServer.AUTOWRAP_OFF:
+			var alt := l.get_line_count() * l.get_line_height()
+			if alt > l.size.y + 2:
+				_vazamentos += 1
+				print("captura: texto vazando (altura) '%s' %d > %d" % [l.text, alt, int(l.size.y)])
+			continue
+		var w := fonte.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x + contorno
+		if w > l.size.x:
+			_vazamentos += 1
+			print("captura: texto vazando '%s' %d > %d" % [l.text, int(w), int(l.size.x)])
 
 
 func _toque_falso(p: Vector2) -> void:
@@ -650,6 +1192,7 @@ func _esperar(s: float) -> Signal:
 
 
 func _print(nome: String) -> void:
+	_conferir_textos(self)
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(_captura.path_join(nome + ".png"))

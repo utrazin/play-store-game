@@ -23,6 +23,11 @@ func _ready() -> void:
 	tw.tween_property(_sp, "position", Vector2(0, -22), 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 
+## Segundos desde que caiu (o gandula olha isso).
+func idade() -> float:
+	return _t
+
+
 func area_toque() -> Rect2:
 	return Rect2(position + Vector2(-48, -72), Vector2(96, 96))
 

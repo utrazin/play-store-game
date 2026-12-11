@@ -54,6 +54,56 @@ static func tier_da_fusao(a: int, b: int, tier_max_liberado: int) -> int:
 	return a + 1
 
 
+# ------------------------------------------------------------------ caixote, peneira e racha
+
+## Sorteia o tier de um caixote comum. Devolve [tier, sem_sorte_novo, saltou].
+## A Kombi só traz quem você já conhece: o teto é o maior descoberto menos 1.
+## Depois de `garantia` caixotes sem sorte, o próximo vem um nível acima.
+static func tier_caixote(maior: int, r: float, sorte: float, sorte_dupla: float, sem_sorte: int, garantia: int) -> Array:
+	var teto := maxi(1, maior - 1)
+	if teto == 1:
+		return [1, sem_sorte, false]
+	var salto := 0
+	if r < sorte_dupla:
+		salto = 2
+	elif r < sorte_dupla + sorte:
+		salto = 1
+	if salto == 0 and sem_sorte + 1 >= garantia:
+		salto = 1
+	var tier := mini(1 + salto, teto)
+	return [tier, 0 if salto > 0 else sem_sorte + 1, salto > 0]
+
+
+## Caixote da Peneira: um boleiro já conhecido entre maior-longe e maior-perto,
+## com pesos (o primeiro peso é o do mais baixo).
+static func tier_peneira(maior: int, r: float, longe: int, perto: int, pesos: Array) -> int:
+	var opcoes: Array[int] = []
+	for d in range(longe, perto - 1, -1):
+		var t := maxi(1, maior - d)
+		if not (t in opcoes):
+			opcoes.append(t)
+	var soma := 0.0
+	for i in opcoes.size():
+		soma += float(pesos[mini(i, pesos.size() - 1)])
+	var alvo := r * soma
+	for i in opcoes.size():
+		var p := float(pesos[mini(i, pesos.size() - 1)])
+		if alvo < p:
+			return opcoes[i]
+		alvo -= p
+	return opcoes[opcoes.size() - 1]
+
+
+## Chance de ganhar o racha: começa em `base` e anda `por_nivel` a cada nível de diferença.
+static func chance_racha(forca: int, rival: int, base: float, por_nivel: float, minimo: float, maximo: float) -> float:
+	return clampf(base + por_nivel * float(forca - rival), minimo, maximo)
+
+
+## Percentual inteiro para mostrar: 0.62 -> "62%".
+static func porcento(v: float) -> String:
+	return "%d%%" % int(roundf(v * 100.0))
+
+
 # ------------------------------------------------------------------ números em pt-BR
 
 ## Inteiro com ponto de milhar: 48720 -> "48.720".
