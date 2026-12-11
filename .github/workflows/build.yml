@@ -1,0 +1,219 @@
+# Build e testes do "Da Pelada ao Rei".
+# A cada push na branch de trabalho (ou na main):
+#   1. testes:  importa o projeto com o Godot headless e roda os testes;
+#   2. web:     exporta a build HTML5;
+#   3. android: exporta o APK de debug (artifact do workflow);
+#   4. pages:   publica a build Web e o APK no GitHub Pages (só se o Pages estiver ligado);
+#   5. aab-release: preparado, mas desligado. Liga com a variável HABILITAR_AAB_RELEASE=true.
+name: Build
+
+on:
+  push:
+    branches: [feat/jogo-base, main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSAO: "4.7.2"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Testes (Godot headless)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
+        with:
+          versao: ${{ env.GODOT_VERSAO }}
+      - name: Importar, testar e abrir a cena principal
+        run: bash tools/ci/rodar_testes.sh
+      - name: Guardar logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-testes
+          path: build/logs/
+          retention-days: 7
+
+  web:
+    name: Build Web (HTML5)
+    needs: testes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
+        with:
+          versao: ${{ env.GODOT_VERSAO }}
+          templates: "true"
+      - name: Exportar Web
+        run: |
+          mkdir -p build/web
+          godot --headless --path . --import
+          godot --headless --path . --export-release "Web" build/web/index.html
+          ls -la build/web
+          test -f build/web/index.html
+          test -f build/web/index.pck
+          # Os dados do jogo (JSON) precisam estar dentro do pacote.
+          grep -a -q "players.json" build/web/index.pck || { echo "::error::data/players.json ficou fora da build Web"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: build/web/
+          retention-days: 14
+
+  android:
+    name: APK de debug (Android)
+    needs: testes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: ./.github/actions/setup-godot
+        with:
+          versao: ${{ env.GODOT_VERSAO }}
+          templates: "true"
+      - name: Preparar SDK, JDK e keystore de debug
+        env:
+          VERSAO: ${{ env.GODOT_VERSAO }}
+        run: bash tools/ci/configurar_android.sh
+      - name: Exportar APK de debug
+        run: |
+          mkdir -p build/android
+          godot --headless --path . --import
+          godot --headless --path . --export-debug "Android" build/android/da-pelada-ao-rei-debug.apk
+          ls -la build/android
+          test -s build/android/da-pelada-ao-rei-debug.apk
+          unzip -l build/android/da-pelada-ao-rei-debug.apk | grep -q "players.json" \
+            || echo "::warning::Não achei data/players.json listado dentro do APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-debug
+          path: build/android/da-pelada-ao-rei-debug.apk
+          retention-days: 14
+
+  verificar-pages:
+    name: Verificar se o GitHub Pages está ligado
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: read
+    outputs:
+      ligado: ${{ steps.checar.outputs.ligado }}
+    steps:
+      - id: checar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fonte="$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '.build_type' 2>/dev/null || true)"
+          if [[ "$fonte" == "workflow" ]]; then
+            echo "ligado=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ligado=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages ainda não está ligado com a fonte 'GitHub Actions'. Settings > Pages > Source: GitHub Actions. A publicação foi pulada; o APK continua disponível como artifact."
+          fi
+
+  pages:
+    name: Publicar no GitHub Pages
+    needs: [web, android, verificar-pages]
+    if: needs.verificar-pages.outputs.ligado == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-debug
+          path: site/apk
+      - name: Página de download do APK
+        env:
+          COMMIT: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+        run: python3 tools/ci/pagina_download.py site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  aab-release:
+    name: AAB de release (desligado)
+    # Desligado de propósito. Para ligar: crie a variável de repositório HABILITAR_AAB_RELEASE=true
+    # e os secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_ALIAS e ANDROID_KEYSTORE_PASSWORD.
+    needs: testes
+    if: vars.HABILITAR_AAB_RELEASE == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: ./.github/actions/setup-godot
+        with:
+          versao: ${{ env.GODOT_VERSAO }}
+          templates: "true"
+      - name: Preparar SDK e JDK
+        env:
+          VERSAO: ${{ env.GODOT_VERSAO }}
+        run: bash tools/ci/configurar_android.sh
+      - name: Keystore de release (dos GitHub Secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_ALIAS" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Faltam os secrets da keystore de release"; exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/release.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KEYSTORE_ALIAS"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KEYSTORE_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Exportar AAB
+        run: |
+          # Cada build da loja precisa de um version code maior que o anterior.
+          sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER}/" export_presets.cfg
+          mkdir -p build/android
+          godot --headless --path . --import
+          godot --headless --path . --install-android-build-template
+          godot --headless --path . --export-release "Android AAB" build/android/da-pelada-ao-rei.aab
+          test -s build/android/da-pelada-ao-rei.aab
+      - name: Apagar a keystore do runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aab-release
+          path: build/android/da-pelada-ao-rei.aab
+          retention-days: 30

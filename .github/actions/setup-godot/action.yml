@@ -1,0 +1,32 @@
+name: Instalar Godot
+description: Baixa o Godot (Linux, headless) e, se pedido, os export templates, com cache.
+inputs:
+  versao:
+    description: Versão do Godot, ex. 4.7.2
+    required: true
+  templates:
+    description: "true para instalar também os export templates"
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Cache do Godot
+      uses: actions/cache@v4
+      with:
+        path: ~/godot-bin
+        key: godot-bin-${{ inputs.versao }}-stable
+
+    - name: Cache dos export templates
+      if: inputs.templates == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ~/.local/share/godot/export_templates/${{ inputs.versao }}.stable
+        key: godot-templates-${{ inputs.versao }}-stable
+
+    - name: Baixar Godot e templates (se não vieram do cache)
+      shell: bash
+      env:
+        VERSAO: ${{ inputs.versao }}
+        TEMPLATES: ${{ inputs.templates }}
+      run: bash tools/ci/instalar_godot.sh
