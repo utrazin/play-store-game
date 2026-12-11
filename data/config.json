@@ -1,0 +1,6 @@
+{
+  "_sobre": "USAR_NOMES_REAIS: true mostra os nomes reais (teste interno). Para a loja, use false: nome e imagem de atletas reais exigem licença.",
+  "USAR_NOMES_REAIS": true,
+  "idioma_padrao": "pt_BR",
+  "pacote_android": "com.exemplo.dapeladaaorei"
+}

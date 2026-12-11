@@ -1,0 +1,10 @@
+{
+  "_sobre": "Balanceamento provisório. Será calibrado pela simulação na etapa 8.",
+  "cache_base_tier1": 1.0,
+  "fator_cache_por_tier": 2.7,
+  "fator_custo_upgrade": 1.15,
+  "capacidade_campo_inicial": 12,
+  "spawn_intervalo_s": 4.0,
+  "offline_horas_max": 8,
+  "autosave_s": 10
+}

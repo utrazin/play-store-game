@@ -1,0 +1,13 @@
+# Godot
+.godot/
+*.import.tmp
+export/
+build/
+*.apk
+*.aab
+*.keystore
+*.jks
+export_credentials.cfg
+
+# Python
+__pycache__/
