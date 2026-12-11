@@ -1354,6 +1354,14 @@ func _rodar_captura() -> void:
 	_painel.escolher("olheiro_esperto")
 	await _esperar(0.3)
 	await _print("06_arvore_trancado")
+	Estado.upgrades["treino_chute"] = 2
+	Estado.upgrades["treino_passe"] = 1
+	_painel.escolher("treino_goleiro")
+	await _esperar(0.3)
+	print("captura: ramo dos minijogos = ", Estado.liberado("treino_goleiro"), " | ", _painel._d_efeito.text)
+	await _print("06b_arvore_minijogos")
+	Estado.upgrades.erase("treino_chute")
+	Estado.upgrades.erase("treino_passe")
 	_painel.fechar()
 	await _esperar(0.4)
 	# boleiro novo

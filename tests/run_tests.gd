@@ -93,10 +93,10 @@ func _testar_upgrades() -> void:
 	var ups: Array = _ler("res://data/upgrades.json").get("upgrades", [])
 	_checar(ups.size() >= 5, "pelo menos 5 upgrades")
 	var tipos := ["intervalo_spawn", "sorte", "meta_peneira", "sorte_dupla", "mult_cache", "mult_toque",
-		"duracao_poder", "intervalo_poder", "capacidade", "gandula", "ima", "offline_horas"]
+		"duracao_poder", "intervalo_poder", "capacidade", "gandula", "ima", "offline_horas", "minijogo"]
 	var ramos: Array = _ler("res://data/upgrades.json").get("ramos", [])
 	var ids_ramo: Array = ramos.map(func(r: Dictionary) -> String: return String(r.get("id", "")))
-	_checar(ramos.size() == 3, "três ramos na árvore")
+	_checar(ramos.size() == 4, "quatro ramos na árvore")
 	var por_lugar := {}
 	var ids: Array = ups.map(func(u: Dictionary) -> String: return String(u.get("id", "")))
 	for u: Dictionary in ups:
@@ -281,6 +281,10 @@ func _testar_rumo() -> void:
 
 func _testar_peneira() -> void:
 	var P: GDScript = load("res://scripts/logica/peneira.gd")
+	var cfg_p := {}
+	_checar(P.zona_graus(2, cfg_p, 5) > P.zona_graus(2, cfg_p) * 1.35, "cronômetro calmo aumenta o verde")
+	_checar(P.volta_s(2, cfg_p, 5) > P.volta_s(2, cfg_p) * 1.3, "cronômetro calmo deixa a volta mais lenta")
+	_checar(P.zona_graus(0, cfg_p, 5) < 345.0 - 110.0, "o verde maior ainda cabe na volta")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var vistas := {}

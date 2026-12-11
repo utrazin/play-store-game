@@ -318,6 +318,19 @@ ICONES = {
     "ima": lambda: (  # ímã em U juntando duas camisas
         '<path d="M -26 -30 L -26 4 Q -26 30 0 30 Q 26 30 26 4 L 26 -30" {s}/>'
         '<path d="M -36 -30 L -16 -30 M 16 -30 L 36 -30" {s}/><path d="M -44 -6 L -36 -6 M 36 -6 L 44 -6 M -46 10 L -38 10 M 38 10 L 46 10" {t}/>'),
+    "treino_chute": lambda: (  # bola batendo no muro de tijolo
+        '<path d="M 14 -44 L 14 44 M 14 -22 L 50 -22 M 14 0 L 50 0 M 14 22 L 50 22 M 32 -44 L 32 -22 M 32 0 L 32 22 M 42 -22 L 42 0 M 42 22 L 42 44" {t}/>'
+        '<circle cx="-10" cy="0" r="16" {s}/><path d="M -36 -10 L -50 -14 M -38 6 L -54 8 M -32 20 L -44 28" {t}/>'),
+    "treino_passe": lambda: (  # dois cones e a bola indo de um pé ao outro
+        '<path d="M -44 34 L -34 6 L -24 34 Z" {s}/><path d="M 24 34 L 34 6 L 44 34 Z" {s}/>'
+        '<path d="M -30 -10 Q 0 -44 30 -10" {t}/><path d="M 20 -14 L 30 -10 L 30 -22" {t}/><circle cx="-2" cy="-34" r="9" {s}/>'),
+    "treino_goleiro": lambda: (  # luva de goleiro espalmando
+        '<path d="M -26 40 L -26 0 Q -30 -12 -34 -22 Q -36 -30 -28 -30 Q -22 -28 -18 -16 L -18 -38 Q -18 -46 -10 -46 Q -2 -46 -2 -38 L -2 -42 Q -2 -50 6 -50 Q 14 -50 14 -42 L 14 -36 Q 14 -44 22 -44 Q 30 -44 30 -36 L 30 6 Q 30 24 22 40 Z" {s}/>'
+        '<path d="M -26 24 L 26 24" {t}/><path d="M 40 -30 L 50 -36 M 42 -14 L 54 -14 M 40 2 L 50 8" {t}/>'),
+    "peneira_calma": lambda: (  # cronômetro com o ponteiro devagar
+        '<circle cx="0" cy="6" r="34" {s}/><path d="M -8 -34 L 8 -34 M 0 -34 L 0 -28" {s}/>'
+        '<path d="M 0 6 L 0 -16" {s}/><path d="M 0 6 L 14 16" {t}/><path d="M -20 -20 A 30 30 0 0 1 20 -20" {t}/>'
+        '<path d="M 40 -40 L 52 -40 L 40 -28 L 52 -28" {t}/>'),
     "poste": lambda: (  # poste aceso
         '<path d="M -6 44 L -6 -24 Q -6 -38 8 -38 L 26 -38" {s}/><path d="M 14 -38 L 38 -38 L 32 -26 L 20 -26 Z" {s}/>'
         '<path d="M 26 -18 L 26 -8 M 14 -16 L 8 -6 M 38 -16 L 44 -6" {t}/><path d="M -20 44 L 8 44" {s}/>'),
@@ -394,17 +407,17 @@ def upgrades():
 
 # ------------------------------------------------------------------ rodada 5: árvore, caixote, poderes, racha
 # Geometria da árvore no quadro (a mesma de scripts/jogo/painel_upgrades.gd).
-ARV_COLUNAS = (187, 492, 797)
+ARV_COLUNAS = (150, 378, 606, 834)
 ARV_LINHAS = (388, 566, 744, 922)
 ARV_RAIO = 50
 ARV_TOPO_RAMO = 300
-ARV_DETALHE = (60, 1072, 880, 248)      # x, y, largura, altura do quadro de detalhe
-CORES_RAMO = ("#9fd8ff", "#ffd23f", "#ffa3b5")
+ARV_DETALHE = (60, 1066, 880, 330)      # x, y, largura, altura do quadro de detalhe
+CORES_RAMO = ("#9fd8ff", "#ffd23f", "#ffa3b5", "#9ff0c0")
 
 
 def prancheta_arvore():
-    """Prancheta com o quadro-negro da árvore de melhorias: três ramos a giz."""
-    w, h = 1000, 1380
+    """Prancheta com o quadro-negro da árvore de melhorias: quatro ramos a giz."""
+    w, h = 1000, 1480
     x0, y0 = 0, 60
     o = [f'<rect x="{x0+8}" y="{y0+14}" width="{w-16}" height="{h-60}" rx="40" fill="{INK}" opacity="0.5"/>']
     o.append(f'<rect x="{x0}" y="{y0}" width="{w-16}" height="{h-70}" rx="40" fill="#b0743a" stroke="{INK}" stroke-width="7"/>')
@@ -418,11 +431,11 @@ def prancheta_arvore():
     giz = [text(bx + 40, by + 96, "Treino do Prof.", 64, "Kalam", CH, "start", weight=700),
            f'<path d="M {bx+40} {by+118} q 220 -16 420 4" stroke="#ffd23f" stroke-width="7" fill="none" stroke-linecap="round"/>',
            f'<path d="M {bx+440} {by+104} L {bx+464} {by+122} L {bx+438} {by+138}" stroke="#ffd23f" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>']
-    nomes = ("Olheiro", "Treino", "Estrutura")
+    nomes = ("Olheiro", "Treino", "Estrutura", "Minijogos")
     for i, (cx, nome, cor) in enumerate(zip(ARV_COLUNAS, nomes, CORES_RAMO)):
-        giz.append(text(cx, ARV_TOPO_RAMO, nome, 42, "Kalam", cor, "middle", weight=700,
-                        extra=f'transform="rotate({(-2, 1.5, -1)[i]} {cx} {ARV_TOPO_RAMO})"'))
-        giz.append(f'<path d="M {cx-70} {ARV_TOPO_RAMO+14} q 70 {(-8, 6, -6)[i]} 140 0" stroke="{cor}" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8"/>')
+        giz.append(text(cx, ARV_TOPO_RAMO, nome, 40, "Kalam", cor, "middle", weight=700,
+                        extra=f'transform="rotate({(-2, 1.5, -1, 2)[i]} {cx} {ARV_TOPO_RAMO})"'))
+        giz.append(f'<path d="M {cx-70} {ARV_TOPO_RAMO+14} q 70 {(-8, 6, -6, 7)[i]} 140 0" stroke="{cor}" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8"/>')
         # ligações entre as bolinhas do ramo: arco pela esquerda, para não passar no nome
         for a, b in zip(ARV_LINHAS, ARV_LINHAS[1:]):
             giz.append(f'<path d="M {cx-38} {a+36} Q {cx-150} {(a+b)/2} {cx-38} {b-36}" stroke="{CH}" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="18 10" opacity="0.55"/>')
@@ -430,7 +443,7 @@ def prancheta_arvore():
         # ligação do título do ramo até a primeira bolinha
         giz.append(f'<path d="M {cx} {ARV_TOPO_RAMO+24} L {cx} {ARV_LINHAS[0]-ARV_RAIO-8}" stroke="{cor}" stroke-width="4" stroke-dasharray="8 8" opacity="0.6"/>')
     # separadores dos ramos, tortinhos
-    for xs in (340, 645):
+    for xs in (264, 492, 720):
         giz.append(f'<path d="M {xs} {ARV_TOPO_RAMO-30} q 6 360 -4 700" stroke="{CH}" stroke-width="3" fill="none" stroke-dasharray="4 16" opacity="0.25"/>')
     # quadro do detalhe, desenhado a giz
     dx, dy, dw, dh = ARV_DETALHE
@@ -557,7 +570,7 @@ def trofeu():
 
 
 def rodada5():
-    render("upgrades/prancheta_arvore", prancheta_arvore(), 1000, 1400, cortar=False)
+    render("upgrades/prancheta_arvore", prancheta_arvore(), 1000, 1500, cortar=False)
     render("upgrades/cadeado", cadeado_giz(), 80, 90, ancora=(40, 44))
     for t in ("comum", "sorte", "dupla", "peneira"):
         render(f"caixote_{t}", caixote(t), 200, 190, ancora=(90, 150))
@@ -570,15 +583,21 @@ def rodada5():
     render("trofeu", trofeu(), 72, 80, ancora=(36, 40))
 
 
-PARCIAIS = {"jogadores": "jogadores", "racha": "racha_kit", "cachorros": "cachorros"}
+def arvore():
+    render("upgrades/prancheta_arvore", prancheta_arvore(), 1000, 1500, cortar=False)
+    for nome in ICONES:
+        render(f"upgrades/icone_{nome}", icone_giz(nome), 120, 120, ancora=(60, 60))
+
+
+PARCIAIS = {"jogadores": "jogadores", "racha": "racha_kit", "cachorros": "cachorros", "arvore": None}
 
 if __name__ == "__main__" and sys.argv[1:2] and sys.argv[1] in PARCIAIS:
     # só uma parte da arte (ex.: jogadores, cachorros), sem apagar o resto
     with open(os.path.join(SAIDA, "sprites.json")) as f:
         manifesto.update(json.load(f))
     for parte in sys.argv[1:]:
-        pasta = os.path.join(SAIDA, PARCIAIS[parte])
-        if os.path.isdir(pasta):
+        pasta = os.path.join(SAIDA, PARCIAIS[parte] or "")
+        if PARCIAIS[parte] and os.path.isdir(pasta):
             shutil.rmtree(pasta)
         print(parte); globals()[parte]()
     with open(os.path.join(SAIDA, "sprites.json"), "w") as f:

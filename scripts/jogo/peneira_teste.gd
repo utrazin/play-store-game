@@ -176,9 +176,10 @@ func _fechar() -> void:
 
 
 func _nova_zona() -> void:
-	_zona_tam = Peneira.zona_graus(acertos, _cfg)
+	var calma := Estado.nivel("peneira_calma")
+	_zona_tam = Peneira.zona_graus(acertos, _cfg, calma)
 	_zona_ini = Peneira.zona_inicio(_zona_tam, _rng.randf())
-	_volta = Peneira.volta_s(acertos, _cfg)
+	_volta = Peneira.volta_s(acertos, _cfg, calma)
 
 
 func _process(delta: float) -> void:

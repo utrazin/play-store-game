@@ -1,7 +1,7 @@
 class_name PainelUpgrades
 extends Node2D
-## Prancheta do "Treino do Prof." com a árvore de melhorias a giz: três ramos
-## (Olheiro, Treino, Estrutura), quatro bolinhas em cada. Tocar numa bolinha mostra
+## Prancheta do "Treino do Prof." com a árvore de melhorias a giz: quatro ramos
+## (Olheiro, Treino, Estrutura, Minijogos), quatro bolinhas em cada. Tocar numa bolinha mostra
 ## o detalhe embaixo; a placa de comprar compra a que está escolhida.
 ## Abre por cima do jogo (o jogo continua rodando atrás, escurecido).
 ## A geometria bate com tools/arte/gerar_arte.py (prancheta_arvore).
@@ -9,15 +9,15 @@ extends Node2D
 signal fechou
 
 const LARG := 1000.0
-const ALT := 1400.0
+const ALT := 1500.0
 const QUADRO := Vector2(34, 130)
 const QUADRO_LARG := 916.0
-const COLUNAS: Array[float] = [187.0, 492.0, 797.0]
+const COLUNAS: Array[float] = [150.0, 378.0, 606.0, 834.0]
 const LINHAS: Array[float] = [388.0, 566.0, 744.0, 922.0]
 const RAIO := 50.0
-const CORES_RAMO: Array[Color] = [Color("#9fd8ff"), Color("#ffd23f"), Color("#ffa3b5")]
-const DETALHE := Rect2(60, 1072, 880, 248)
-const PLACA := Vector2(686, 1110)        # canto da placa de comprar
+const CORES_RAMO: Array[Color] = [Color("#9fd8ff"), Color("#ffd23f"), Color("#ffa3b5"), Color("#9ff0c0")]
+const DETALHE := Rect2(60, 1066, 880, 330)
+const PLACA := Vector2(686, 1102)        # canto da placa de comprar
 const PLACA_TAM := Vector2(230, 104)
 const PLACA_DENTRO := Vector2(10, 8)
 const COR_GIZ := Color("#f6f1e4")
@@ -28,6 +28,7 @@ const CURTO := {
 	"olheiro_rapido": "Kombi", "olho_clinico": "Olho clínico", "peneira": "Peneira", "olheiro_esperto": "Esperto",
 	"vaquinha": "Vaquinha", "toque": "Toque", "massagista": "Massagista", "isotonico": "Isotônico",
 	"campo_maior": "Prego", "gandula": "Gandula", "ima": "Roupeiro", "poste": "Poste",
+	"treino_chute": "Chute", "treino_passe": "Bobinho", "treino_goleiro": "Paredão", "peneira_calma": "Cronômetro",
 }
 
 var aberto := false
@@ -102,9 +103,9 @@ func _montar_no(d: Dictionary) -> Dictionary:
 	cadeado.position = Vector2(34, 30)
 	cadeado.scale = Vector2.ONE * 0.62
 	no.add_child(cadeado)
-	var nome := Texto.rotulo(String(CURTO.get(id, d["nome"])), Texto.KALAM, 25, COR_GIZ, Vector2(0, 78), Texto.Ancora.MEIO, 0, Texto.TINTA, 170.0)
+	var nome := Texto.rotulo(String(CURTO.get(id, d["nome"])), Texto.KALAM, 30, COR_GIZ, Vector2(0, 84), Texto.Ancora.MEIO, 0, Texto.TINTA, 212.0)
 	no.add_child(nome)
-	var preco := Texto.rotulo("", Texto.KALAM, 22, AMARELO, Vector2(0, 104), Texto.Ancora.MEIO, 0, Texto.TINTA, 170.0)
+	var preco := Texto.rotulo("", Texto.KALAM, 27, AMARELO, Vector2(0, 114), Texto.Ancora.MEIO, 0, Texto.TINTA, 212.0)
 	no.add_child(preco)
 	# selo redondo com o nível, no canto de cima da bolinha
 	var fundo_selo := Node2D.new()
@@ -123,21 +124,21 @@ func _montar_no(d: Dictionary) -> Dictionary:
 
 
 func _montar_detalhe() -> void:
-	var x := DETALHE.position.x + 118
+	var x := DETALHE.position.x + 128
 	_d_icone = Sprite2D.new()
 	_d_icone.centered = false
 	_d_icone.position = Vector2(DETALHE.position.x + 60, DETALHE.position.y + 50)
 	_prancheta.add_child(_d_icone)
-	_d_nome = Texto.rotulo("", Texto.KALAM, 40, COR_GIZ, Vector2(x, DETALHE.position.y + 58), Texto.Ancora.INICIO, 0, Texto.TINTA, 500.0)
+	_d_nome = Texto.rotulo("", Texto.KALAM, 48, COR_GIZ, Vector2(x, DETALHE.position.y + 70), Texto.Ancora.INICIO, 0, Texto.TINTA, 490.0)
 	_prancheta.add_child(_d_nome)
 	var xd := DETALHE.position.x + 30
-	_d_desc = Texto.rotulo("", Texto.KALAM, 25, Color(COR_GIZ, 0.82), Vector2(xd, DETALHE.position.y + 108), Texto.Ancora.INICIO, 0, Texto.TINTA, 590.0)
+	_d_desc = Texto.rotulo("", Texto.KALAM, 31, Color(COR_GIZ, 0.88), Vector2(xd, DETALHE.position.y + 134), Texto.Ancora.INICIO, 0, Texto.TINTA, 600.0)
 	_d_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_d_desc.size.y = 80
+	_d_desc.size.y = 120
 	_prancheta.add_child(_d_desc)
-	_d_efeito = Texto.rotulo("", Texto.KALAM, 24, VERDE, Vector2(xd, DETALHE.position.y + 186), Texto.Ancora.INICIO, 0, Texto.TINTA, 590.0)
+	_d_efeito = Texto.rotulo("", Texto.KALAM, 29, VERDE, Vector2(xd, DETALHE.position.y + 258), Texto.Ancora.INICIO, 0, Texto.TINTA, 600.0)
 	_d_efeito.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_d_efeito.size.y = 78
+	_d_efeito.size.y = 84
 	_prancheta.add_child(_d_efeito)
 	_placa = Node2D.new()
 	_placa.position = PLACA
@@ -147,7 +148,7 @@ func _montar_detalhe() -> void:
 	_preco = Texto.rotulo("", Texto.ANTON, 40, Texto.TINTA, PLACA_DENTRO + PLACA_TAM * 0.5 + Vector2(0, 15), Texto.Ancora.MEIO, 0, Texto.TINTA, PLACA_TAM.x)
 	_placa.add_child(_preco)
 	# o nível fica embaixo da placa de comprar
-	_d_nivel = Texto.rotulo("", Texto.KALAM, 26, AMARELO, PLACA + Vector2(PLACA_DENTRO.x + PLACA_TAM.x * 0.5, 160), Texto.Ancora.MEIO, 0, Texto.TINTA, 240.0)
+	_d_nivel = Texto.rotulo("", Texto.KALAM, 32, AMARELO, PLACA + Vector2(PLACA_DENTRO.x + PLACA_TAM.x * 0.5, 172), Texto.Ancora.MEIO, 0, Texto.TINTA, 250.0)
 	_prancheta.add_child(_d_nivel)
 
 
@@ -246,7 +247,7 @@ func _atualizar_detalhe() -> void:
 	var maximo := _no_max(id)
 	GameData.aplicar(_d_icone, "upgrades/icone_" + String(d["icone"]))
 	var tam := _d_icone.texture.get_size()
-	_d_icone.scale = Vector2.ONE * minf(1.0, 86.0 / maxf(tam.x, tam.y))
+	_d_icone.scale = Vector2.ONE * minf(1.0, 96.0 / maxf(tam.x, tam.y))
 	_d_nome.text = String(d["nome"])
 	_d_nivel.text = "nível %d de %d" % [nv, int(d.get("max", 1))]
 	_d_desc.text = String(d["descricao"])
@@ -310,6 +311,14 @@ func _efeito_texto(id: String, nv: int) -> String:
 			return "junta a cada %d s" % int(roundf(float(GameData.bal("ima_intervalo_s", 30.0)) * pow(float(GameData.bal("ima_fator", 0.8)), nv - 1)))
 		"poste":
 			return "rende %d h fora" % int(float(GameData.bal("offline_horas_base", 2)) + soma * nv)
+		"treino_chute":
+			return "chute %s mais no alvo" % Economia.porcento(0.05 * nv / 0.42)
+		"treino_passe":
+			return "zaga corta %s menos" % Economia.porcento(0.12 * nv / 1.15)
+		"treino_goleiro":
+			return "pega %s no canto certo" % Economia.porcento(Partida.pega_do_goleiro(nv))
+		"peneira_calma":
+			return "verde +%d%%, ponteiro %d%% mais lento" % [8 * nv, 7 * nv]
 	return ""
 
 
@@ -332,7 +341,7 @@ func tocar(p: Vector2) -> String:
 		return "fechar"
 	for n: Dictionary in _nos:
 		var no := n["no"] as Node2D
-		if local.distance_to(no.position) < RAIO + 26.0 or Rect2(no.position + Vector2(-85, 50), Vector2(170, 62)).has_point(local):
+		if local.distance_to(no.position) < RAIO + 26.0 or Rect2(no.position + Vector2(-106, 50), Vector2(212, 74)).has_point(local):
 			escolher(String(n["id"]))
 			return ""
 	var r := Rect2(PLACA + PLACA_DENTRO - Vector2(10, 14), PLACA_TAM + Vector2(20, 28))

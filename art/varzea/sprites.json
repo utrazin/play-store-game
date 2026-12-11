@@ -2369,6 +2369,12 @@
   "h": 94,
   "w": 108
  },
+ "upgrades/icone_peneira_calma": {
+  "ax": 40,
+  "ay": 45,
+  "h": 91,
+  "w": 97
+ },
  "upgrades/icone_poste": {
   "ax": 26,
   "ay": 44,
@@ -2380,6 +2386,24 @@
   "ay": 50,
   "h": 86,
   "w": 72
+ },
+ "upgrades/icone_treino_chute": {
+  "ax": 59,
+  "ay": 49,
+  "h": 98,
+  "w": 114
+ },
+ "upgrades/icone_treino_goleiro": {
+  "ax": 40,
+  "ay": 56,
+  "h": 102,
+  "w": 99
+ },
+ "upgrades/icone_treino_passe": {
+  "ax": 50,
+  "ay": 49,
+  "h": 89,
+  "w": 100
  },
  "upgrades/icone_vaquinha": {
   "ax": 35,
@@ -2414,7 +2438,7 @@
  "upgrades/prancheta_arvore": {
   "ax": 0,
   "ay": 0,
-  "h": 1400,
+  "h": 1500,
   "w": 1000
  }
 }

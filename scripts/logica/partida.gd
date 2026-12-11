@@ -60,10 +60,13 @@ static func camera_do_lance(estilo: String, bola: Vector3, pontos: PackedVector3
 			var dir := Vector2(-bola.x, GOL_Z - bola.z)
 			var dist := maxf(1.0, dir.length())
 			var u := dir / dist
-			var atras := minf(9.0, 3.0 + dist * 0.25)
-			return camera_em(Vector3(bola.x - u.x * atras, 2.2 + dist * 0.06, bola.z - u.y * atras), Vector3(0.0, 0.0, GOL_Z), 2400.0)
+			var atras := minf(11.0, 5.0 + dist * 0.25)
+			# um passo para o lado, para o batedor não tapar a bola nem o gol
+			var lado_c := Vector2(u.y, -u.x) * 1.8
+			return camera_em(Vector3(bola.x - u.x * atras + lado_c.x, 3.4 + dist * 0.07, bola.z - u.y * atras + lado_c.y), Vector3(0.0, 0.0, GOL_Z), 2400.0)
 		"goleiro":
-			return camera_em(Vector3(0.0, 2.6, GOL_Z + 8.0), Vector3(0.0, 0.0, bola.z), 1800.0)
+			# atrás do nosso gol, um pouco mais alta, para ver o batedor por cima do goleiro
+			return camera_em(Vector3(0.0, 4.2, GOL_Z + 11.0), Vector3(0.0, 0.0, bola.z), 1800.0)
 	return camera()
 
 

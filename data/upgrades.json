@@ -1,5 +1,5 @@
 {
-  "_sobre": "Árvore de melhorias da Várzea: três ramos no quadro do Prof. custo = custo_base * fator_custo ^ nível. Os requisitos pedem nível de outra melhoria ou um tier já descoberto. O efeito de cada tipo é aplicado em scripts/autoload/estado.gd.",
+  "_sobre": "Árvore de melhorias da Várzea: quatro ramos no quadro do Prof. custo = custo_base * fator_custo ^ nível. Os requisitos pedem nível de outra melhoria ou um tier já descoberto. O efeito de cada tipo é aplicado em scripts/autoload/estado.gd.",
   "ramos": [
     {
       "id": "olheiro",
@@ -12,6 +12,10 @@
     {
       "id": "estrutura",
       "nome": "Estrutura"
+    },
+    {
+      "id": "jogos",
+      "nome": "Minijogos"
     }
   ],
   "upgrades": [
@@ -262,6 +266,81 @@
       "requisitos": [
         {
           "upgrade": "ima",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "id": "treino_chute",
+      "ramo": "jogos",
+      "linha": 0,
+      "icone": "treino_chute",
+      "nome": "Chute no muro",
+      "descricao": "Treino de finalização no muro do campinho: no racha o chute sai mais forte e mais no alvo.",
+      "custo_base": 120,
+      "fator_custo": 3.6,
+      "max": 6,
+      "efeito": {
+        "tipo": "minijogo"
+      },
+      "requisitos": []
+    },
+    {
+      "id": "treino_passe",
+      "ramo": "jogos",
+      "linha": 1,
+      "icone": "treino_passe",
+      "nome": "Bobinho",
+      "descricao": "Roda de bobinho no treino: no racha o passe sai mais firme e o zagueiro corta menos.",
+      "custo_base": 600,
+      "fator_custo": 4.0,
+      "max": 5,
+      "efeito": {
+        "tipo": "minijogo"
+      },
+      "requisitos": [
+        {
+          "upgrade": "treino_chute",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "id": "treino_goleiro",
+      "ramo": "jogos",
+      "linha": 2,
+      "icone": "treino_goleiro",
+      "nome": "Paredão",
+      "descricao": "O goleiro treina pênalti: no racha ele pega mais pênaltis contra.",
+      "custo_base": 2500,
+      "fator_custo": 4.5,
+      "max": 6,
+      "efeito": {
+        "tipo": "minijogo"
+      },
+      "requisitos": [
+        {
+          "upgrade": "treino_passe",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "id": "peneira_calma",
+      "ramo": "jogos",
+      "linha": 3,
+      "icone": "peneira_calma",
+      "nome": "Cronômetro calmo",
+      "descricao": "Na Peneira do Seu Zé o ponteiro gira mais devagar e a faixa verde fica maior.",
+      "custo_base": 8000,
+      "fator_custo": 5.0,
+      "max": 5,
+      "efeito": {
+        "tipo": "minijogo"
+      },
+      "requisitos": [
+        {
+          "upgrade": "treino_goleiro",
           "nivel": 1
         }
       ]
