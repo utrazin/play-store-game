@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_testar_peneira()
 	_testar_partida()
 	_testar_time()
+	_testar_cachorro()
 	if _falhas == 0:
 		print("OK: todos os testes passaram")
 	else:
@@ -129,7 +130,7 @@ func _testar_arte() -> void:
 	var sprites := _ler("res://art/varzea/sprites.json")
 	_checar(sprites.size() > 100, "manifesto de sprites carregado")
 	for nome: String in ["fundo_1920", "fundo_2400", "kombi", "placar", "plaquinha", "tabua", "prancheta",
-			"placa_estagio", "fita", "moeda_0", "bola", "cachorro", "bibi_0", "bibi_8", "upgrades/prancheta_arvore",
+			"placa_estagio", "fita", "moeda_0", "bola", "cachorros/caramelo", "cachorros/fila_passo", "cachorros/ovelheiro", "bibi_0", "bibi_8", "upgrades/prancheta_arvore",
 			"upgrades/cadeado", "caixote_comum", "caixote_sorte", "caixote_dupla", "caixote_peneira", "lasca",
 			"poder_dobro", "poder_turbo", "poder_ima", "poder_junta", "placa_peneira", "placa_racha", "trofeu"]:
 		_checar(sprites.has(nome) and ResourceLoader.exists("res://art/varzea/%s.png" % nome), "arte %s existe" % nome)
@@ -435,9 +436,39 @@ func _testar_time() -> void:
 	for j: Dictionary in _ler("res://data/players.json").get("jogadores", []):
 		if int(j["estagio"]) != 1:
 			continue
-		for pose: String in ["parado_d", "run_e", "celebrate_d", "lifted_d"]:
+		for pose: String in ["parado_d", "run_e", "chute_d", "passe_e", "cabeceio_d", "comemora_e", "goleiro_d", "mergulho_e"]:
 			var nome := "%s_%s" % [String(j["id"]), pose]
-			var base := load("res://art/varzea/jogadores/%s.png" % nome) as Texture2D
+			var base := load("res://art/varzea/racha/%s.png" % nome) as Texture2D
 			for pad: String in MT.PADROES:
-				var m := load("res://art/varzea/jogadores_kit/%s/%s.png" % [pad, nome]) as Texture2D
-				_checar(m != null and base != null and m.get_size() == base.get_size(), "máscara %s/%s do tamanho do boleiro" % [pad, nome])
+				var m := load("res://art/varzea/racha_kit/%s/%s.png" % [pad, nome]) as Texture2D
+				_checar(m != null and base != null and m.get_size() == base.get_size(), "máscara %s/%s do tamanho do boleiro do racha" % [pad, nome])
+
+
+func _testar_cachorro() -> void:
+	var C: GDScript = load("res://scripts/jogo/cachorro.gd")
+	var lim := Rect2(90, 700, 900, 800)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var lados := {}
+	var tipos := {}
+	for i in 200:
+		var r: Array = C.call("rota", lim, rng)
+		var ini: Vector2 = r[0]
+		var fim: Vector2 = r[r.size() - 1]
+		_checar(ini.x < 0.0 or ini.x > 1080.0, "o cachorro entra de fora da tela")
+		_checar(fim.x < 0.0 or fim.x > 1080.0, "o cachorro sai pela borda")
+		for p: Vector2 in r:
+			_checar(p.y >= lim.position.y and p.y <= lim.end.y, "o cachorro anda na altura do campo")
+		for k in range(1, r.size() - 1):
+			var m: Vector2 = r[k]
+			_checar(lim.has_point(m), "o meio do caminho fica no campo")
+		lados[ini.x < 0.0] = true
+		tipos[r.size()] = true
+	_checar(lados.size() == 2, "o cachorro entra pelos dois lados")
+	_checar(tipos.size() == 2, "tem caminho reto e com parada no meio")
+	var cs: Dictionary = C.get_script_constant_map()
+	var pelagens: Array = cs.get("PELAGENS", [])
+	_checar(pelagens.size() >= 6, "tem várias pelagens de cachorro")
+	for p: String in pelagens:
+		_checar(ResourceLoader.exists("res://art/varzea/cachorros/%s.png" % p), "arte do cachorro " + p)
+		_checar(ResourceLoader.exists("res://art/varzea/cachorros/%s_passo.png" % p), "arte do passo do cachorro " + p)

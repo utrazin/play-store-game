@@ -90,7 +90,8 @@ def fundos():
 # O uniforme é o do time do jogador, escolhido no jogo. Por isso cada boleiro sai com o
 # uniforme BRANCO (com as sombras) e o número = nível, e cada padrão de camisa ganha uma
 # máscara: vermelho = cor 1, verde = cor 2, azul = número. O shader do Godot pinta por cima.
-PADROES = {"lisa": "solid", "listras": "stripes", "aros": "hoops", "faixa": "sash", "metade": "halves"}
+PADROES = {"lisa": "solid", "listras": "stripes", "aros": "hoops", "faixa": "sash", "metade": "halves",
+           "finas": "pinstripes", "centro": "center", "quartos": "quarters", "ombros": "yoke", "v": "chevron"}
 VERM, VERDE, AZUL = "#ff0000", "#00ff00", "#0000ff"
 
 
@@ -143,18 +144,15 @@ def _mascaras(nome, corpo_por_padrao, w, h):
         with open(svg, "w") as f:
             f.write(svg_doc(corpo, DEFS, w, h))
         subprocess.run(["node", os.path.join(MOCK, "render.js"), svg, tmp_png], check=True)
-        dest = os.path.join(SAIDA, "jogadores_kit", pid, nome.split("/", 1)[1] + ".png")
+        dest = os.path.join(SAIDA, "racha_kit", pid, nome.split("/", 1)[1] + ".png")
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         _classificar(Image.open(tmp_png).crop(bb)).save(dest, optimize=True)
 
 
 def jogadores():
+    """No campo, cada boleiro com a camisa de sempre (a do clube dele)."""
     poses = ["parado", "stand", "run", "run2", "juggle", "celebrate"]
-    tiers = _tiers()
     for gid, chave in CHAVES.items():
-        tier = tiers[gid]
-        base = _kit_branco(chave, tier)
-        mascs = {pid: _kit_mascara(chave, tier, k) for pid, k in PADROES.items()}
         trabalhos = []
         for pose in poses:
             real = POSE_PARADO[chave] if pose == "parado" else pose
@@ -162,21 +160,53 @@ def jogadores():
                 trabalhos.append((f"jogadores/{gid}_{pose}_{lado}", dict(pose=real, flip=flip, look=0.5)))
         trabalhos.append((f"jogadores/{gid}_lifted_d", dict(pose="lifted", flip=False, look=-0.6)))
         for nome, kw in trabalhos:
-            corpo = player(base, 300, 440, 1.0, kw["pose"], kw["flip"], sw=6, look=kw["look"])
+            corpo = player(chave, 300, 440, 1.0, kw["pose"], kw["flip"], sw=6, look=kw["look"])
             render(nome, corpo, 600, 520, ancora=(300, 440))
-            _mascaras(nome, {pid: player(mp, 300, 440, 1.0, kw["pose"], kw["flip"], sw=6, look=kw["look"])
-                             for pid, mp in mascs.items()}, 600, 520)
+
+
+# poses do racha: (nome, pose do desenho)
+POSES_RACHA = [("parado", None), ("run", "run"), ("run2", "run2"), ("chute", "kick"), ("passe", "pass"),
+               ("cabeceio", "header"), ("comemora", "celebrate"), ("goleiro", "gk_ready"), ("mergulho", "dive")]
+ESCALA_RACHA = 0.7
+
+
+def racha():
+    """No racha, todos com a camisa do time (branca aqui, o jogo pinta) e o número igual ao nível.
+    Cada pose ganha uma máscara por padrão de camisa (racha_kit/<padrão>/...)."""
+    tiers = _tiers()
+    s = ESCALA_RACHA
+    W, H, AX, AY = 460, 420, 230, 340
+    for gid, chave in CHAVES.items():
+        tier = tiers[gid]
+        base = _kit_branco(chave, tier)
+        mascs = {pid: _kit_mascara(chave, tier, k) for pid, k in PADROES.items()}
+        for pose_nome, pose in POSES_RACHA:
+            real = pose or POSE_PARADO[chave]
+            if real in ("gk",) and pose is None:
+                real = "stand"
+            for lado, flip in (("d", False), ("e", True)):
+                nome = f"racha/{gid}_{pose_nome}_{lado}"
+                look = -0.4 if pose == "header" else 0.5
+                corpo = player(base, AX, AY, s, real, flip, sw=6, look=look)
+                render(nome, corpo, W, H, ancora=(AX, AY))
+                _mascaras(nome, {pid: player(mp, AX, AY, s, real, flip, sw=6, look=look)
+                                 for pid, mp in mascs.items()}, W, H)
 
 
 # ------------------------------------------------------------------ objetos do campo
+def cachorros():
+    """Um vira-lata (ou raça brasileira) por pelagem, parado e no meio do passo."""
+    for nome in lib.PELAGENS:
+        render(f"cachorros/{nome}", dog(160, 140, 0.62, pelo=nome), 320, 180, ancora=(160, 140))
+        render(f"cachorros/{nome}_passo", dog(160, 140, 0.62, pelo=nome, passo=True), 320, 180, ancora=(160, 140))
+
+
 def objetos():
     render("bola", ball(40, 40, 20, 4), 80, 80, ancora=(40, 40))
     render("bola_ouro", ball(50, 50, 30, 5, gold=True), 100, 100, ancora=(50, 50))
     for i, t in enumerate((1.0, 0.72, 0.38, 0.12)):
         render(f"moeda_{i}", coin(40, 40, 22, 4, t), 80, 80, ancora=(40, 40))
-    render("cachorro", dog(160, 140, 0.62), 320, 180, ancora=(160, 140))
-    render("cachorro_passo", dog(160, 140, 0.62).replace('rotate(', 'rotate(').replace(
-        'M -34 -28 L -40 0', 'M -34 -28 L -26 0'), 320, 180, ancora=(160, 140))
+    cachorros()
     # kombi sem a bola de fora (a bola sai no jogo)
     render("kombi", main_v3.kombi.kombi_v4(300, 320, 0.8), 620, 380, ancora=(300, 320))
     # balão BI-BI com 0 a 8 gomos cheios
@@ -540,14 +570,17 @@ def rodada5():
     render("trofeu", trofeu(), 72, 80, ancora=(36, 40))
 
 
-if __name__ == "__main__" and sys.argv[1:] == ["jogadores"]:
-    # só os boleiros (e as máscaras do uniforme), sem apagar o resto da arte
+PARCIAIS = {"jogadores": "jogadores", "racha": "racha_kit", "cachorros": "cachorros"}
+
+if __name__ == "__main__" and sys.argv[1:2] and sys.argv[1] in PARCIAIS:
+    # só uma parte da arte (ex.: jogadores, cachorros), sem apagar o resto
     with open(os.path.join(SAIDA, "sprites.json")) as f:
         manifesto.update(json.load(f))
-    pasta = os.path.join(SAIDA, "jogadores_kit")
-    if os.path.isdir(pasta):
-        shutil.rmtree(pasta)
-    print("Jogadores"); jogadores()
+    for parte in sys.argv[1:]:
+        pasta = os.path.join(SAIDA, PARCIAIS[parte])
+        if os.path.isdir(pasta):
+            shutil.rmtree(pasta)
+        print(parte); globals()[parte]()
     with open(os.path.join(SAIDA, "sprites.json"), "w") as f:
         json.dump(manifesto, f, ensure_ascii=False, indent=1, sort_keys=True)
     shutil.rmtree(TMP)
@@ -558,6 +591,7 @@ elif __name__ == "__main__":
     os.makedirs(SAIDA)
     print("Fundo"); fundos()
     print("Jogadores"); jogadores()
+    print("Racha"); racha()
     print("Objetos"); objetos()
     print("HUD"); hud()
     print("Upgrades"); upgrades()

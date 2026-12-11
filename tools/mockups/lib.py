@@ -216,6 +216,16 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
         legs = [([(-12 * bw, top), (-30, -24), (-40, -10)], (-46, -8), 15), ([(12 * bw, top), (20, -8)], (24, -6), 0)]
     elif pose == "run2":  # passo trocado, para o ciclo de corrida do jogo
         legs = [([(-12 * bw, top), (-22, -8)], (-26, -6), 0), ([(12 * bw, top), (26, -28), (36, -12)], (42, -10), -12)]
+    elif pose == "kick":  # perna direita lá em cima, de bico na bola
+        legs = [([(-13 * bw, top), (-18, -8)], (-22, -6), 0), ([(13 * bw, top), (46, top - 2), (80, top - 22)], (86, top - 26), -40)]
+    elif pose == "pass":  # toque de lado, perna mais baixa
+        legs = [([(-13 * bw, top), (-18, -8)], (-22, -6), 0), ([(13 * bw, top), (36, top + 16), (56, top + 26)], (62, top + 28), -18)]
+    elif pose == "header":  # no ar, pernas dobradas para trás
+        legs = [([(-12 * bw, top), (-24, top + 22), (-34, top + 34)], (-38, top + 38), 25), ([(12 * bw, top), (22, top + 22), (14, top + 40)], (16, top + 44), -8)]
+    elif pose == "gk_ready":  # goleiro esperando, pernas abertas
+        legs = [([(-13 * bw, top), (-34, -22), (-42, -8)], (-46, -6), 8), ([(13 * bw, top), (34, -22), (42, -8)], (46, -6), -8)]
+    elif pose == "dive":  # goleiro esticado (o jogo gira o desenho de lado)
+        legs = [([(-8 * bw, top), (-12, -8)], (-14, -6), 0), ([(8 * bw, top), (12, -8)], (14, -6), 0)]
     else:
         legs = [([(-13 * bw, top), (-17, -10)], (-21, -6), 0), ([(13 * bw, top), (17, -10)], (21, -6), 0)]
     leg_w = 15 if build != "muscle" else 20
@@ -263,6 +273,14 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
             return [(sx, a), (side * (hw + 14), a - 20 * side + 8), (side * (hw + 4), a - 44 * side + 30)]
         if pose == "gk":
             return [(sx, a), (side * (hw + 26), a - 8), (side * (hw + 40), a - 34)]
+        if pose in ("kick", "pass"):
+            return [(sx, a), (side * (hw + 30), a - 2), (side * (hw + 58), a - 18 if side < 0 else a + 6)]
+        if pose == "header":
+            return [(sx, a), (side * (hw + 24), a + 8), (side * (hw + 44), a - 12)]
+        if pose == "gk_ready":
+            return [(sx, a), (side * (hw + 30), a + 16), (side * (hw + 54), a + 26)]
+        if pose == "dive":
+            return [(sx, a), (side * (hw + 16), a - 62), (side * (hw + 26), a - 132)]
         if pose == "hips":
             return [(sx, a), (side * (hw + 24), a + 20), (side * (ww + 2), hip + 4)]
         if pose == "point":
@@ -334,7 +352,7 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
                 r.append(f'<path d="M {hx-hr_*0.4:.1f} {hy+hr_*0.2:.1f} q {hr_*0.4:.1f} {hr_*0.35:.1f} {hr_*0.8:.1f} 0" stroke="{shade(skin,0.65)}" stroke-width="2.5" fill="none"/>')
         return "".join(r)
 
-    raised = pose in ("celebrate", "ears", "lifted", "point")
+    raised = pose in ("celebrate", "ears", "lifted", "point", "dive")
     out.append(draw_arm(-1))
     out.append(draw_arm(1))
 
@@ -377,6 +395,19 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
             out.append(f'<path d="M {-hw-20} {sh_y-14} L {-hw+10} {sh_y-14} L {ww+30} {hip+14} L {ww} {hip+14} Z" fill="{cols[1]}"/>')
         elif kind == "halves":
             out.append(f'<rect x="0" y="{sh_y-20}" width="90" height="140" fill="{cols[1]}"/>')
+        elif kind == "pinstripes":
+            for xx in range(-80, 80, 11):
+                out.append(f'<rect x="{xx}" y="{sh_y-20}" width="4.5" height="140" fill="{cols[1]}"/>')
+        elif kind == "center":
+            out.append(f'<rect x="-14" y="{sh_y-20}" width="28" height="140" fill="{cols[1]}"/>')
+        elif kind == "quarters":
+            mid = (sh_y + hip) / 2
+            out.append(f'<rect x="0" y="{sh_y-20}" width="90" height="{mid-sh_y+20}" fill="{cols[1]}"/>'
+                       f'<rect x="-90" y="{mid}" width="90" height="80" fill="{cols[1]}"/>')
+        elif kind == "yoke":
+            out.append(f'<rect x="-90" y="{sh_y-20}" width="180" height="{(hip-sh_y)*0.38+20}" fill="{cols[1]}"/>')
+        elif kind == "chevron":
+            out.append(f'<path d="M {-hw-10} {sh_y-14} L {-hw+12} {sh_y-14} L 0 {sh_y+26} L {hw-12} {sh_y-14} L {hw+10} {sh_y-14} L 0 {sh_y+46} Z" fill="{cols[1]}"/>')
         # sombra lateral do tronco
         out.append(f'<rect x="{hw*0.35}" y="{sh_y-20}" width="60" height="120" fill="#000" opacity="0.18"/>')
         # gola
@@ -541,31 +572,103 @@ def shadow(x, y, rx, op=0.28, ry=None):
 
 
 # --------------------------------------------------------------------------
-# Cachorro caramelo
+# Cachorros (vira-latas e raças brasileiras)
 # --------------------------------------------------------------------------
 
-def dog(x, y, s=1.0, flip=False):
+# pelagens: c = corpo, cd = orelhas e patas de trás, barriga, patas da frente,
+# orelha (pe, caida, dobrada), manchas no corpo, mancha no rosto, máscara no focinho,
+# listras (rajado), sobrancelhas, escala (porte)
+PELAGENS = {
+    "caramelo": {"c": "#d98b3a", "cd": "#a85f1f", "barriga": "#f6d29a", "orelha": "pe"},
+    "malhado": {"c": "#2b2622", "cd": "#1a1614", "barriga": "#f4efe6", "orelha": "caida",
+                "patas": "#f4efe6", "focinho": "#f4efe6", "faixa": "#f4efe6",
+                "manchas": [(18, -48, 22, 16, "#f4efe6")]},
+    "paulistinha": {"c": "#f4efe6", "cd": "#2b2622", "barriga": "#ffffff", "orelha": "dobrada", "escala": 0.86,
+                    "cabeca": "#c9853f", "focinho": "#f4efe6",
+                    "manchas": [(-26, -54, 26, 16, "#2b2622"), (16, -58, 16, 10, "#2b2622")]},
+    "fila": {"c": "#c58a3e", "cd": "#8a5a26", "barriga": "#e7b878", "orelha": "caida", "escala": 1.18,
+             "mascara": "#2b1a10"},
+    "pretinho": {"c": "#36312d", "cd": "#221e1b", "barriga": "#5a524b", "orelha": "pe",
+                 "sobrancelha": "#d08a3a", "focinho": "#4a423c"},
+    "rajado": {"c": "#a8743a", "cd": "#6e4620", "barriga": "#f4efe6", "orelha": "dobrada", "escala": 1.05,
+               "listras": "#4a2c14", "focinho": "#f4efe6"},
+    "ovelheiro": {"c": "#b9b5af", "cd": "#2b2622", "barriga": "#f4efe6", "orelha": "dobrada",
+                  "patas": "#f4efe6", "faixa": "#f4efe6",
+                  "manchas": [(-30, -48, 18, 12, "#2b2622"), (6, -56, 14, 9, "#2b2622"), (30, -40, 10, 8, "#5d5a56")]},
+}
+
+
+def dog(x, y, s=1.0, flip=False, pelo="caramelo", passo=False):
+    """Cachorro de lado. `pelo` é uma chave de PELAGENS (ou um dict igual)."""
+    P = PELAGENS[pelo] if isinstance(pelo, str) else pelo
     f = -1 if flip else 1
-    c, cd = "#d98b3a", "#a85f1f"
-    sw = 5
-    return (f'<g transform="translate({x},{y}) scale({s*f},{s})">'
-            + shadow(0, 2, 60, 0.25) +
-            f'<path d="M -46 -42 q -28 -18 -22 -44" stroke="{INK}" stroke-width="{12+2*sw}" fill="none" stroke-linecap="round"/>'
-            f'<path d="M -46 -42 q -28 -18 -22 -44" stroke="{c}" stroke-width="12" fill="none" stroke-linecap="round"/>'
-            + "".join(f'<path d="M {lx} -28 L {lx+dx} 0" stroke="{INK}" stroke-width="{11+2*sw}" stroke-linecap="round"/>'
-                      f'<path d="M {lx} -28 L {lx+dx} 0" stroke="{cc}" stroke-width="11" stroke-linecap="round"/>'
-                      for lx, dx, cc in ((-34, -6, cd), (24, 6, cd), (-22, 4, c), (36, -4, c))) +
-            f'<ellipse cx="0" cy="-40" rx="52" ry="26" fill="{c}" stroke="{INK}" stroke-width="{sw}"/>'
-            f'<ellipse cx="4" cy="-30" rx="34" ry="10" fill="#f6d29a"/>'
-            f'<g transform="translate(52,-66)">'
-            f'<path d="M -14 -16 L -26 -40 L -2 -26 Z" fill="{cd}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
-            f'<ellipse cx="0" cy="0" rx="28" ry="24" fill="{c}" stroke="{INK}" stroke-width="{sw}"/>'
-            f'<path d="M 12 -14 L 30 -36 L 22 -8 Z" fill="{cd}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
-            f'<ellipse cx="22" cy="10" rx="18" ry="12" fill="#f6d29a" stroke="{INK}" stroke-width="{sw}"/>'
-            f'<ellipse cx="34" cy="4" rx="6" ry="5" fill="{INK}"/>'
-            f'<circle cx="6" cy="-4" r="5" fill="{INK}"/><circle cx="4.5" cy="-5.5" r="1.6" fill="#fff"/>'
-            f'<path d="M 22 20 q 6 14 14 2" fill="#e2566a" stroke="{INK}" stroke-width="3"/>'
-            f'</g></g>')
+    c, cd = P["c"], P["cd"]
+    barriga = P.get("barriga", "#f6d29a")
+    patas = P.get("patas", c)
+    focinho = P.get("focinho", barriga)
+    cabeca = P.get("cabeca", c)
+    s = s * P.get("escala", 1.0)
+    sw = 5 / P.get("escala", 1.0)
+    pernas = [(-34, -6, cd), (24, 6, cd), (-22, 4, patas), (36, -4, patas)]
+    if passo:
+        pernas[0] = (-34, 8, cd)
+    o = [f'<g transform="translate({x},{y}) scale({s*f},{s})">', shadow(0, 2, 60, 0.25)]
+    o.append(f'<path d="M -46 -42 q -28 -18 -22 -44" stroke="{INK}" stroke-width="{12+2*sw}" fill="none" stroke-linecap="round"/>'
+             f'<path d="M -46 -42 q -28 -18 -22 -44" stroke="{c}" stroke-width="12" fill="none" stroke-linecap="round"/>')
+    for lx, dx, cc in pernas:
+        o.append(f'<path d="M {lx} -28 L {lx+dx} 0" stroke="{INK}" stroke-width="{11+2*sw}" stroke-linecap="round"/>'
+                 f'<path d="M {lx} -28 L {lx+dx} 0" stroke="{cc}" stroke-width="11" stroke-linecap="round"/>')
+    cid = uid("dg")
+    o.append(f'<clipPath id="{cid}"><ellipse cx="0" cy="-40" rx="52" ry="26"/></clipPath>')
+    o.append(f'<ellipse cx="0" cy="-40" rx="52" ry="26" fill="{c}"/>')
+    o.append(f'<g clip-path="url(#{cid})">')
+    if P.get("listras"):
+        for i in range(-5, 6):
+            o.append(f'<path d="M {i*10} -70 q 6 16 -2 34" stroke="{P["listras"]}" stroke-width="4" fill="none" opacity="0.8"/>')
+    for (mx, my, rx, ry, mc) in P.get("manchas", []):
+        o.append(f'<ellipse cx="{mx}" cy="{my}" rx="{rx}" ry="{ry}" fill="{mc}"/>')
+    o.append(f'<ellipse cx="4" cy="-22" rx="38" ry="12" fill="{barriga}"/>')
+    o.append('</g>')
+    o.append(f'<ellipse cx="0" cy="-40" rx="52" ry="26" fill="none" stroke="{INK}" stroke-width="{sw}"/>')
+    # cabeça
+    o.append('<g transform="translate(52,-66)">')
+    orelha = P.get("orelha", "pe")
+
+    def orelhas(fundo):
+        if orelha == "pe":
+            a = f'<path d="M -14 -16 L -26 -40 L -2 -26 Z" fill="{cd}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
+            b = f'<path d="M 12 -14 L 30 -36 L 22 -8 Z" fill="{cd}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
+        elif orelha == "caida":
+            a = f'<path d="M -16 -16 Q -34 -14 -30 14 Q -18 20 -10 -6 Z" fill="{cd}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
+            b = f'<path d="M 10 -18 Q 30 -16 26 8 Q 16 12 6 -6 Z" fill="{cd}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
+        else:  # dobrada: sobe e tomba para a frente
+            a = f'<path d="M -16 -16 L -20 -38 L 0 -30 L -4 -22 Z" fill="{cd}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
+            b = f'<path d="M 10 -16 L 22 -34 L 32 -16 L 20 -14 Z" fill="{cd}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>'
+        return a if fundo else b
+
+    o.append(orelhas(True))
+    hid = uid("dh")
+    o.append(f'<clipPath id="{hid}"><ellipse cx="0" cy="0" rx="28" ry="24"/></clipPath>')
+    o.append(f'<ellipse cx="0" cy="0" rx="28" ry="24" fill="{cabeca}"/>')
+    if P.get("faixa"):
+        o.append(f'<g clip-path="url(#{hid})"><path d="M 2 -30 Q 12 -6 10 24 L 26 24 Q 22 -4 10 -30 Z" fill="{P["faixa"]}"/></g>')
+    if cabeca != c:
+        o.append(f'<g clip-path="url(#{hid})"><ellipse cx="-14" cy="-18" rx="20" ry="12" fill="{c}"/></g>')
+    o.append(f'<ellipse cx="0" cy="0" rx="28" ry="24" fill="none" stroke="{INK}" stroke-width="{sw}"/>')
+    if orelha != "caida":
+        o.append(orelhas(False))
+    o.append(f'<ellipse cx="22" cy="10" rx="18" ry="12" fill="{focinho}" stroke="{INK}" stroke-width="{sw}"/>')
+    if P.get("mascara"):
+        o.append(f'<ellipse cx="24" cy="8" rx="16" ry="10" fill="{P["mascara"]}" opacity="0.85"/>')
+    o.append(f'<ellipse cx="34" cy="4" rx="6" ry="5" fill="{INK}"/>')
+    if P.get("sobrancelha"):
+        o.append(f'<ellipse cx="8" cy="-12" rx="5" ry="3" fill="{P["sobrancelha"]}"/>')
+    o.append(f'<circle cx="6" cy="-4" r="5" fill="{INK}"/><circle cx="4.5" cy="-5.5" r="1.6" fill="#fff"/>')
+    o.append(f'<path d="M 22 20 q 6 14 14 2" fill="#e2566a" stroke="{INK}" stroke-width="3"/>')
+    if orelha == "caida":
+        o.append(orelhas(False))
+    o.append('</g></g>')
+    return "".join(o)
 
 
 # --------------------------------------------------------------------------

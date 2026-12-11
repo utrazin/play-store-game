@@ -134,6 +134,17 @@ func _local(p: Vector2) -> Vector2:
 	return p - _rotulos.position
 
 
+func _pedir_nome_web() -> void:
+	var atual := JSON.stringify(String(_t.get("nome", "")))
+	var r: Variant = JavaScriptBridge.eval("(function(){var r = window.prompt('Nome do time (até %d letras)', %s); return r === null ? '' : String(r);})()" % [MeuTime.MAX_NOME, atual], true)
+	var nome := String(r) if r != null else ""
+	if nome.strip_edges() == "":
+		return
+	nome = nome.left(MeuTime.MAX_NOME)
+	_campo.text = nome
+	_nome_mudou(nome)
+
+
 func _nome_mudou(s: String) -> void:
 	_t["nome"] = s
 	_atualizar()
@@ -168,6 +179,11 @@ func tocar(p: Vector2) -> void:
 	var q := _local(p)
 	var b := _botao_em(q)
 	if CAMPO.grow(8).has_point(q):
+		if OS.has_feature("web") and Tutorial.no_toque():
+			# no navegador do celular o teclado virtual não abre para o campo do Godot:
+			# pede o nome na caixinha do próprio navegador
+			_pedir_nome_web.call_deferred()
+			return
 		_campo.grab_focus()
 		_campo.caret_column = _campo.text.length()
 		return

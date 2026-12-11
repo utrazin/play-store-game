@@ -21,6 +21,8 @@ const RAIO := 230.0
 const LADO_X := -262.0
 const DEGRAU_BAIXO := 532.0
 const DEGRAU_PASSO := 190.0
+## Botão grande embaixo do cronômetro (tocar em qualquer lugar também vale).
+const BOTAO := Rect2(CENTRO_DIAL.x - 230, 400, 460, 120)
 
 var area_tela := Rect2(0, 0, 1080, 1920)
 var ativo := false
@@ -48,6 +50,8 @@ var _contador: Label
 var _instrucao1: Label
 var _instrucao2: Label
 var _grito: Label
+var _txt_botao: Label
+var _apertou := 0.0
 var _rng := RandomNumberGenerator.new()
 var _tw: Tween
 
@@ -67,13 +71,15 @@ func _ready() -> void:
 	_prancheta.add_child(_titulo)
 	_contador = Texto.rotulo("", Texto.BOWLBY, 40, COR_LAPIS, CENTRO_DIAL + Vector2(0, -360), Texto.Ancora.MEIO, 0, Texto.TINTA, 560.0)
 	_prancheta.add_child(_contador)
-	_instrucao1 = Texto.rotulo("", Texto.KALAM, 40, COR_LAPIS, CENTRO_DIAL + Vector2(0, 330), Texto.Ancora.MEIO, 0, Texto.TINTA, 560.0)
+	_instrucao1 = Texto.rotulo("", Texto.KALAM, 38, COR_LAPIS, CENTRO_DIAL + Vector2(0, 306), Texto.Ancora.MEIO, 0, Texto.TINTA, 560.0)
 	_prancheta.add_child(_instrucao1)
-	_instrucao2 = Texto.rotulo("", Texto.KALAM, 40, COR_LAPIS, CENTRO_DIAL + Vector2(0, 380), Texto.Ancora.MEIO, 0, Texto.TINTA, 560.0)
+	_instrucao2 = Texto.rotulo("", Texto.KALAM, 38, COR_LAPIS, CENTRO_DIAL + Vector2(0, 352), Texto.Ancora.MEIO, 0, Texto.TINTA, 560.0)
 	_prancheta.add_child(_instrucao2)
 	_grito = Texto.rotulo("", Texto.LUCKIEST, 92, COR_VERDE, CENTRO_DIAL + Vector2(0, 34), Texto.Ancora.MEIO, 14, Texto.TINTA, 600.0)
 	_grito.visible = false
 	_prancheta.add_child(_grito)
+	_txt_botao = Texto.rotulo("AGORA!", Texto.LUCKIEST, 64, Texto.CREME, BOTAO.get_center() + Vector2(0, 24), Texto.Ancora.MEIO, 10, Texto.TINTA, 440.0)
+	_prancheta.add_child(_txt_botao)
 
 
 ## Abre o teste com a escada pronta. `resposta` recebe o nível que o Seu Zé trouxe.
@@ -114,6 +120,7 @@ func abrir(e: Array[int], resposta: Callable) -> void:
 func tocar() -> void:
 	if fase != Fase.GIRANDO:
 		return
+	_apertou = 1.0
 	if Peneira.acertou(_ponteiro, _zona_ini, _zona_tam, float(_cfg.get("folga_graus", 3.0))):
 		_acertar()
 	else:
@@ -179,6 +186,9 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_flash = maxf(0.0, _flash - delta * 2.5)
+	_apertou = maxf(0.0, _apertou - delta * 6.0)
+	_txt_botao.position.y = BOTAO.get_center().y + 24.0 - Texto.LUCKIEST.get_ascent(64) + 6.0 * _apertou
+	_txt_botao.modulate.a = 1.0 if fase == Fase.GIRANDO or fase == Fase.PREPARA else 0.45
 	_tremor = maxf(0.0, _tremor - delta * 3.0)
 	match fase:
 		Fase.PREPARA:
@@ -212,8 +222,8 @@ func _atualizar_textos() -> void:
 	_contador.text = "ACERTOS: %d DE %d" % [mini(acertos, falta), falta]
 	match fase:
 		Fase.PREPARA:
-			_instrucao1.text = "Toca quando o ponteiro"
-			_instrucao2.text = "entrar no verde"
+			_instrucao1.text = "Toca quando o ponteiro" if Tutorial.no_toque() else "Clica (ou espaço) quando o"
+			_instrucao2.text = "entrar no verde" if Tutorial.no_toque() else "ponteiro entrar no verde"
 		Fase.GIRANDO, Fase.PAUSA:
 			_instrucao1.text = "Cada acerto sobe um degrau"
 			_instrucao2.text = "e o ponteiro acelera"
@@ -315,6 +325,7 @@ func _desenhar_prancheta() -> void:
 	p.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_desenhar_escada(p)
 	_desenhar_cronometro(p)
+	_desenhar_botao(p)
 
 
 func _desenhar_escada(p: Node2D) -> void:
@@ -334,6 +345,83 @@ func _desenhar_escada(p: Node2D) -> void:
 	# setinha apontando o degrau atual
 	var s := Vector2(m.position.x - 4, _marca_y - 76)
 	p.draw_colored_polygon(PackedVector2Array([s + Vector2(-26, -20), s, s + Vector2(-26, 20)]), COR_VERMELHO)
+
+
+func _desenhar_botao(p: Node2D) -> void:
+	var vivo := fase == Fase.GIRANDO or fase == Fase.PREPARA
+	var d := Vector2(0, 6.0 * _apertou)
+	var caixa := StyleBoxFlat.new()
+	caixa.set_corner_radius_all(26)
+	caixa.bg_color = Color(0, 0, 0, 0.35)
+	p.draw_style_box(caixa, Rect2(BOTAO.position + Vector2(0, 10), BOTAO.size))
+	caixa.bg_color = COR_VERMELHO if vivo else Color("#9a8f84")
+	caixa.border_color = Texto.TINTA
+	caixa.set_border_width_all(6)
+	p.draw_style_box(caixa, Rect2(BOTAO.position + d, BOTAO.size))
+	p.draw_rect(Rect2(BOTAO.position + d + Vector2(20, 12), Vector2(BOTAO.size.x - 40, 14)), Color(1, 1, 1, 0.25), true)
+
+
+## Páginas do "como funciona" da primeira Peneira.
+static func paginas_tutorial() -> Array:
+	var toque := Tutorial.no_toque()
+	return [
+		{"titulo": "A PENEIRA DO SEU ZÉ", "desenho": _tut_dial,
+			"linhas": ["O ponteiro gira no cronômetro.",
+				"Toca quando ele estiver no verde." if toque else "Clica (ou aperta espaço ou Enter)",
+				"" if toque else "quando ele estiver no verde."]},
+		{"titulo": "SUBA A ESCADA", "desenho": _tut_escada,
+			"linhas": ["Cada acerto sobe um degrau na escada.", "O verde encolhe e o ponteiro acelera.",
+				"Errou? O Seu Zé traz o degrau em que parou."]},
+	]
+
+
+static func _tut_dial(ci: CanvasItem, area: Rect2, t: float) -> void:
+	ci.draw_rect(area, COR_PAPEL, true)
+	var c := area.get_center() + Vector2(-110, 0)
+	var r := 200.0
+	var volta := 2.2
+	var ang := fmod(t, volta) / volta * 360.0
+	var z0 := 200.0
+	var z1 := 250.0
+	ci.draw_circle(c, r + 18, Texto.TINTA)
+	ci.draw_circle(c, r + 12, Color("#9aa3ad"))
+	ci.draw_circle(c, r, Texto.TINTA)
+	var dentro := ang >= z0 and ang <= z1
+	ci.draw_circle(c, r - 6, COR_PAPEL.lerp(COR_VERDE, 0.35 if dentro else 0.0))
+	ci.draw_arc(c, r - 44, deg_to_rad(z0 - 90.0), deg_to_rad(z1 - 90.0), 24, COR_VERDE, 64.0, false)
+	var a := deg_to_rad(ang - 90.0)
+	var d := Vector2(cos(a), sin(a))
+	ci.draw_line(c - d * 40.0, c + d * (r - 20.0), COR_VERMELHO, 11.0, true)
+	ci.draw_circle(c, 22.0, Texto.TINTA)
+	ci.draw_circle(c, 15.0, COR_VERMELHO)
+	# dedo (ou clique) apertando quando entra no verde
+	var dedo := area.get_center() + Vector2(220, 60)
+	var aperta := 1.0 if dentro else 0.0
+	ci.draw_circle(dedo + Vector2(0, 8), 64.0, Color(0, 0, 0, 0.25))
+	ci.draw_circle(dedo + Vector2(0, 8.0 * aperta), 64.0, Texto.TINTA)
+	ci.draw_circle(dedo + Vector2(0, 8.0 * aperta), 56.0, COR_VERMELHO if dentro else Color("#9a8f84"))
+	Tutorial.escrever(ci, "AGORA!" if dentro else "...", dedo + Vector2(0, 22.0 + 8.0 * aperta), 44, Texto.CREME, Texto.LUCKIEST, 8)
+	if dentro:
+		Tutorial.escrever(ci, "ISSO!", c + Vector2(0, -r - 34), 56, COR_VERDE, Texto.LUCKIEST, 10)
+
+
+static func _tut_escada(ci: CanvasItem, area: Rect2, t: float) -> void:
+	ci.draw_rect(area, COR_PAPEL, true)
+	var n := 4
+	var subiu := int(fmod(t, 4.0) / 0.9)
+	subiu = mini(subiu, n - 1)
+	for i in n:
+		var cx := Rect2(area.position.x + 150 + i * 120, area.end.y - 140 - i * 110, 200, 100)
+		ci.draw_rect(cx, Color(1, 1, 1, 0.5), true)
+		ci.draw_rect(cx, COR_LAPIS, false, 4.0)
+		Tutorial.escrever(ci, "nível %d" % (2 + i * 2), cx.get_center() + Vector2(0, 14), 34, COR_LAPIS, Texto.BOWLBY)
+		if i < subiu:
+			var k := cx.position + Vector2(cx.size.x - 30, 30)
+			ci.draw_polyline(PackedVector2Array([k + Vector2(-14, 0), k + Vector2(-4, 12), k + Vector2(16, -16)]), COR_VERDE, 6.0, true)
+		if i == subiu:
+			ci.draw_rect(cx.grow(8), Color(COR_MARCA, 0.4), true)
+			ci.draw_rect(cx.grow(8), Color("#e0a800"), false, 6.0)
+	Tutorial.escrever(ci, "DEGRAU!", area.position + Vector2(160, 90), 60, COR_VERDE, Texto.LUCKIEST, 10)
 
 
 func _caixa_degrau(y: float) -> Rect2:

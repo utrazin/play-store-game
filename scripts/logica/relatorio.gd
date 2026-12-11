@@ -95,6 +95,8 @@ static func _evento(nome: String, d: Dictionary) -> String:
 			return txt
 		"time":
 			return "montou o time: %s (camisa %s, %s)" % [String(d.get("nome", "")), String(d.get("padrao", "")), String(d.get("cores", ""))]
+		"tutorial":
+			return "viu o tutorial: %s" % String(d.get("qual", ""))
 		"poder":
 			return "pegou o poder %s" % String(GameData.poder(String(d.get("tipo", ""))).get("nome", d.get("tipo", "")))
 		"peneira":

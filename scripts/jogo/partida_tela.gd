@@ -267,17 +267,17 @@ func _mostrar_vs() -> void:
 	for i in nossos.size():
 		var n: Dictionary = nossos[i]
 		var y := _y(0.33 + i * 0.13)
-		var sp := GameData.sprite("jogadores/%s_parado_d" % String(n["id"]))
+		var sp := GameData.sprite("racha/%s_parado_d" % String(n["id"]))
 		sp.position = Vector2(cx - 400, y)
-		sp.scale = Vector2.ONE * 0.62
+		sp.scale = Vector2.ONE * 0.88
 		_textos_tela.add_child(sp)
 		_rot(_textos_tela, String(n["nome"]), Texto.KALAM, 34, Texto.CREME, Vector2(cx - 320, y - 60), Texto.Ancora.INICIO, 8, 250.0)
 		_rot(_textos_tela, "nível %d" % int(n["tier"]), Texto.BOWLBY, 28, COR_NOS, Vector2(cx - 320, y - 20), Texto.Ancora.INICIO, 6, 250.0)
 	for i in 3:
 		var y := _y(0.33 + i * 0.13)
-		var sp := GameData.sprite("jogadores/%s_parado_e" % _id_rival(i), _kit_rival)
+		var sp := GameData.sprite("racha/%s_parado_e" % _id_rival(i), _kit_rival)
 		sp.position = Vector2(cx + 400, y)
-		sp.scale = Vector2.ONE * 0.62
+		sp.scale = Vector2.ONE * 0.88
 		_textos_tela.add_child(sp)
 	_rot(_textos_tela, "força do time deles: %d" % rival_forca, Texto.KALAM, 32, Texto.CREME, Vector2(cx + 250, _y(0.255)), Texto.Ancora.MEIO, 8, 460.0)
 	_rot(_textos_tela, "Chance de ganhar: " + Economia.porcento(chance), Texto.BOWLBY, 44, Texto.CREME, Vector2(cx, _y(0.71)), Texto.Ancora.MEIO, 10, 900.0)
@@ -336,6 +336,11 @@ func tocar(p: Vector2) -> void:
 				_pen_pulo = _zona_do_pulo(p)
 				_pen_pulou = true
 				_pen_hora = minf(_pen_hora, _t + 0.3)
+
+
+## Espaço ou Enter no computador.
+func tecla_acao() -> void:
+	pass
 
 
 func arrastar(p: Vector2) -> void:
@@ -613,7 +618,7 @@ func _limpar_lance() -> void:
 
 func _ator(lado: String, papel: String, pos: Vector3, tier: int, id: String, nome: String) -> int:
 	var olhar := "e" if pos.x > 0.5 else "d"
-	var sp := GameData.sprite("jogadores/%s_parado_%s" % [id, olhar], _kit_rival if lado == "eles" else {})
+	var sp := GameData.sprite("racha/%s_parado_%s" % [id, olhar], _kit_rival if lado == "eles" else {})
 	_atores_no.add_child(sp)
 	_atores.append({"lado": lado, "papel": papel, "pos": pos, "sp": sp, "tier": tier, "id": id, "nome": nome, "de": pos})
 	return _atores.size() - 1

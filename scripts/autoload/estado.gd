@@ -35,6 +35,8 @@ var salvo_em: int = 0
 ## O time de várzea do jogador (MeuTime). `time_criado` fica false até ele passar pela tela do time.
 var meu_time: Dictionary = MeuTime.padrao()
 var time_criado := false
+## Tutoriais que a pessoa já viu ("peneira", "racha"...).
+var tutoriais: Dictionary = {}
 ## Segundos fora do jogo no último carregamento (para o aviso de ganhos offline).
 var segundos_fora: float = 0.0
 ## O save era de uma versão antiga e o jogo recomeçou (para avisar uma vez).
@@ -330,6 +332,7 @@ func serializar() -> Dictionary:
 		"ultimo_poder": ultimo_poder,
 		"meu_time": meu_time.duplicate(),
 		"time_criado": time_criado,
+		"tutoriais": tutoriais,
 		"relatorio": {"tempo": tempo_jogado, "sessoes": sessoes, "contagem": contagem.duplicate(), "eventos": eventos.duplicate(true)},
 	}
 
@@ -374,6 +377,8 @@ func desserializar(d: Dictionary) -> void:
 	var mt: Variant = d.get("meu_time", {})
 	meu_time = MeuTime.limpar(mt if mt is Dictionary else {})
 	time_criado = bool(d.get("time_criado", false))
+	var tu: Variant = d.get("tutoriais", {})
+	tutoriais = (tu as Dictionary).duplicate() if tu is Dictionary else {}
 	var rel: Dictionary = d.get("relatorio", {})
 	tempo_jogado = float(rel.get("tempo", 0.0))
 	sessoes = int(rel.get("sessoes", 0))
@@ -395,6 +400,15 @@ static func migrar(d: Dictionary) -> Dictionary:
 	if v < 2:
 		return {}
 	return d
+
+
+func viu_tutorial(nome: String) -> bool:
+	return bool(tutoriais.get(nome, false))
+
+
+func marcar_tutorial(nome: String) -> void:
+	tutoriais[nome] = true
+	registrar_evento("tutorial", {"qual": nome})
 
 
 ## Troca o time (nome, escudo, cores, camisa) e veste de novo os boleiros.
@@ -456,6 +470,7 @@ func novo_jogo() -> void:
 	salvo_em = 0
 	meu_time = MeuTime.padrao()
 	time_criado = false
+	tutoriais = {}
 	tempo_jogado = 0.0
 	sessoes = 0
 	contagem = {}

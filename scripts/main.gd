@@ -30,6 +30,7 @@ var _campo: Node2D
 var _efeitos: Node2D
 var _arrasto: Node2D
 var _vinheta: Node2D
+var _moldura: Node2D
 var _sobre_campo: Node2D
 var _pilulas: Node2D
 var _trofeus: Node2D
@@ -42,6 +43,7 @@ var _aviso: Aviso
 var _descoberta: Descoberta
 var _confirmar: Confirmar
 var _time_tela: TimeTela
+var _tutorial: Tutorial
 var _peneira_teste: PeneiraTeste
 var _partida: PartidaTela
 var _ultima_partida: Dictionary = {}
@@ -53,6 +55,7 @@ var _caixotes: Array[Caixote] = []
 var _moedas: Array[MoedaChao] = []
 var _bolinhas: Array[Bolinha] = []
 var _cachorro: Cachorro
+var _ultimo_cachorro := ""
 var _racha: Racha
 
 # toque
@@ -143,6 +146,11 @@ func _montar() -> void:
 	_vinheta = Node2D.new()
 	_vinheta.draw.connect(_desenhar_vinheta)
 	_tela.add_child(_vinheta)
+	# fora da faixa de 1080 (computador, tablet): tampa o que passa da borda do campo,
+	# para o cachorro e as moedas não aparecerem andando no escuro
+	_moldura = Node2D.new()
+	_moldura.draw.connect(_desenhar_moldura)
+	_tela.add_child(_moldura)
 	_sobre_campo = Node2D.new()
 	_tela.add_child(_sobre_campo)
 	_pilulas = Node2D.new()
@@ -174,6 +182,8 @@ func _montar() -> void:
 	_tela.add_child(_partida)
 	_time_tela = TimeTela.new()
 	_tela.add_child(_time_tela)
+	_tutorial = Tutorial.new()
+	_tela.add_child(_tutorial)
 
 	_kombi = Kombi.new()
 	_kombi.progresso = clampf(Estado.spawn_progresso, 0.0, 0.99)
@@ -219,18 +229,28 @@ func _relayout() -> void:
 	_peneira_teste.area_tela = _descoberta.area_tela
 	_partida.area_tela = _descoberta.area_tela
 	_time_tela.area_tela = _descoberta.area_tela
+	_tutorial.area_tela = _descoberta.area_tela
 	if _time_tela.ativo:
 		_time_tela._posicionar()
 	_atualizar_evitar()
 	for b in _boleiros:
 		b.position = _prender(b.position)
 	_vinheta.queue_redraw()
+	_moldura.queue_redraw()
 	queue_redraw()
 
 
 func _draw() -> void:
 	# fora da faixa de 1080 (tablets): madeira escura
 	draw_rect(Rect2(Vector2(-10, -10), get_viewport_rect().size + Vector2(20, 20)), COR_FORA)
+
+
+func _desenhar_moldura() -> void:
+	var vp := get_viewport_rect().size
+	var x0 := -_tela.position.x
+	if x0 < 0.0:
+		_moldura.draw_rect(Rect2(x0 - 10.0, -10.0, -x0 + 10.0, vp.y + 20.0), COR_FORA)
+		_moldura.draw_rect(Rect2(LARG, -10.0, vp.x + x0 - LARG + 10.0, vp.y + 20.0), COR_FORA)
 
 
 func _desenhar_vinheta() -> void:
@@ -439,6 +459,11 @@ func _ganho_offline(segundos: float) -> void:
 # ------------------------------------------------------------------ toque
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey:
+		var k := ev as InputEventKey
+		if k.pressed and not k.echo and k.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+			_tecla_acao()
+		return
 	if ev is InputEventScreenTouch:
 		var t := ev as InputEventScreenTouch
 		var p := t.position - _tela.position
@@ -456,11 +481,24 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_ao_arrastar(d.position - _tela.position, d.relative)
 
 
+## Espaço ou Enter: o "toque" dos minijogos no computador.
+func _tecla_acao() -> void:
+	if _tutorial.ativo:
+		_tutorial.avancar()
+	elif _peneira_teste.ativo:
+		_peneira_teste.tocar()
+	elif _partida.ativo:
+		_partida.tecla_acao()
+
+
 func _ao_tocar(p: Vector2) -> void:
 	_dedo_ini = p
 	_dedo_pos = p
 	_alvo_toque = null
 	_botao = ""
+	if _tutorial.ativo:
+		_tutorial.tocar(p)
+		return
 	if _time_tela.ativo:
 		_time_tela.tocar(p)
 		return
@@ -524,7 +562,7 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
-	if _time_tela.ativo:
+	if _time_tela.ativo or _tutorial.ativo:
 		return
 	if _partida.ativo:
 		_partida.arrastar(p)
@@ -537,6 +575,9 @@ func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 
 
 func _ao_soltar(p: Vector2) -> void:
+	if _tutorial.ativo:
+		_tutorial.soltar(p)
+		return
 	if _time_tela.ativo:
 		_time_tela.soltar(p)
 		return
@@ -880,6 +921,15 @@ func _jogar_peneira(cx: Caixote) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var e := Peneira.escada(Estado.maior_descoberto(), rng, int(cfg.get("degraus", 5)), int(cfg.get("alcance", 7)))
+	if not Estado.viu_tutorial("peneira"):
+		_tutorial.abrir(PeneiraTeste.paginas_tutorial(), func() -> void:
+			Estado.marcar_tutorial("peneira")
+			_abrir_peneira(cx, e))
+		return
+	_abrir_peneira(cx, e)
+
+
+func _abrir_peneira(cx: Caixote, e: Array[int]) -> void:
 	_peneira_teste.abrir(e, func(tier: int, acertos: int) -> void:
 		Estado.registrar_evento("peneira", {"tier": tier, "acertos": acertos, "escada": e})
 		if not is_instance_valid(cx):
@@ -1192,9 +1242,10 @@ func _atualizar_trofeus(animar: bool = false) -> void:
 # ------------------------------------------------------------------ outros
 
 func _soltar_cachorro() -> void:
-	_cachorro = Cachorro.new()
-	_cachorro.direcao = 1.0 if randf() < 0.5 else -1.0
-	_cachorro.position = Vector2(-140.0 if _cachorro.direcao > 0 else 1220.0, randf_range(720, 800))
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	_cachorro = Cachorro.sortear(_limites(), rng, _ultimo_cachorro)
+	_ultimo_cachorro = _cachorro.pelagem
 	_cachorro.saiu.connect(func() -> void:
 		_cachorro = null
 		_t_cachorro = randf_range(40.0, 75.0))
@@ -1271,9 +1322,13 @@ func _rodar_captura() -> void:
 	await _esperar(0.5)
 	print("captura: time criado = ", Estado.time_criado and not _time_tela.ativo, " | ", Estado.meu_time)
 	print("captura: time é o escolhido = ", String(Estado.meu_time["cor1"]) == String(escolhido["cor1"]) and String(Estado.meu_time["padrao"]) == String(escolhido["padrao"]))
-	var mat := _boleiros[0]._corpo.material as ShaderMaterial
-	print("captura: boleiro vestido = ", mat != null and mat.get_shader_parameter("mascara") != null,
+	# no campo cada um com a camisa de sempre; o uniforme do time é só no racha
+	print("captura: no campo, camisa de sempre = ", _boleiros[0]._corpo.material == null)
+	var teste_kit := GameData.sprite("racha/leo_pele_parado_d")
+	var mat := teste_kit.material as ShaderMaterial
+	print("captura: no racha, uniforme do time = ", mat != null and mat.get_shader_parameter("mascara") != null,
 		" | cor1 = ", Color(mat.get_shader_parameter("cor1")).to_html(false) if mat else "-")
+	teste_kit.free()
 	await _print("01b_campo_com_time")
 	# arrastando um Walter perto do outro
 	var a := _boleiros[2]
@@ -1405,10 +1460,19 @@ func _rodar_captura() -> void:
 	var cp := _criar_caixote({"tier": 3, "peneira": true}, Vector2(420, 1150))
 	cp.ja_no_chao()
 	_jogar_peneira(cp)
+	await _esperar(0.6)
+	print("captura: tutorial da peneira abriu = ", _tutorial.ativo and not _peneira_teste.ativo)
+	await _print("13a_tutorial_peneira")
+	_tecla_acao()
+	await _esperar(1.2)
+	await _print("13b_tutorial_peneira_2")
+	_tecla_acao()
 	await _esperar(0.5)
+	print("captura: tutorial fechou e a peneira abriu = ", not _tutorial.ativo and _peneira_teste.ativo,
+		" | viu = ", Estado.viu_tutorial("peneira"))
 	await _print("13_peneira_prepara")
 	await _ponteiro_no_verde()
-	_peneira_teste.tocar()
+	_tecla_acao()  # espaço/enter também vale
 	await _esperar(0.2)
 	await _print("14_peneira_acerto")
 	print("captura: peneira acertou = ", _peneira_teste.acertos == 1)

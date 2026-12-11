@@ -126,7 +126,8 @@ func ancora(nome: String) -> Vector2:
 
 
 ## Cria um Sprite2D com a arte e o ponto de apoio certos (a posição do nó é o ponto de apoio).
-## Boleiro sai com o uniforme do seu time; `kit` (de MeuTime.kit) veste outro time, como o rival.
+## No racha ("racha/..."), o boleiro sai com o uniforme do seu time; `kit` (de MeuTime.kit)
+## veste outro time, como o rival. No campo ("jogadores/...") cada um usa a camisa de sempre.
 func sprite(nome: String, kit: Dictionary = {}) -> Sprite2D:
 	var sp := Sprite2D.new()
 	sp.centered = false
@@ -139,8 +140,10 @@ func sprite(nome: String, kit: Dictionary = {}) -> Sprite2D:
 func aplicar(sp: Sprite2D, nome: String) -> void:
 	sp.texture = textura(nome)
 	sp.offset = -ancora(nome)
-	if nome.begins_with("jogadores/"):
+	if nome.begins_with("racha/"):
 		_vestir(sp, nome)
+	elif sp.material is ShaderMaterial and (sp.material as ShaderMaterial).shader == SHADER_UNIFORME:
+		sp.material = null
 
 
 ## Põe o shader do uniforme no boleiro, com a máscara da pose e do padrão da camisa.
@@ -152,7 +155,7 @@ func _vestir(sp: Sprite2D, nome: String) -> void:
 		mat.shader = SHADER_UNIFORME
 		sp.material = mat
 		_vestidos.append(weakref(sp))
-	var masc := "jogadores_kit/%s/%s" % [String(kit["padrao"]), nome.trim_prefix("jogadores/")]
+	var masc := "racha_kit/%s/%s" % [String(kit["padrao"]), nome.trim_prefix("racha/")]
 	mat.set_shader_parameter("mascara", textura(masc))
 	mat.set_shader_parameter("cor1", kit["cor1"])
 	mat.set_shader_parameter("cor2", kit["cor2"])

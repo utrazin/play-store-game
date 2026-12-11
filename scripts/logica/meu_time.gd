@@ -10,12 +10,17 @@ const CORES := [
 	"#c8102e", "#7b1e2b", "#ff6a00", "#ffd23f", "#1f6b3a", "#39b54a",
 	"#1d4f91", "#55a8e0", "#0a2a66", "#5b2a86", "#111111", "#ffffff",
 ]
-const FORMAS := ["classico", "redondo", "frances", "losango", "triangulo"]
-const NOMES_FORMA := {"classico": "Clássico", "redondo": "Redondo", "frances": "Francês", "losango": "Losango", "triangulo": "Flâmula"}
-const SIMBOLOS := ["estrela", "bola", "raio", "coroa", "letra"]
-const NOMES_SIMBOLO := {"estrela": "Estrela", "bola": "Bola", "raio": "Raio", "coroa": "Coroa", "letra": "Inicial"}
-const PADROES := ["lisa", "listras", "aros", "faixa", "metade"]
-const NOMES_PADRAO := {"lisa": "Lisa", "listras": "Listrada", "aros": "Faixas deitadas", "faixa": "Faixa diagonal", "metade": "Meio a meio"}
+## Formas de escudo. As últimas lembram escudos de times brasileiros, sem copiar nenhum.
+const FORMAS := ["classico", "redondo", "frances", "losango", "triangulo", "bico", "praiano", "nobre", "castelo", "oval"]
+const NOMES_FORMA := {"classico": "Clássico", "redondo": "Redondo", "frances": "Francês", "losango": "Losango",
+	"triangulo": "Flâmula", "bico": "Bico", "praiano": "Praiano", "nobre": "Nobre", "castelo": "Castelo", "oval": "Oval"}
+const SIMBOLOS := ["estrela", "bola", "raio", "coroa", "letra", "cruz", "ancora", "estrelas", "coracao", "sol", "monograma"]
+const NOMES_SIMBOLO := {"estrela": "Estrela", "bola": "Bola", "raio": "Raio", "coroa": "Coroa", "letra": "Inicial",
+	"cruz": "Cruz", "ancora": "Âncora", "estrelas": "Três estrelas", "coracao": "Coração", "sol": "Sol", "monograma": "Duas letras"}
+const PADROES := ["lisa", "listras", "aros", "faixa", "metade", "finas", "centro", "quartos", "ombros", "v"]
+const NOMES_PADRAO := {"lisa": "Lisa", "listras": "Listrada", "aros": "Faixas deitadas", "faixa": "Faixa diagonal",
+	"metade": "Meio a meio", "finas": "Listras finas", "centro": "Faixa no meio", "quartos": "Quadrantes",
+	"ombros": "Ombros", "v": "Vê no peito"}
 
 const PREFIXOS := ["Unidos", "Grêmio Recreativo", "Esporte Clube", "Associação Atlética", "Juventude",
 	"Real", "Atlético", "Sport Club", "Estrela", "Sociedade Esportiva", "Independente", "Flor"]
