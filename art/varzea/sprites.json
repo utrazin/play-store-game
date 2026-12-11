@@ -77,6 +77,30 @@
   "h": 84,
   "w": 113
  },
+ "caixote_comum": {
+  "ax": 76,
+  "ay": 135,
+  "h": 151,
+  "w": 167
+ },
+ "caixote_dupla": {
+  "ax": 76,
+  "ay": 135,
+  "h": 151,
+  "w": 167
+ },
+ "caixote_peneira": {
+  "ax": 76,
+  "ay": 150,
+  "h": 166,
+  "w": 167
+ },
+ "caixote_sorte": {
+  "ax": 76,
+  "ay": 150,
+  "h": 166,
+  "w": 167
+ },
  "cartao_amarelo": {
   "ax": 37,
   "ay": 47,
@@ -1025,6 +1049,12 @@
   "h": 312,
   "w": 492
  },
+ "lasca": {
+  "ax": 34,
+  "ay": 12,
+  "h": 24,
+  "w": 68
+ },
  "moeda_0": {
   "ax": 26,
   "ay": 26,
@@ -1055,6 +1085,18 @@
   "h": 161,
   "w": 294
  },
+ "placa_peneira": {
+  "ax": 5,
+  "ay": 3,
+  "h": 139,
+  "w": 233
+ },
+ "placa_racha": {
+  "ax": 200,
+  "ay": 471,
+  "h": 473,
+  "w": 400
+ },
  "placar": {
   "ax": 0,
   "ay": 0,
@@ -1066,6 +1108,30 @@
   "ay": 10,
   "h": 164,
   "w": 108
+ },
+ "poder_dobro": {
+  "ax": 42,
+  "ay": 42,
+  "h": 84,
+  "w": 84
+ },
+ "poder_ima": {
+  "ax": 42,
+  "ay": 42,
+  "h": 84,
+  "w": 84
+ },
+ "poder_junta": {
+  "ax": 42,
+  "ay": 42,
+  "h": 84,
+  "w": 84
+ },
+ "poder_turbo": {
+  "ax": 42,
+  "ay": 42,
+  "h": 84,
+  "w": 84
  },
  "prancheta": {
   "ax": 0,
@@ -1079,17 +1145,47 @@
   "h": 167,
   "w": 433
  },
- "upgrades/icone_cache_mult": {
-  "ax": 35,
-  "ay": 56,
-  "h": 94,
-  "w": 70
+ "trofeu": {
+  "ax": 33,
+  "ay": 32,
+  "h": 64,
+  "w": 66
+ },
+ "upgrades/cadeado": {
+  "ax": 24,
+  "ay": 35,
+  "h": 66,
+  "w": 48
  },
  "upgrades/icone_campo_maior": {
   "ax": 50,
   "ay": 31,
   "h": 70,
   "w": 100
+ },
+ "upgrades/icone_gandula": {
+  "ax": 42,
+  "ay": 32,
+  "h": 74,
+  "w": 98
+ },
+ "upgrades/icone_ima": {
+  "ax": 51,
+  "ay": 35,
+  "h": 70,
+  "w": 102
+ },
+ "upgrades/icone_isotonico": {
+  "ax": 27,
+  "ay": 47,
+  "h": 93,
+  "w": 53
+ },
+ "upgrades/icone_massagista": {
+  "ax": 19,
+  "ay": 35,
+  "h": 76,
+  "w": 70
  },
  "upgrades/icone_olheiro_esperto": {
   "ax": 40,
@@ -1103,11 +1199,35 @@
   "h": 63,
   "w": 108
  },
+ "upgrades/icone_olho_clinico": {
+  "ax": 50,
+  "ay": 43,
+  "h": 69,
+  "w": 100
+ },
+ "upgrades/icone_peneira": {
+  "ax": 48,
+  "ay": 58,
+  "h": 94,
+  "w": 108
+ },
+ "upgrades/icone_poste": {
+  "ax": 26,
+  "ay": 44,
+  "h": 94,
+  "w": 75
+ },
  "upgrades/icone_toque": {
   "ax": 42,
   "ay": 50,
   "h": 86,
   "w": 72
+ },
+ "upgrades/icone_vaquinha": {
+  "ax": 35,
+  "ay": 56,
+  "h": 94,
+  "w": 70
  },
  "upgrades/placa_amarela": {
   "ax": 0,
@@ -1128,6 +1248,12 @@
   "w": 260
  },
  "upgrades/prancheta": {
+  "ax": 0,
+  "ay": 0,
+  "h": 1400,
+  "w": 1000
+ },
+ "upgrades/prancheta_arvore": {
   "ax": 0,
   "ay": 0,
   "h": 1400,

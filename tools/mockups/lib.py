@@ -652,7 +652,7 @@ def house(x, y, w, h, col, sw=5, brick=False, tank=True, win=2, seed=0):
     return "".join(o)
 
 
-def varzea_scene(sw=6, field_top=560, field_bot=1700, style="soft", with_players=True, field=True):
+def varzea_scene(sw=6, field_top=560, field_bot=1700, style="soft", with_players=True, field=True, varal=True):
     """Fundo da várzea: céu, casas, muro, varal, campo de barro, trave, chinelos, poça."""
     o = []
     o.append(f'<rect width="{W}" height="{H}" fill="url(#sky)"/>')
@@ -683,35 +683,40 @@ def varzea_scene(sw=6, field_top=560, field_bot=1700, style="soft", with_players
     o.append(f'<rect x="-10" y="{wy}" width="1100" height="130" fill="#d9c7a8" stroke="{INK}" stroke-width="{sw}"/>')
     o.append(f'<rect x="-10" y="{wy}" width="1100" height="16" fill="#bfa987" stroke="{INK}" stroke-width="{sw*0.6}"/>')
     # reboco caído (tijolo aparente)
-    for (bx, by, bw_, bh) in ((60, wy + 40, 110, 56), (700, wy + 30, 90, 46)):
+    for (bx, by, bw_, bh) in ((700, wy + 30, 90, 46),):
         o.append(f'<path d="M {bx} {by} q 20 -10 50 -4 q 40 6 {bw_-50} 10 l -6 {bh} q -40 6 -90 -2 Z" fill="#c4622d" stroke="{INK}" stroke-width="3"/>')
         for r_ in range(3):
             o.append(f'<path d="M {bx+6} {by+12+r_*14} L {bx+bw_-14} {by+12+r_*14}" stroke="#8f3f18" stroke-width="2"/>')
-    # propaganda antiga pintada no muro, desbotada e descascando (faz parte da parede, não é botão)
-    o.append(f'<g opacity="0.62" transform="rotate(-1.5 200 {wy+70})">'
-             f'<rect x="58" y="{wy+28}" width="290" height="88" fill="#efe4cc"/>'
-             f'<rect x="66" y="{wy+36}" width="274" height="72" fill="none" stroke="#b3412b" stroke-width="3"/>'
-             + text(203, wy + 78, "BAR DO NECO", 40, "Anton", "#b3412b", "middle", ls=2)
-             + text(203, wy + 102, "cerveja trincando · tira-gosto", 17, "Kalam", "#5a6b8a", "middle", weight=700)
+    # propaganda antiga pintada no muro: desbotada só nas bordas, com o letreiro limpo e contornado
+    o.append(f'<g transform="rotate(-1.5 200 {wy+70})">'
+             f'<rect x="58" y="{wy+28}" width="290" height="88" fill="#efe4cc" opacity="0.9"/>'
+             f'<rect x="66" y="{wy+36}" width="274" height="72" fill="none" stroke="#b3412b" stroke-width="3" opacity="0.8"/>'
+             + text(203, wy + 80, "BAR DO NECO", 42, "Anton", "#b3412b", "middle", "#fff8ea", 5, ls=2)
+             + text(203, wy + 103, "cerveja trincando · tira-gosto", 17, "Kalam", "#3f4f6e", "middle", weight=700)
              + '</g>')
-    for (bx, by, rx_, ry_, sd) in ((96, wy + 50, 22, 12, 61), (300, wy + 96, 30, 10, 62), (250, wy + 40, 14, 8, 63), (150, wy + 108, 18, 6, 64)):
+    # tinta descascada só nos cantos da placa, longe das letras
+    for (bx, by, rx_, ry_) in ((64, wy + 34, 14, 8), (342, wy + 110, 16, 7), (70, wy + 112, 10, 5)):
         o.append(f'<ellipse cx="{bx}" cy="{by}" rx="{rx_}" ry="{ry_}" fill="#d9c7a8" opacity="0.9"/>')
     o.append(f'<path d="M 120 {wy+116} l 0 14 M 260 {wy+116} l 0 10" stroke="#b3412b" stroke-width="3" opacity="0.4"/>')
-    # pichações de spray, finas e meio apagadas
+    # pichações de spray
     o.append(f'<g opacity="0.55">'
              + text(560, wy + 82, "10", 46, "Permanent Marker", "#d94a7a", "middle", extra='transform="rotate(6 560 %d)"' % (wy + 70))
              + f'<path d="M 620 {wy+100} q 30 -40 60 0 q 30 40 60 0" stroke="#5fae3c" stroke-width="6" fill="none" stroke-linecap="round"/>'
-             + text(915, wy + 92, "Resenha FC", 38, "Permanent Marker", "#c99a2a", "middle", extra='transform="rotate(-3 915 %d)"' % (wy + 80))
-             + f'<path d="M 860 {wy+98} l 0 16 M 950 {wy+96} l 0 12" stroke="#c99a2a" stroke-width="3"/>'
              + '</g>')
-    o.append(text(205, wy + 128, "pelada todo sábado 16h", 20, "Caveat Brush", INK, "middle", extra='opacity="0.55"'))
+    # Resenha FC: spray forte, amarelo vivo com contorno escuro, para ler de longe
+    o.append(text(915, wy + 92, "Resenha FC", 42, "Permanent Marker", "#ffc21a", "middle", INK, 6,
+                  extra='transform="rotate(-3 915 %d)"' % (wy + 80)))
+    o.append(f'<path d="M 858 {wy+100} l 0 16 M 950 {wy+98} l 0 12" stroke="#ffc21a" stroke-width="4" stroke-linecap="round"/>')
     # varal entre as casas, no vão entre a placa da Várzea e a tábua de coletes
     vx0, vx1, vy = 384, 626, wy - 118
-    o.append(f'<path d="M {vx0} {vy} Q {(vx0+vx1)/2} {vy+40} {vx1} {vy}" stroke="{INK}" stroke-width="3" fill="none"/>')
+    if varal:
+        o.append(f'<path d="M {vx0} {vy} Q {(vx0+vx1)/2} {vy+40} {vx1} {vy}" stroke="{INK}" stroke-width="3" fill="none"/>')
     for i, (cx_, cc) in enumerate(((430, "#ffd23f"), (490, "#1f6b3a"), (550, "#ff3d7f"), (594, "#ffffff"))):
         t = (cx_ - vx0) / (vx1 - vx0)
         yy = vy + 40 * 2 * t * (1 - t) * 1.0
         sc = 0.8 if cc != "#ffffff" else 0.6
+        if not varal:
+            continue
         o.append(f'<g transform="translate({cx_},{yy:.0f}) rotate({(-1)**i*4}) scale({sc})"><path d="M -26 0 L 26 0 L 34 14 L 22 20 L 22 58 L -22 58 L -22 20 L -34 14 Z" fill="{cc}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
                  f'<rect x="-4" y="-6" width="8" height="10" fill="#c99a5b" stroke="{INK}" stroke-width="2"/></g>')
     for px in (vx0, vx1):
