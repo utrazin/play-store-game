@@ -1297,8 +1297,8 @@ func _rodar_captura() -> void:
 	var de := _partida._tela(_partida._atores[_partida._com_bola]["pos"]) + Vector2(0, -60)
 	var livre := -1
 	for i in _partida._atores.size():
-		var a: Dictionary = _partida._atores[i]
-		if a["lado"] == "nos" and a["papel"] == "jogador" and i != _partida._com_bola:
+		var ator: Dictionary = _partida._atores[i]
+		if ator["lado"] == "nos" and ator["papel"] == "jogador" and i != _partida._com_bola:
 			livre = i
 			break
 	var ate := _partida._tela(_partida._atores[livre]["pos"]) + Vector2(0, -60)
