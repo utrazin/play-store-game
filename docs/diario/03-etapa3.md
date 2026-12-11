@@ -117,6 +117,43 @@ direção de arte cedo, nem que seja em imagem parada, porque é ela que diz se 
 **Lição para o vídeo:** personagem não se diferencia por cor de camisa. Se dá para trocar a cabeça de dois jogadores e
 ninguém perceber, eles ainda não têm cara. Vale montar a folha com todos lado a lado antes de pôr no jogo.
 
+## 11. Terceira rodada: menos "tela de app", mais várzea
+
+O Enzo gostou da evolução dos jogadores, mas pediu mais capricho. E apontou o que ainda tinha cara de gerado por IA:
+o fundo do álbum e das figurinhas (listras laranja e raios de sol), o campo, a kombi do olheiro, o placar de LED do
+cachê e a plaquinha "10 > 12" de jogadores em campo. Também pediu que o álbum abrisse como uma janela por cima do jogo.
+
+A regra desta rodada: cada número da tela tem que ser um objeto que existe num campo de várzea.
+
+- **Cachê:** saiu o LED de estádio. Agora é um placar de madeira pintado de verde, com plaquinhas de metal penduradas
+  em prego, uma por dígito, cada uma um pouco torta e com ferrugem.
+- **Dinheiro por segundo:** virou a lata da vaquinha, com o valor escrito a caneta numa fita crepe e moeda caindo dentro.
+- **Boleiros em campo:** uma tábua com 12 pregos. Cada jogador em campo é um colete pendurado; os pregos vazios mostram
+  quantas vagas sobram. Dá para ler o número grande ("10 de 12") ou contar os coletes.
+- **Olheiro:** a kombi foi refeita do zero. Saia e blusa, ferrugem perto da roda, calota trocada, "OLHEIRO" pintado à
+  mão na lataria, adesivo "FÉ NA BOLA", rede de bolas e corneta de carro de som no teto. O Seu Zé aparece na janela de
+  boné e bigode, olhando o campo de binóculo. A próxima bola sai pela porta de correr, e o tempo até ela aparece num
+  balão saindo da corneta ("BI-BI!"), com 8 gomos que vão enchendo.
+- **Campo:** linha de cal jogada à mão (torta, falhada, com pó em volta), terra rachada nas partes secas, terra mais
+  escura onde todo mundo pisa, pegadas de trava, marca de pneu da kombi, mato invadindo as laterais, balde de cal,
+  isopor "GELADA", poça refletindo o pôr do sol e a sombra do muro no fim da tarde.
+- **Jogadores:** gola em V com friso, escudinho no peito, número centralizado (e não mais espelhado quando o boneco
+  vira de lado), friso na manga, meião com duas faixas, chuteira com trava e cadarço, mão com polegar, short com faixa
+  lateral, barriga no Walter e poses novas (mão na cintura, braço cruzado, apontando).
+- **Álbum:** agora abre por cima do jogo, que fica escurecido e desfocado atrás. É um álbum de capa dura grená com
+  cantoneira de metal e fechar num cartão vermelho. A página é papel impresso em duas cores (terracota e azul-marinho,
+  um pouco fora de registro, como impressão barata de banca), com o campo riscado de leve no fundo e a lista "coladas 8
+  de 10" no lugar do anel. Cada figurinha ganhou um fundo de várzea próprio: muro pintado (Léo), alambrado (Obina),
+  tijolo (Walter), pipa no fim de tarde (Deyverson), arquibancada de madeira (Diego), rede do gol (Cássio), muro
+  descascado "RAÇA" (Felipe) e varal de camisas (Fred). A figurinha nova é dourada com listras chapadas e um carimbo
+  "NOVA" de borracha.
+
+Arquivos: `docs/mockups/escolhida-principal.png`, `escolhida-album.png` e `personagens-varzea.png`. Código novo em
+`tools/mockups/main_v3.py` (tela de jogo) e `tools/mockups/dir_final.py` (álbum).
+
+**Lição para o vídeo:** "cara de IA" quase sempre é degradê, brilho e raio de sol sem motivo. O que dá personalidade
+é escolher objetos reais do mundo do jogo e deixar eles imperfeitos: prego torto, ferrugem, cal falhada, fita crepe.
+
 ## Próximo episódio
 
-Etapa 4: começar a interface de verdade no Godot, na direção A com o álbum do B, depois do ok do Enzo nos personagens novos.
+Etapa 4: começar a interface de verdade no Godot, com a tela de jogo e o álbum desta terceira rodada.

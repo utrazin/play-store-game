@@ -182,7 +182,8 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
     skin_d = shade(skin, 0.72)
     build = p["build"]
     bw = {"slim": 0.88, "normal": 1.0, "chunky": 1.12, "round": 1.18, "muscle": 1.55, "tall": 1.0}[build]
-    leg_len = 1.12 if build == "tall" else 1.0
+    leg_len = {"tall": 1.14, "slim": 1.1, "round": 0.9}.get(build, 1.0)
+    trim = p.get("trim", "#ffffff" if p["shirt"] not in ("#ffffff",) else "#1d0f07")
     arm_w = {"muscle": 30, "chunky": 18, "round": 18}.get(build, 15)
     sil = silhouette  # cor única para silhueta
     C = (lambda c: sil) if sil else (lambda c: c)
@@ -215,8 +216,24 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
         # meião
         sock_pts = [pts[-2] if len(pts) > 2 else ((pts[0][0] + pts[-1][0]) / 2, (pts[0][1] + pts[-1][1]) / 2), pts[-1]]
         out.append(_limb_fill(sock_pts, leg_w, C(p["socks"])))
-        out.append(f'<g transform="translate({bx},{by}) rotate({brot})"><ellipse cx="{4 if bx>0 else -4}" rx="17" ry="9.5" fill="{C(p["boots"])}" stroke="{INK}" stroke-width="{sw}"/>'
-                   f'<path d="M {-10 if bx<0 else -6} 2 L {10 if bx>0 else 6} 2" stroke="{C(shade(p["boots"],0.6))}" stroke-width="3"/></g>')
+        if not sil:
+            (ax, ay), (zx, zy) = sock_pts
+            lerp = lambda t: (ax + (zx - ax) * t, ay + (zy - ay) * t)
+            band = p.get("sock_band", trim if p["socks"] != trim else p["shirt"])
+            out.append(_limb_fill([lerp(0.0), lerp(0.14)], leg_w + 1, band))
+            out.append(_limb_fill([lerp(0.24), lerp(0.32)], leg_w + 1, band))
+            # sombra do lado de trás da perna
+            out.append(f'<path d="M {pts[0][0]+leg_w*0.3:.1f} {pts[0][1]:.1f} L {pts[-1][0]+leg_w*0.3:.1f} {pts[-1][1]-4:.1f}" stroke="#000" stroke-width="4" opacity="0.15"/>')
+        fx_ = 4 if bx > 0 else -4
+        boot = (f'<g transform="translate({bx},{by}) rotate({brot})">'
+                + ("".join(f'<circle cx="{fx_+dx}" cy="9" r="2.8" fill="{INK}"/>' for dx in (-10, -2, 6, 13)) if not sil else "")
+                + f'<path d="M {fx_-17} 2 Q {fx_-17} -10 {fx_-4} -10 L {fx_+8} -8 Q {fx_+19} -5 {fx_+20} 3 Q {fx_+20} 9 {fx_+12} 9 L {fx_-12} 9 Q {fx_-17} 9 {fx_-17} 2 Z" '
+                f'fill="{C(p["boots"])}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>')
+        if not sil:
+            boot += (f'<path d="M {fx_-14} 4 L {fx_+18} 4" stroke="{shade(p["boots"],0.6)}" stroke-width="3"/>'
+                     f'<path d="M {fx_-6} -7 l 3 5 M {fx_} -7 l 3 5" stroke="{shade(p["boots"],0.55) if p["boots"]!="#111111" else "#ffffff"}" stroke-width="2.2" stroke-linecap="round"/>'
+                     f'<ellipse cx="{fx_-6}" cy="-5" rx="5" ry="2" fill="#fff" opacity="0.45"/>')
+        out.append(boot + '</g>')
 
     # ---- braço de trás (direita do personagem = lado oposto) desenhado antes do tronco
     def arm_pts(side):
@@ -236,6 +253,14 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
             return [(sx, a), (side * (hw + 14), a + 20 * side), (side * (hw + 4), a + 44 * side - 10)]
         if pose == "gk":
             return [(sx, a), (side * (hw + 26), a - 8), (side * (hw + 40), a - 34)]
+        if pose == "hips":
+            return [(sx, a), (side * (hw + 24), a + 20), (side * (ww + 2), hip + 4)]
+        if pose == "point":
+            if side == 1:
+                return [(sx, a), (side * (hw + 14), a - 38), (side * (hw + 20), a - 92)]
+            return [(sx, a), (side * (hw + 10), a + 26), (side * (hw + 8), a + 50)]
+        if pose == "cross":
+            return [(sx, a), (side * (hw + 8), a + 30), (-side * 12, a + 26)]
         return [(sx, a), (side * (hw + 10), a + 26), (side * (hw + 8), a + 50)]
 
     arms = {}
@@ -251,20 +276,45 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
         mx = pts[0][0] + (pts[1][0] - pts[0][0]) * 0.55
         my = pts[0][1] + (pts[1][1] - pts[0][1]) * 0.55
         r.append(_limb([pts[0], (mx, my)], arm_w + 8, C(p["shirt"]), sw, cap="butt"))
+        if not sil:
+            tx0 = pts[0][0] + (pts[1][0] - pts[0][0]) * 0.47
+            ty0 = pts[0][1] + (pts[1][1] - pts[0][1]) * 0.47
+            r.append(_limb([(tx0, ty0), (mx, my)], arm_w + 8, trim, sw * 0.6, cap="butt"))
         hx, hy = pts[-1]
         if "gloves" in p.get("extra", []):
             r.append(f'<circle cx="{hx}" cy="{hy}" r="{17}" fill="{C("#7fe03a")}" stroke="{INK}" stroke-width="{sw}"/>'
                      f'<path d="M {hx-8} {hy-4} L {hx+8} {hy-4}" stroke="{C("#2b6b10")}" stroke-width="3"/>')
         else:
-            r.append(f'<circle cx="{hx}" cy="{hy}" r="{arm_w*0.62+2}" fill="{C(skin)}" stroke="{INK}" stroke-width="{sw}"/>')
+            hr_ = arm_w * 0.62 + 2
+            vx, vy = hx - pts[-2][0], hy - pts[-2][1]
+            L = math.hypot(vx, vy) or 1
+            tx, ty = -vy / L * side, vx / L * side
+            r.append(f'<circle cx="{hx+tx*hr_*0.75 - vx/L*hr_*0.3:.1f}" cy="{hy+ty*hr_*0.75 - vy/L*hr_*0.3:.1f}" r="{hr_*0.45:.1f}" fill="{C(skin)}" stroke="{INK}" stroke-width="{sw*0.8}"/>')
+            r.append(f'<circle cx="{hx}" cy="{hy}" r="{hr_}" fill="{C(skin)}" stroke="{INK}" stroke-width="{sw}"/>')
+            if not sil:
+                r.append(f'<path d="M {hx-hr_*0.4:.1f} {hy+hr_*0.2:.1f} q {hr_*0.4:.1f} {hr_*0.35:.1f} {hr_*0.8:.1f} 0" stroke="{shade(skin,0.65)}" stroke-width="2.5" fill="none"/>')
         return "".join(r)
 
     # ---- short
-    out.append(f'<path d="M {-ww-2} {hip} L {ww+2} {hip} L {ww+6} {top+4} Q {ww*0.4} {top+8} 2 {top-6} '
-               f'Q {-ww*0.4} {top+8} {-ww-6} {top+4} Z" fill="{C(p["shorts"])}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>')
+    shorts_d = (f'M {-ww-2} {hip} L {ww+2} {hip} L {ww+6} {top+4} Q {ww*0.4} {top+8} 2 {top-6} '
+                f'Q {-ww*0.4} {top+8} {-ww-6} {top+4} Z')
+    out.append(f'<path d="{shorts_d}" fill="{C(p["shorts"])}"/>')
+    if not sil:
+        sid = uid("sh")
+        sc = p.get("shorts_stripe", p["shirt"] if p["shirt"] != p["shorts"] else trim)
+        out.append(f'<clipPath id="{sid}"><path d="{shorts_d}"/></clipPath><g clip-path="url(#{sid})">'
+                   f'<path d="M {-ww-6} {hip} L {-ww+2} {hip} L {-ww-1} {top+8} L {-ww-9} {top+8} Z" fill="{sc}"/>'
+                   f'<path d="M {ww+6} {hip} L {ww-2} {hip} L {ww+1} {top+8} L {ww+9} {top+8} Z" fill="{sc}"/>'
+                   f'<rect x="{ww*0.2}" y="{hip}" width="40" height="40" fill="#000" opacity="0.14"/>'
+                   f'<path d="M 2 {hip+8} L 2 {top-6}" stroke="#000" stroke-width="2.5" opacity="0.25"/></g>')
+    out.append(f'<path d="{shorts_d}" fill="none" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>')
     # ---- tronco
-    torso = (f'M {-hw} {sh_y+6} Q {-hw} {sh_y-4} {-hw+12} {sh_y-6} L {hw-12} {sh_y-6} Q {hw} {sh_y-4} {hw} {sh_y+6} '
-             f'L {ww+2} {hip+4} Q 0 {hip+10} {-ww-2} {hip+4} Z')
+    if build == "round":
+        torso = (f'M {-hw} {sh_y+6} Q {-hw} {sh_y-4} {-hw+12} {sh_y-6} L {hw-12} {sh_y-6} Q {hw} {sh_y-4} {hw} {sh_y+6} '
+                 f'Q {ww+22} {(sh_y+hip)/2+6} {ww+2} {hip+4} Q 0 {hip+14} {-ww-2} {hip+4} Q {-ww-22} {(sh_y+hip)/2+6} {-hw} {sh_y+6} Z')
+    else:
+        torso = (f'M {-hw} {sh_y+6} Q {-hw} {sh_y-4} {-hw+12} {sh_y-6} L {hw-12} {sh_y-6} Q {hw} {sh_y-4} {hw} {sh_y+6} '
+                 f'L {ww+2} {hip+4} Q 0 {hip+10} {-ww-2} {hip+4} Z')
     tid = uid("t")
     out.append(f'<clipPath id="{tid}"><path d="{torso}"/></clipPath>')
     out.append(f'<path d="{torso}" fill="{C(p["shirt"])}"/>')
@@ -282,17 +332,21 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
         # sombra lateral do tronco
         out.append(f'<rect x="{hw*0.35}" y="{sh_y-20}" width="60" height="120" fill="#000" opacity="0.18"/>')
         # gola
-        out.append(f'<path d="M -12 {sh_y-6} Q 0 {sh_y+10} 12 {sh_y-6}" fill="{shade(p["shirt"],0.55) if p["pattern"][0]=="solid" else "#ffffff"}" stroke="{INK}" stroke-width="3"/>')
+        out.append(f'<path d="M -15 {sh_y-7} L 0 {sh_y+12} L 15 {sh_y-7}" fill="{shade(skin,0.8)}" stroke="{trim}" stroke-width="6" stroke-linejoin="round"/>'
+                   f'<path d="M -18 {sh_y-9} L 0 {sh_y+16} L 18 {sh_y-9}" fill="none" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round"/>')
+        out.append(f'<path d="M {-hw*0.55} {hip-6} q 8 -10 18 -4 M {hw*0.2} {hip-2} q 10 -12 22 -6" stroke="#000" stroke-width="3" opacity="0.18" fill="none" stroke-linecap="round"/>')
+        # escudinho no peito
+        out.append(f'<path d="M {-hw*0.5-7} {sh_y+12} L {-hw*0.5+7} {sh_y+12} L {-hw*0.5+7} {sh_y+20} Q {-hw*0.5} {sh_y+27} {-hw*0.5-7} {sh_y+20} Z" fill="{trim}" stroke="{INK}" stroke-width="2"/>')
         # número no peito
         if not number_back:
             nc = "#ffffff" if p["shirt"] not in ("#ffffff",) else INK
-            out.append(f'<text x="{-hw*0.42}" y="{sh_y+30}" font-family="Anton" font-size="22" fill="{nc}" text-anchor="middle" stroke="{INK}" stroke-width="4" paint-order="stroke">{p["num"]}</text>')
+            out.append(f'<g transform="translate({hw*0.38},0) scale({fx},1)"><text x="0" y="{sh_y+34}" font-family="Anton" font-size="24" fill="{nc}" text-anchor="middle" stroke="{INK}" stroke-width="4" paint-order="stroke">{p["num"]}</text></g>')
         out.append('</g>')
     out.append(f'<path d="{torso}" fill="none" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>')
     if build == "muscle" and not sil:
         out.append(f'<path d="M -16 {sh_y+18} Q -6 {sh_y+28} 0 {sh_y+16} Q 6 {sh_y+28} 16 {sh_y+18}" stroke="{INK}" stroke-width="3" fill="none" opacity="0.6"/>')
 
-    raised = pose in ("celebrate", "ears", "lifted")
+    raised = pose in ("celebrate", "ears", "lifted", "point")
     if not raised:
         out.append(draw_arm(-1))
         out.append(draw_arm(1))
@@ -302,7 +356,11 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
     hr = 54 * F.get("hs", 1.0)
     hrx = hr * F.get("wr", 1.0)
     bh = HEADS[F.get("head", "round")][4]
-    hcx, hcy = 0, sh_y + 12 - hr * bh
+    hcx, hcy = 0, sh_y + 6 - hr * bh
+    nw = 13 * (1.4 if build in ("muscle", "chunky", "round") else 1.0)
+    out.append(f'<rect x="{-nw}" y="{sh_y-16}" width="{nw*2}" height="22" fill="{C(skin)}" stroke="{INK}" stroke-width="{sw}"/>')
+    if not sil:
+        out.append(f'<rect x="{-nw+sw/2}" y="{sh_y-16}" width="{nw*2-sw}" height="10" fill="#000" opacity="0.2"/>')
     out.append(draw_head(p, hcx, hcy, hr, hrx, sw, look, sil, C))
     if raised:
         out.append(draw_arm(-1))
@@ -554,7 +612,7 @@ def house(x, y, w, h, col, sw=5, brick=False, tank=True, win=2, seed=0):
     return "".join(o)
 
 
-def varzea_scene(sw=6, field_top=560, field_bot=1700, style="soft", with_players=True):
+def varzea_scene(sw=6, field_top=560, field_bot=1700, style="soft", with_players=True, field=True):
     """Fundo da várzea: céu, casas, muro, varal, campo de barro, trave, chinelos, poça."""
     o = []
     o.append(f'<rect width="{W}" height="{H}" fill="url(#sky)"/>')
@@ -604,6 +662,8 @@ def varzea_scene(sw=6, field_top=560, field_bot=1700, style="soft", with_players
     for px in (40, 440):
         o.append(f'<rect x="{px-5}" y="{wy-90}" width="10" height="100" fill="#7a4a24" stroke="{INK}" stroke-width="3"/>')
 
+    if not field:
+        return "".join(o)
     # campo de barro
     ft, fb = field_top, field_bot
     field = f'M -40 {ft} L 1120 {ft} L 1120 {fb} L -40 {fb} Z'

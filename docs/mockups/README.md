@@ -1,13 +1,13 @@
 # Mockups da etapa 3: direção de arte
 
-## Escolhida: A (prancheta) com o álbum do B
+## Escolhida: A (prancheta) com o álbum do B, terceira rodada
 
-- `escolhida-principal.png`: tela de jogo da direção A.
-- `escolhida-album.png`: o álbum é uma página no estilo do B (laranja, figurinhas com raios de sol,
-  anel de progresso, card aberto), aberta em cima da prancheta de madeira, com abas de papel
-  para os estágios e a mesma prancheta de giz embaixo.
-- `personagens-varzea.png`: os 10 jogadores da Várzea refeitos, cada um com formato de cabeça,
-  olhos, nariz, boca, cabelo e corpo próprios.
+- `escolhida-principal.png`: tela de jogo. Cachê num placar de plaquinhas penduradas, ganho por segundo na lata da
+  vaquinha, jogadores em campo numa tábua de coletes, kombi do olheiro refeita (Seu Zé de binóculo na janela) e campo
+  com cal jogada à mão, terra rachada e marca de pneu.
+- `escolhida-album.png`: o álbum abre como janela por cima do jogo (escurecido e desfocado atrás). Capa dura grená,
+  página impressa em duas cores e um fundo de várzea diferente em cada figurinha.
+- `personagens-varzea.png`: os 10 jogadores da Várzea, com uniforme mais detalhado e poses novas.
 
 As três direções originais ficam abaixo como registro (com os personagens da primeira versão).
 

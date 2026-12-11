@@ -34,7 +34,7 @@ def bust(key, px, py, pw, ph, sw=6, silhouette=None, pose="stand", zoom=1.0):
     hr = 54 * F.get("hs", 1.0)
     hrx = hr * F.get("wr", 1.0)
     tw, th, jw, cw, bh = HEADS[F.get("head", "round")]
-    hcy = sh_y + 12 - hr * bh
+    hcy = sh_y + 6 - hr * bh
     extra = {"afro": 22, "curly": 44, "crest": 56}.get(F.get("hair"), 4)
     top = hcy - hr * th * 0.75 - extra
     chin = hcy + hr * bh
