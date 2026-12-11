@@ -68,3 +68,13 @@ docs/      plano.md, jogadores.md, mockups/
 - Autoloads: `GameData` (dados e arte) e `Estado` (cachê, upgrades, campo e save). As contas ficam em
   `scripts/logica/economia.gd`, sem depender de cena, e são testadas no headless.
 - Diário: `docs/diario/04-etapa4.md`.
+
+### Etapa 4, rodada de ajustes
+
+- Rebalanceada depois do primeiro teste do Enzo: começa com R$ 0 e um boleiro, campo de 6 a 12, Kombi a cada 11 s.
+  `tools/sim/simular_varzea.py` simula jogador ativo e parado (Várzea em ~43 e ~53 min).
+- Novidades: caixote com sorte em % e garantia, barra da Peneira, dispensar na Kombi, bolinhas de poder (saco
+  embaralhado), efeito de descoberta de 2 s, árvore de 12 melhorias em 3 ramos e o Racha valendo (troféus).
+- Save passou para a versão 2. O save da versão 1 recomeça do zero.
+- Anúncios: só opcionais com recompensa, que é dada mesmo se o anúncio falhar. Ainda sem código.
+- Prints em `docs/prints/etapa4-rodada5/`. Diário: `docs/diario/04b-etapa4-rodada5.md`.
