@@ -1,0 +1,1626 @@
+{
+  "_sobre": "Escada dos 30 jogadores. 'contagem' alimenta o índice comparável (tools/calc_indice.py), que preenche 'indice', 'ovr', 'tier_sugerido' e 'cache_base'. Edite 'tier' para mudar a ordem no jogo.",
+  "jogadores": [
+    {
+      "id": "leo_pele",
+      "tier": 1,
+      "tier_original": 1,
+      "estagio": 1,
+      "nome_real": "Léo Pelé",
+      "nome_parodia": "Léo Pelézinho",
+      "posicao": "Zagueiro / lateral-esquerdo",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 6,
+        "jogos": 369,
+        "selecao_jogos": 0,
+        "selecao_gols": 0,
+        "titulos": [
+          "Campeonato Paulista 2021 (São Paulo)"
+        ],
+        "premios": []
+      },
+      "contagem": {
+        "estadual": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/L%C3%A9o_Pel%C3%A9",
+        "https://www.netvasco.com.br/n/305265/apelidos-e-comparacoes-com-pele-impactaram-carreiras-no-brasil-e-no-exterior-zagueiro-vascaino-leo-e-um-dos-exemplos"
+      ],
+      "frase_figurinha": "Cria do Fluminense, ganhou o apelido pela semelhança física: o próprio Pelé o viu no começo da carreira e brincou que ele era seu filho.",
+      "paleta": {
+        "pele": "#7a4a2e",
+        "cabelo": "#1a1a1a",
+        "camisa": "#7b1e2b",
+        "detalhe": "#1f6b3a",
+        "chuteira": "#ffffff"
+      },
+      "indice": 1.6,
+      "tier_sugerido": 1,
+      "ovr": 60,
+      "cache_base": 1.0
+    },
+    {
+      "id": "obina",
+      "tier": 2,
+      "tier_original": 2,
+      "estagio": 1,
+      "nome_real": "Obina",
+      "nome_parodia": "Obinão",
+      "posicao": "Centroavante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 110,
+        "jogos": 334,
+        "selecao_jogos": 0,
+        "selecao_gols": 0,
+        "titulos": [
+          "Brasileirão 2009",
+          "Copa do Brasil 2006",
+          "4 estaduais (Baiano 2004, Carioca 2007, 2008, 2009)"
+        ],
+        "premios": [
+          "Artilheiro do Vitória no Brasileirão 2004 (19 gols)"
+        ]
+      },
+      "contagem": {
+        "liga": 1,
+        "copa_nacional": 1,
+        "estadual": 4
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Obina"
+      ],
+      "frase_figurinha": "Fez seu primeiro hat-trick pelo Palmeiras num 3 a 0 sobre o Corinthians, em julho de 2009.",
+      "paleta": {
+        "pele": "#5a3520",
+        "cabelo": "#111111",
+        "camisa": "#c8102e",
+        "detalhe": "#111111",
+        "chuteira": "#f2c200"
+      },
+      "indice": 21.0,
+      "tier_sugerido": 4,
+      "ovr": 62,
+      "cache_base": 2.7
+    },
+    {
+      "id": "walter",
+      "tier": 3,
+      "tier_original": 3,
+      "estagio": 1,
+      "nome_real": "Walter",
+      "nome_parodia": "Walterzão",
+      "posicao": "Centroavante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 97,
+        "jogos": 377,
+        "selecao_jogos": 0,
+        "selecao_gols": 0,
+        "titulos": [
+          "A fonte não lista os títulos"
+        ],
+        "premios": [
+          "Artilheiro do Sul-Americano Sub-20 2009 (5 gols)"
+        ]
+      },
+      "contagem": {
+        "outros": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Walter_Henrique_da_Silva"
+      ],
+      "frase_figurinha": "Marcou 4 gols numa goleada de 8 a 0 do Porto pela Taça de Portugal, em 2011.",
+      "paleta": {
+        "pele": "#6b4128",
+        "cabelo": "#151515",
+        "camisa": "#1d4f91",
+        "detalhe": "#ffffff",
+        "chuteira": "#ff6a00"
+      },
+      "indice": 10.7,
+      "tier_sugerido": 3,
+      "ovr": 64,
+      "cache_base": 7.29
+    },
+    {
+      "id": "deyverson",
+      "tier": 4,
+      "tier_original": 4,
+      "estagio": 1,
+      "nome_real": "Deyverson",
+      "nome_parodia": "Deyversão",
+      "posicao": "Atacante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 122,
+        "jogos": 447,
+        "selecao_jogos": 0,
+        "selecao_gols": 0,
+        "titulos": [
+          "Libertadores 2021",
+          "Brasileirão 2018",
+          "4 estaduais"
+        ],
+        "premios": [
+          "Melhor em campo na final da Libertadores 2021"
+        ]
+      },
+      "contagem": {
+        "libertadores": 1,
+        "liga": 1,
+        "estadual": 4,
+        "outros": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Deyverson"
+      ],
+      "frase_figurinha": "Saiu do banco e fez o gol do título na prorrogação da final da Libertadores de 2021.",
+      "paleta": {
+        "pele": "#8a5a3c",
+        "cabelo": "#2b1b10",
+        "camisa": "#006437",
+        "detalhe": "#ffffff",
+        "chuteira": "#e4002b"
+      },
+      "indice": 29.2,
+      "tier_sugerido": 5,
+      "ovr": 66,
+      "cache_base": 19.68
+    },
+    {
+      "id": "souza",
+      "tier": 5,
+      "tier_original": 5,
+      "estagio": 1,
+      "nome_real": "Souza",
+      "nome_parodia": "Souza Caveirinha",
+      "posicao": "Centroavante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": null,
+        "jogos": null,
+        "selecao_jogos": 0,
+        "selecao_gols": 0,
+        "titulos": [
+          "Copa do Brasil 2009",
+          "5 estaduais (Goiano 2006, Carioca 2007, 2008, Paulista 2009, Baiano 2012)"
+        ],
+        "premios": [
+          "Artilheiro do Brasileirão 2006 (17 gols)"
+        ]
+      },
+      "contagem": {
+        "copa_nacional": 1,
+        "estadual": 5,
+        "artilheiro_liga": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Rodrigo_de_Souza_Cardoso",
+        "https://www.lance.com.br/lancepedia/por-onde-anda-souza-caveirao-flamengo-vasco-corinthians.html"
+      ],
+      "frase_figurinha": "Foi o artilheiro isolado do Brasileirão de 2006 pelo Goiás, com 17 gols.",
+      "paleta": {
+        "pele": "#c68e64",
+        "cabelo": "#000000",
+        "camisa": "#c8102e",
+        "detalhe": "#111111",
+        "chuteira": "#ffffff"
+      },
+      "indice": 10.0,
+      "tier_sugerido": 2,
+      "ovr": 68,
+      "cache_base": 53.14
+    },
+    {
+      "id": "jo",
+      "tier": 6,
+      "tier_original": 6,
+      "estagio": 1,
+      "nome_real": "Jô",
+      "nome_parodia": "Jôzão",
+      "posicao": "Centroavante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 165,
+        "jogos": 551,
+        "selecao_jogos": 20,
+        "selecao_gols": 5,
+        "titulos": [
+          "Copa das Confederações 2013",
+          "Libertadores 2013",
+          "Brasileirão 2017",
+          "Copa do Brasil 2014",
+          "Recopa 2014",
+          "Paulista 2017",
+          "Mineiro 2013, 2015"
+        ],
+        "premios": [
+          "Bola de Ouro 2017",
+          "Craque e artilheiro do Brasileirão 2017",
+          "Artilheiro da Libertadores 2013",
+          "Artilheiro da J.League 2018"
+        ]
+      },
+      "contagem": {
+        "confederacoes": 1,
+        "libertadores": 1,
+        "liga": 1,
+        "copa_nacional": 1,
+        "estadual": 3,
+        "outros": 3,
+        "bola_ouro_br": 1,
+        "bola_prata_br": 1,
+        "craque_brasileirao": 1,
+        "artilheiro_liga": 2,
+        "melhor_torneio": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/J%C3%B4"
+      ],
+      "frase_figurinha": "Estreou pelo Corinthians aos 16 anos e virou o mais jovem a jogar e marcar pelo time profissional.",
+      "paleta": {
+        "pele": "#4a2c1a",
+        "cabelo": "#0f0f0f",
+        "camisa": "#ffffff",
+        "detalhe": "#111111",
+        "chuteira": "#00a3e0"
+      },
+      "indice": 67.5,
+      "tier_sugerido": 7,
+      "ovr": 71,
+      "cache_base": 143.49
+    },
+    {
+      "id": "diego_souza",
+      "tier": 7,
+      "tier_original": 7,
+      "estagio": 1,
+      "nome_real": "Diego Souza",
+      "nome_parodia": "Diego Souzão",
+      "posicao": "Meia-atacante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 257,
+        "jogos": 911,
+        "selecao_jogos": 7,
+        "selecao_gols": 2,
+        "titulos": [
+          "Copa do Brasil 2011",
+          "5 Gaúchos (2007, 2020 a 2023)"
+        ],
+        "premios": [
+          "Artilheiro do Brasileirão 2016 (dividido)",
+          "Maior artilheiro do futebol brasileiro em 2020 (28 gols)"
+        ]
+      },
+      "contagem": {
+        "copa_nacional": 1,
+        "estadual": 5,
+        "artilheiro_liga": 1,
+        "outros": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Diego_de_Souza_Andrade"
+      ],
+      "frase_figurinha": "Em 2020 foi o maior artilheiro do futebol brasileiro, com 28 gols, um a mais que o Gabigol.",
+      "paleta": {
+        "pele": "#b07a52",
+        "cabelo": "#1b1b1b",
+        "camisa": "#0a2a66",
+        "detalhe": "#55a8e0",
+        "chuteira": "#111111"
+      },
+      "indice": 38.7,
+      "tier_sugerido": 6,
+      "ovr": 73,
+      "cache_base": 387.42
+    },
+    {
+      "id": "fred",
+      "tier": 8,
+      "tier_original": 8,
+      "estagio": 1,
+      "nome_real": "Fred",
+      "nome_parodia": "Fredão",
+      "posicao": "Centroavante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 334,
+        "jogos": 665,
+        "selecao_jogos": 39,
+        "selecao_gols": 18,
+        "titulos": [
+          "Copa América 2007",
+          "Copa das Confederações 2013",
+          "3 Ligue 1",
+          "2 Brasileirões",
+          "Copa do Brasil",
+          "4 estaduais"
+        ],
+        "premios": [
+          "Craque do Brasileirão 2012",
+          "Artilheiro do Brasileirão 2012, 2014, 2016",
+          "Bola de Prata 2011, 2012",
+          "Chuteira de Prata da Copa das Confederações 2013"
+        ]
+      },
+      "contagem": {
+        "continental_selecao": 1,
+        "confederacoes": 1,
+        "liga": 5,
+        "copa_nacional": 1,
+        "estadual": 4,
+        "craque_brasileirao": 1,
+        "artilheiro_liga": 3,
+        "bola_prata_br": 2,
+        "selecao_campeonato": 2,
+        "outros": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Fred_(footballer,_born_1983)"
+      ],
+      "frase_figurinha": "Marcou um gol 3,17 segundos depois do pontapé inicial, um dos mais rápidos da história.",
+      "paleta": {
+        "pele": "#e0b08a",
+        "cabelo": "#3a2412",
+        "camisa": "#7b1e2b",
+        "detalhe": "#1f6b3a",
+        "chuteira": "#ffffff"
+      },
+      "indice": 104.6,
+      "tier_sugerido": 9,
+      "ovr": 75,
+      "cache_base": 1046.04
+    },
+    {
+      "id": "gabigol",
+      "tier": 9,
+      "tier_original": 9,
+      "estagio": 1,
+      "nome_real": "Gabigol",
+      "nome_parodia": "Gabigolaço",
+      "posicao": "Centroavante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 205,
+        "jogos": 476,
+        "selecao_jogos": 18,
+        "selecao_gols": 5,
+        "titulos": [
+          "Ouro olímpico 2016",
+          "2 Libertadores (2019, 2022)",
+          "2 Brasileirões",
+          "2 Copas do Brasil",
+          "4 Cariocas"
+        ],
+        "premios": [
+          "Rei da América 2019",
+          "Bola de Ouro 2019",
+          "Artilheiro do Brasileirão 2018, 2019",
+          "Artilheiro da Libertadores 2019, 2021"
+        ]
+      },
+      "contagem": {
+        "olimpico": 1,
+        "libertadores": 2,
+        "liga": 2,
+        "copa_nacional": 2,
+        "estadual": 4,
+        "melhor_continente": 1,
+        "bola_ouro_br": 1,
+        "bola_prata_br": 2,
+        "artilheiro_liga": 2,
+        "melhor_torneio": 2
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Gabriel_Barbosa"
+      ],
+      "frase_figurinha": "Em 2022 virou o jogador mais jovem a chegar a 100 gols no Brasileirão.",
+      "paleta": {
+        "pele": "#9b6a45",
+        "cabelo": "#d9b23a",
+        "camisa": "#c8102e",
+        "detalhe": "#111111",
+        "chuteira": "#ff2bd6"
+      },
+      "indice": 94.6,
+      "tier_sugerido": 8,
+      "ovr": 77,
+      "cache_base": 2824.3
+    },
+    {
+      "id": "hulk",
+      "tier": 10,
+      "tier_original": 10,
+      "estagio": 1,
+      "nome_real": "Hulk",
+      "nome_parodia": "Hulkão",
+      "posicao": "Atacante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 354,
+        "jogos": 677,
+        "selecao_jogos": 49,
+        "selecao_gols": 11,
+        "titulos": [
+          "Copa das Confederações 2013",
+          "Liga Europa 2010-11",
+          "4 Ligas portuguesas",
+          "1 Liga russa",
+          "Brasileirão 2021",
+          "Copa do Brasil 2021",
+          "5 Mineiros"
+        ],
+        "premios": [
+          "Bola de Ouro e Craque do Brasileirão 2021",
+          "Artilheiro de 4 ligas (J2, Portugal, Rússia, Brasil)"
+        ]
+      },
+      "contagem": {
+        "confederacoes": 1,
+        "uefa_secundaria": 1,
+        "liga": 6,
+        "copa_nacional": 1,
+        "estadual": 5,
+        "bola_ouro_br": 1,
+        "bola_prata_br": 1,
+        "craque_brasileirao": 1,
+        "artilheiro_liga": 3,
+        "outros": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Hulk_(footballer)"
+      ],
+      "frase_figurinha": "O apelido veio do pai, fã da série O Incrível Hulk dos anos 70.",
+      "paleta": {
+        "pele": "#a8744c",
+        "cabelo": "#111111",
+        "camisa": "#111111",
+        "detalhe": "#ffffff",
+        "chuteira": "#39ff14"
+      },
+      "indice": 109.0,
+      "tier_sugerido": 10,
+      "ovr": 79,
+      "cache_base": 7625.6
+    },
+    {
+      "id": "edmundo",
+      "tier": 11,
+      "tier_original": 11,
+      "estagio": 2,
+      "nome_real": "Edmundo",
+      "nome_parodia": "Edmundo Fera",
+      "posicao": "Atacante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 186,
+        "jogos": 414,
+        "selecao_jogos": 37,
+        "selecao_gols": 9,
+        "titulos": [
+          "Copa América 1997",
+          "3 Brasileirões (1993, 1994, 1997)",
+          "3 estaduais"
+        ],
+        "premios": [
+          "Bola de Ouro 1997",
+          "Artilheiro do Brasileirão 1997",
+          "Bola de Prata 1993, 1997",
+          "Seleção sul-americana 1995, 1997"
+        ]
+      },
+      "contagem": {
+        "continental_selecao": 1,
+        "liga": 3,
+        "estadual": 3,
+        "bola_ouro_br": 1,
+        "bola_prata_br": 2,
+        "artilheiro_liga": 1,
+        "outros": 3
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Edmundo_(footballer)"
+      ],
+      "frase_figurinha": "Em 1997, pelo Vasco, foi campeão, artilheiro e Bola de Ouro do Brasileirão.",
+      "paleta": {
+        "pele": "#c79a74",
+        "cabelo": "#1c1c1c",
+        "camisa": "#ffffff",
+        "detalhe": "#111111",
+        "chuteira": "#111111"
+      },
+      "indice": 68.7,
+      "tier_sugerido": 12,
+      "ovr": 80,
+      "cache_base": 20589.11
+    },
+    {
+      "id": "marcelinho_carioca",
+      "tier": 12,
+      "tier_original": 12,
+      "estagio": 2,
+      "nome_real": "Marcelinho Carioca",
+      "nome_parodia": "Marcelinho Pé de Anjo",
+      "posicao": "Meia",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 230,
+        "jogos": 636,
+        "selecao_jogos": 4,
+        "selecao_gols": 2,
+        "titulos": [
+          "Mundial de Clubes 2000",
+          "3 Brasileirões",
+          "Copa do Brasil 1995",
+          "7 estaduais"
+        ],
+        "premios": [
+          "Bola de Ouro 1999",
+          "Bola de Prata 1994, 1999, 2003",
+          "Seleção sul-americana 1998"
+        ]
+      },
+      "contagem": {
+        "mundial_clubes": 1,
+        "liga": 3,
+        "copa_nacional": 1,
+        "estadual": 7,
+        "bola_ouro_br": 1,
+        "bola_prata_br": 3,
+        "outros": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Marcelinho_Carioca"
+      ],
+      "frase_figurinha": "É apontado como o recordista de gols de falta da história, com 78 gols oficiais.",
+      "paleta": {
+        "pele": "#e2b48c",
+        "cabelo": "#2a1a0c",
+        "camisa": "#ffffff",
+        "detalhe": "#111111",
+        "chuteira": "#111111"
+      },
+      "indice": 59.9,
+      "tier_sugerido": 11,
+      "ovr": 81,
+      "cache_base": 55590.61
+    },
+    {
+      "id": "adriano",
+      "tier": 13,
+      "tier_original": 13,
+      "estagio": 2,
+      "nome_real": "Adriano Imperador",
+      "nome_parodia": "Imperadorzão",
+      "posicao": "Centroavante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 160,
+        "jogos": 344,
+        "selecao_jogos": 48,
+        "selecao_gols": 27,
+        "titulos": [
+          "Copa América 2004",
+          "Copa das Confederações 2005",
+          "3 Serie A italianas",
+          "2 Brasileirões"
+        ],
+        "premios": [
+          "Melhor jogador e artilheiro da Copa América 2004",
+          "Melhor jogador e artilheiro da Confederações 2005",
+          "Top 10 da Bola de Ouro 2004, 2005",
+          "Bola de Ouro 2009"
+        ]
+      },
+      "contagem": {
+        "continental_selecao": 1,
+        "confederacoes": 1,
+        "liga": 5,
+        "top10_premio": 4,
+        "melhor_torneio": 4,
+        "bola_ouro_br": 1,
+        "bola_prata_br": 1,
+        "artilheiro_liga": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Adriano_(footballer,_born_February_1982)"
+      ],
+      "frase_figurinha": "Empatou a final da Copa América de 2004 contra a Argentina aos 93 minutos, e o Brasil levou nos pênaltis.",
+      "paleta": {
+        "pele": "#4f2d19",
+        "cabelo": "#0d0d0d",
+        "camisa": "#0055a4",
+        "detalhe": "#111111",
+        "chuteira": "#ffffff"
+      },
+      "indice": 106.2,
+      "tier_sugerido": 13,
+      "ovr": 82,
+      "cache_base": 150094.64
+    },
+    {
+      "id": "roberto_carlos",
+      "tier": 14,
+      "tier_original": 14,
+      "estagio": 2,
+      "nome_real": "Roberto Carlos",
+      "nome_parodia": "Roberto Canhão",
+      "posicao": "Lateral-esquerdo",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 81,
+        "jogos": 730,
+        "selecao_jogos": 125,
+        "selecao_gols": 10,
+        "titulos": [
+          "Copa do Mundo 2002",
+          "3 Champions",
+          "2 Copas América",
+          "Copa das Confederações 1997",
+          "4 La Ligas",
+          "2 Brasileirões",
+          "2 Intercontinentais"
+        ],
+        "premios": [
+          "Vice da Bola de Ouro 2002",
+          "Vice do Melhor do Mundo FIFA 1997",
+          "Seleção da Copa 1998, 2002",
+          "FIFA 100"
+        ]
+      },
+      "contagem": {
+        "copa": 1,
+        "champions": 3,
+        "continental_selecao": 2,
+        "confederacoes": 1,
+        "liga": 6,
+        "mundial_clubes": 2,
+        "podio_premio": 2,
+        "all_star_copa": 2,
+        "uefa_time": 2,
+        "fifa100": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Roberto_Carlos"
+      ],
+      "frase_figurinha": "Em 1997, contra a França, cobrou de uns 35 metros a falta de curva que fez até o gandula se abaixar.",
+      "paleta": {
+        "pele": "#5c3620",
+        "cabelo": "#0d0d0d",
+        "camisa": "#ffffff",
+        "detalhe": "#d4af37",
+        "chuteira": "#111111"
+      },
+      "indice": 174.1,
+      "tier_sugerido": 17,
+      "ovr": 83,
+      "cache_base": 405255.52
+    },
+    {
+      "id": "cafu",
+      "tier": 15,
+      "tier_original": 15,
+      "estagio": 2,
+      "nome_real": "Cafu",
+      "nome_parodia": "Capitão Cafuzão",
+      "posicao": "Lateral-direito",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 49,
+        "jogos": 699,
+        "selecao_jogos": 142,
+        "selecao_gols": 5,
+        "titulos": [
+          "2 Copas do Mundo (1994, 2002)",
+          "2 Libertadores",
+          "Champions 2007",
+          "2 Copas América",
+          "Copa das Confederações 1997",
+          "3 ligas",
+          "2 Intercontinentais"
+        ],
+        "premios": [
+          "Melhor jogador sul-americano 1994",
+          "FIFPro World XI 2005",
+          "Seleção da Copa 2002",
+          "FIFA 100"
+        ]
+      },
+      "contagem": {
+        "copa": 2,
+        "libertadores": 2,
+        "champions": 1,
+        "continental_selecao": 2,
+        "confederacoes": 1,
+        "liga": 3,
+        "mundial_clubes": 2,
+        "melhor_continente": 1,
+        "fifpro": 1,
+        "all_star_copa": 1,
+        "fifa100": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Cafu"
+      ],
+      "frase_figurinha": "Único jogador a disputar três finais de Copa do Mundo, e as três foram seguidas.",
+      "paleta": {
+        "pele": "#4a2b18",
+        "cabelo": "#0d0d0d",
+        "camisa": "#f7d117",
+        "detalhe": "#009b3a",
+        "chuteira": "#111111"
+      },
+      "indice": 171.8,
+      "tier_sugerido": 15,
+      "ovr": 84,
+      "cache_base": 1094189.89
+    },
+    {
+      "id": "rivaldo",
+      "tier": 16,
+      "tier_original": 16,
+      "estagio": 2,
+      "nome_real": "Rivaldo",
+      "nome_parodia": "Rivalduzo",
+      "posicao": "Meia-atacante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 334,
+        "jogos": 700,
+        "selecao_jogos": 74,
+        "selecao_gols": 35,
+        "titulos": [
+          "Copa do Mundo 2002",
+          "Champions 2003",
+          "Copa América 1999",
+          "Copa das Confederações 1997",
+          "2 La Ligas",
+          "Brasileirão 1994"
+        ],
+        "premios": [
+          "Bola de Ouro 1999",
+          "Melhor do Mundo FIFA 1999",
+          "Melhor jogador e artilheiro da Copa América 1999",
+          "Seleção da Copa 1998, 2002",
+          "Bola de Ouro (Brasil) 1993, 1994",
+          "FIFA 100"
+        ]
+      },
+      "contagem": {
+        "copa": 1,
+        "champions": 1,
+        "continental_selecao": 1,
+        "confederacoes": 1,
+        "liga": 3,
+        "estadual": 1,
+        "bola_de_ouro": 1,
+        "fifa_melhor": 1,
+        "podio_premio": 1,
+        "melhor_torneio": 2,
+        "all_star_copa": 2,
+        "bola_ouro_br": 2,
+        "fifa100": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Rivaldo"
+      ],
+      "frase_figurinha": "Faz parte do grupo raro que ganhou Copa do Mundo, Champions e Bola de Ouro.",
+      "paleta": {
+        "pele": "#b5835a",
+        "cabelo": "#151515",
+        "camisa": "#a50044",
+        "detalhe": "#004d98",
+        "chuteira": "#ffffff"
+      },
+      "indice": 194.7,
+      "tier_sugerido": 19,
+      "ovr": 85,
+      "cache_base": 2954312.71
+    },
+    {
+      "id": "romario",
+      "tier": 17,
+      "tier_original": 17,
+      "estagio": 2,
+      "nome_real": "Romário",
+      "nome_parodia": "Baixinho Romarinho",
+      "posicao": "Centroavante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 597,
+        "jogos": 768,
+        "selecao_jogos": 70,
+        "selecao_gols": 55,
+        "titulos": [
+          "Copa do Mundo 1994",
+          "2 Copas América",
+          "Copa das Confederações 1997",
+          "3 Eredivisies",
+          "La Liga 1994",
+          "Brasileirão 2000"
+        ],
+        "premios": [
+          "Melhor do Mundo FIFA 1994",
+          "Melhor jogador da Copa de 1994",
+          "Bola de Ouro 1994 retroativa (France Football)",
+          "Artilheiro do Brasileirão 2000, 2001, 2005",
+          "FIFA 100"
+        ]
+      },
+      "contagem": {
+        "copa": 1,
+        "continental_selecao": 2,
+        "confederacoes": 1,
+        "liga": 5,
+        "fifa_melhor": 1,
+        "podio_premio": 1,
+        "bola_ouro_copa": 1,
+        "bola_de_ouro_retro": 1,
+        "artilheiro_liga": 3,
+        "fifa100": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Rom%C3%A1rio",
+        "https://trivela.com.br/america-do-sul/e-se-os-sul-americanos-concorressem-a-bola-de-ouro-no-inicio-france-football-revisou-premio-e-mudou-12-vencedores/"
+      ],
+      "frase_figurinha": "Um dos poucos jogadores da história com 100 gols por três clubes diferentes.",
+      "paleta": {
+        "pele": "#6e4329",
+        "cabelo": "#0d0d0d",
+        "camisa": "#ffffff",
+        "detalhe": "#000000",
+        "chuteira": "#111111"
+      },
+      "indice": 222.2,
+      "tier_sugerido": 20,
+      "ovr": 86,
+      "cache_base": 7976644.31
+    },
+    {
+      "id": "kaka",
+      "tier": 18,
+      "tier_original": 18,
+      "estagio": 2,
+      "nome_real": "Kaká",
+      "nome_parodia": "Kakazinho",
+      "posicao": "Meia-atacante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 178,
+        "jogos": 553,
+        "selecao_jogos": 92,
+        "selecao_gols": 29,
+        "titulos": [
+          "Copa do Mundo 2002",
+          "Champions 2007",
+          "Mundial de Clubes 2007",
+          "2 Copas das Confederações",
+          "Serie A 2004",
+          "La Liga 2012"
+        ],
+        "premios": [
+          "Bola de Ouro 2007",
+          "Melhor do Mundo FIFA 2007",
+          "3 FIFPro World XI",
+          "Artilheiro da Champions 2006-07",
+          "Melhor jogador da Confederações 2009"
+        ]
+      },
+      "contagem": {
+        "copa": 1,
+        "champions": 1,
+        "mundial_clubes": 1,
+        "confederacoes": 2,
+        "liga": 2,
+        "bola_de_ouro": 1,
+        "fifa_melhor": 1,
+        "fifpro": 3,
+        "uefa_time": 3,
+        "melhor_torneio": 2
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Kak%C3%A1"
+      ],
+      "frase_figurinha": "Foi artilheiro da Champions 2006-07, o mesmo ano em que ganhou a Bola de Ouro.",
+      "paleta": {
+        "pele": "#e6bb93",
+        "cabelo": "#3b2414",
+        "camisa": "#fb090b",
+        "detalhe": "#000000",
+        "chuteira": "#ffffff"
+      },
+      "indice": 157.9,
+      "tier_sugerido": 14,
+      "ovr": 87,
+      "cache_base": 21536939.63
+    },
+    {
+      "id": "ronaldinho",
+      "tier": 19,
+      "tier_original": 19,
+      "estagio": 2,
+      "nome_real": "Ronaldinho Gaúcho",
+      "nome_parodia": "Bruxinho Gaúcho",
+      "posicao": "Meia-atacante / ponta",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 238,
+        "jogos": 608,
+        "selecao_jogos": 97,
+        "selecao_gols": 33,
+        "titulos": [
+          "Copa do Mundo 2002",
+          "Champions 2006",
+          "Libertadores 2013",
+          "Copa América 1999",
+          "Copa das Confederações 2005",
+          "2 La Ligas",
+          "Serie A 2011"
+        ],
+        "premios": [
+          "Bola de Ouro 2005",
+          "2 vezes Melhor do Mundo FIFA",
+          "3 FIFPro World XI",
+          "Melhor jogador da Confederações 1999"
+        ]
+      },
+      "contagem": {
+        "copa": 1,
+        "champions": 1,
+        "libertadores": 1,
+        "continental_selecao": 1,
+        "confederacoes": 1,
+        "liga": 3,
+        "estadual": 2,
+        "bola_de_ouro": 1,
+        "fifa_melhor": 2,
+        "fifpro": 3,
+        "uefa_time": 3,
+        "melhor_torneio": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Ronaldinho"
+      ],
+      "frase_figurinha": "Ganhou o prêmio de Melhor do Mundo da FIFA duas vezes e se aposentou no grupo raro de campeões de Copa, Champions e Bola de Ouro.",
+      "paleta": {
+        "pele": "#5e381f",
+        "cabelo": "#0d0d0d",
+        "camisa": "#a50044",
+        "detalhe": "#004d98",
+        "chuteira": "#ffffff"
+      },
+      "indice": 188.1,
+      "tier_sugerido": 18,
+      "ovr": 88,
+      "cache_base": 58149737.0
+    },
+    {
+      "id": "zico",
+      "tier": 20,
+      "tier_original": 20,
+      "estagio": 2,
+      "nome_real": "Zico",
+      "nome_parodia": "Galinho",
+      "posicao": "Meia-atacante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 479,
+        "jogos": 706,
+        "selecao_jogos": 71,
+        "selecao_gols": 48,
+        "titulos": [
+          "Libertadores 1981",
+          "Intercontinental 1981",
+          "3 Brasileirões",
+          "7 Cariocas"
+        ],
+        "premios": [
+          "3 vezes melhor jogador sul-americano",
+          "Melhor jogador do mundo pela World Soccer 1983",
+          "Seleção da Copa 1982",
+          "Bola de Ouro (Brasil) 1974, 1982",
+          "Artilheiro do Brasileirão 1980, 1982",
+          "FIFA 100"
+        ]
+      },
+      "contagem": {
+        "libertadores": 1,
+        "mundial_clubes": 1,
+        "liga": 3,
+        "estadual": 7,
+        "melhor_continente": 3,
+        "melhor_mundo_imprensa": 1,
+        "all_star_copa": 1,
+        "bola_ouro_br": 2,
+        "bola_prata_br": 5,
+        "artilheiro_liga": 2,
+        "fifa100": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Zico_(footballer,_born_1953)"
+      ],
+      "frase_figurinha": "É o maior artilheiro da história do Flamengo, com 508 gols.",
+      "paleta": {
+        "pele": "#e8c09a",
+        "cabelo": "#3a2310",
+        "camisa": "#c8102e",
+        "detalhe": "#111111",
+        "chuteira": "#111111"
+      },
+      "indice": 172.0,
+      "tier_sugerido": 16,
+      "ovr": 89,
+      "cache_base": 157004289.91
+    },
+    {
+      "id": "iniesta",
+      "tier": 21,
+      "tier_original": 21,
+      "estagio": 3,
+      "nome_real": "Iniesta",
+      "nome_parodia": "Iniestinha",
+      "posicao": "Meio-campista",
+      "nacionalidade": "Espanha",
+      "stats": {
+        "gols": 79,
+        "jogos": 756,
+        "selecao_jogos": 131,
+        "selecao_gols": 13,
+        "titulos": [
+          "Copa do Mundo 2010",
+          "2 Euros",
+          "4 Champions",
+          "3 Mundiais de Clubes",
+          "9 La Ligas"
+        ],
+        "premios": [
+          "Vice da Bola de Ouro 2010",
+          "Melhor jogador da Europa 2012",
+          "Melhor jogador da Euro 2012",
+          "9 FIFPro World XI",
+          "6 seleções da UEFA"
+        ]
+      },
+      "contagem": {
+        "copa": 1,
+        "continental_selecao": 2,
+        "champions": 4,
+        "mundial_clubes": 3,
+        "liga": 9,
+        "podio_premio": 1,
+        "melhor_continente": 1,
+        "melhor_torneio": 1,
+        "fifpro": 9,
+        "uefa_time": 6
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Andr%C3%A9s_Iniesta"
+      ],
+      "frase_figurinha": "Único eleito o melhor em campo numa final de Copa, numa final de Euro e numa final de Champions.",
+      "paleta": {
+        "pele": "#f0cfb0",
+        "cabelo": "#5a3d24",
+        "camisa": "#c60b1e",
+        "detalhe": "#ffc400",
+        "chuteira": "#111111"
+      },
+      "indice": 228.0,
+      "tier_sugerido": 24,
+      "ovr": 90,
+      "cache_base": 423911582.75
+    },
+    {
+      "id": "modric",
+      "tier": 22,
+      "tier_original": 22,
+      "estagio": 3,
+      "nome_real": "Modrić",
+      "nome_parodia": "Modriquinho",
+      "posicao": "Meio-campista",
+      "nacionalidade": "Croácia",
+      "stats": {
+        "gols": 113,
+        "jogos": 913,
+        "selecao_jogos": 208,
+        "selecao_gols": 30,
+        "titulos": [
+          "6 Champions",
+          "5 Mundiais de Clubes",
+          "4 La Ligas",
+          "Vice da Copa 2018 e 3º em 2022"
+        ],
+        "premios": [
+          "Bola de Ouro 2018",
+          "The Best FIFA 2018",
+          "Melhor jogador da Copa 2018",
+          "6 FIFPro World XI"
+        ]
+      },
+      "contagem": {
+        "champions": 6,
+        "mundial_clubes": 5,
+        "liga": 4,
+        "bola_de_ouro": 1,
+        "fifa_melhor": 1,
+        "bola_ouro_copa": 1,
+        "fifpro": 6,
+        "uefa_time": 3
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Luka_Modri%C4%87"
+      ],
+      "frase_figurinha": "Sua Bola de Ouro de 2018 foi a primeira desde 2007 que não ficou com Messi nem com Cristiano.",
+      "paleta": {
+        "pele": "#f2d3b8",
+        "cabelo": "#c9a56b",
+        "camisa": "#ff0000",
+        "detalhe": "#ffffff",
+        "chuteira": "#111111"
+      },
+      "indice": 235.9,
+      "tier_sugerido": 26,
+      "ovr": 91,
+      "cache_base": 1144561273.43
+    },
+    {
+      "id": "zidane",
+      "tier": 23,
+      "tier_original": 23,
+      "estagio": 3,
+      "nome_real": "Zidane",
+      "nome_parodia": "Zizouzão",
+      "posicao": "Meia-atacante",
+      "nacionalidade": "França",
+      "stats": {
+        "gols": 126,
+        "jogos": 614,
+        "selecao_jogos": 108,
+        "selecao_gols": 31,
+        "titulos": [
+          "Copa do Mundo 1998",
+          "Euro 2000",
+          "Champions 2002",
+          "2 Intercontinentais",
+          "2 Serie A",
+          "La Liga 2003"
+        ],
+        "premios": [
+          "Bola de Ouro 1998",
+          "3 vezes Melhor do Mundo FIFA",
+          "Melhor jogador da Copa 2006",
+          "Melhor jogador da Euro 2000",
+          "FIFA 100"
+        ]
+      },
+      "contagem": {
+        "copa": 1,
+        "continental_selecao": 1,
+        "champions": 1,
+        "mundial_clubes": 2,
+        "liga": 3,
+        "bola_de_ouro": 1,
+        "fifa_melhor": 3,
+        "bola_ouro_copa": 1,
+        "melhor_torneio": 1,
+        "fifa100": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Zinedine_Zidane"
+      ],
+      "frase_figurinha": "Ganhou o prêmio de Melhor do Mundo da FIFA três vezes: 1998, 2000 e 2003.",
+      "paleta": {
+        "pele": "#d9ac84",
+        "cabelo": "#3a2a1c",
+        "camisa": "#002395",
+        "detalhe": "#ffffff",
+        "chuteira": "#111111"
+      },
+      "indice": 186.5,
+      "tier_sugerido": 21,
+      "ovr": 92,
+      "cache_base": 3090315438.26
+    },
+    {
+      "id": "beckenbauer",
+      "tier": 24,
+      "tier_original": 24,
+      "estagio": 3,
+      "nome_real": "Beckenbauer",
+      "nome_parodia": "Kaiserzão",
+      "posicao": "Líbero",
+      "nacionalidade": "Alemanha",
+      "stats": {
+        "gols": 93,
+        "jogos": 663,
+        "selecao_jogos": 103,
+        "selecao_gols": 14,
+        "titulos": [
+          "Copa do Mundo 1974",
+          "Euro 1972",
+          "3 Copas dos Campeões",
+          "Recopa Europeia 1967",
+          "Intercontinental 1976",
+          "5 Bundesligas"
+        ],
+        "premios": [
+          "2 Bolas de Ouro (1972, 1976)",
+          "Pódio da Bola de Ouro 1966, 1974, 1975",
+          "Seleção da Copa 1966, 1970, 1974",
+          "FIFA 100"
+        ]
+      },
+      "contagem": {
+        "copa": 1,
+        "continental_selecao": 1,
+        "champions": 3,
+        "uefa_secundaria": 1,
+        "mundial_clubes": 1,
+        "liga": 5,
+        "bola_de_ouro": 2,
+        "podio_premio": 3,
+        "all_star_copa": 3,
+        "fifa100": 1,
+        "outros": 5
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Franz_Beckenbauer"
+      ],
+      "frase_figurinha": "Único defensor da história a ganhar a Bola de Ouro duas vezes.",
+      "paleta": {
+        "pele": "#f3d6bd",
+        "cabelo": "#6b4a2b",
+        "camisa": "#ffffff",
+        "detalhe": "#111111",
+        "chuteira": "#111111"
+      },
+      "indice": 218.1,
+      "tier_sugerido": 23,
+      "ovr": 93,
+      "cache_base": 8343851683.31
+    },
+    {
+      "id": "cruyff",
+      "tier": 25,
+      "tier_original": 25,
+      "estagio": 3,
+      "nome_real": "Cruyff",
+      "nome_parodia": "Cruijffinho",
+      "posicao": "Atacante / meia",
+      "nacionalidade": "Holanda",
+      "stats": {
+        "gols": 327,
+        "jogos": 566,
+        "selecao_jogos": 48,
+        "selecao_gols": 33,
+        "titulos": [
+          "3 Copas dos Campeões",
+          "Intercontinental 1972",
+          "10 ligas (9 Eredivisies e La Liga 1974)",
+          "Vice da Copa 1974"
+        ],
+        "premios": [
+          "3 Bolas de Ouro (1971, 1973, 1974)",
+          "Melhor jogador da Copa 1974",
+          "5 vezes melhor jogador holandês",
+          "FIFA 100"
+        ]
+      },
+      "contagem": {
+        "champions": 3,
+        "mundial_clubes": 1,
+        "liga": 10,
+        "bola_de_ouro": 3,
+        "bola_ouro_copa": 1,
+        "fifa100": 1,
+        "outros": 5
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Johan_Cruyff"
+      ],
+      "frase_figurinha": "A partir de 1970 passou a usar a camisa 14, coisa rara para um titular na época.",
+      "paleta": {
+        "pele": "#f4dcc5",
+        "cabelo": "#7a5634",
+        "camisa": "#ff7f00",
+        "detalhe": "#ffffff",
+        "chuteira": "#111111"
+      },
+      "indice": 229.2,
+      "tier_sugerido": 25,
+      "ovr": 94,
+      "cache_base": 22528399544.94
+    },
+    {
+      "id": "ronaldo",
+      "tier": 26,
+      "tier_original": 26,
+      "estagio": 3,
+      "nome_real": "Ronaldo Fenômeno",
+      "nome_parodia": "Fenomenão",
+      "posicao": "Centroavante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 342,
+        "jogos": 482,
+        "selecao_jogos": 98,
+        "selecao_gols": 62,
+        "titulos": [
+          "2 Copas do Mundo (1994, 2002)",
+          "2 Copas América",
+          "Copa das Confederações 1997",
+          "Copa da UEFA 1998",
+          "Recopa Europeia 1997",
+          "La Liga 2003",
+          "2 Copas do Brasil"
+        ],
+        "premios": [
+          "2 Bolas de Ouro (1997, 2002)",
+          "3 vezes Melhor do Mundo FIFA",
+          "Melhor jogador da Copa 1998",
+          "Artilheiro da Copa 2002",
+          "Chuteira de Ouro europeia 1997",
+          "FIFA 100"
+        ]
+      },
+      "contagem": {
+        "copa": 2,
+        "continental_selecao": 2,
+        "confederacoes": 1,
+        "uefa_secundaria": 2,
+        "mundial_clubes": 1,
+        "liga": 1,
+        "copa_nacional": 2,
+        "estadual": 2,
+        "bola_de_ouro": 2,
+        "fifa_melhor": 3,
+        "bola_ouro_copa": 1,
+        "chuteira_copa": 1,
+        "chuteira_europeia": 1,
+        "fifa100": 1
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Ronaldo_(Brazilian_footballer)"
+      ],
+      "frase_figurinha": "Aos 21 anos virou o mais jovem a ganhar a Bola de Ouro.",
+      "paleta": {
+        "pele": "#7a4a2a",
+        "cabelo": "#0d0d0d",
+        "camisa": "#f7d117",
+        "detalhe": "#009b3a",
+        "chuteira": "#c0c0c0"
+      },
+      "indice": 277.4,
+      "tier_sugerido": 27,
+      "ovr": 95,
+      "cache_base": 60826678771.34
+    },
+    {
+      "id": "cristiano_ronaldo",
+      "tier": 27,
+      "tier_original": 27,
+      "estagio": 3,
+      "nome_real": "Cristiano Ronaldo",
+      "nome_parodia": "Cristiano Siuuu",
+      "posicao": "Atacante",
+      "nacionalidade": "Portugal",
+      "stats": {
+        "gols": 754,
+        "jogos": 1004,
+        "selecao_jogos": 234,
+        "selecao_gols": 146,
+        "titulos": [
+          "Euro 2016",
+          "2 Ligas das Nações",
+          "5 Champions",
+          "8 ligas nacionais",
+          "Mundiais de Clubes"
+        ],
+        "premios": [
+          "5 Bolas de Ouro",
+          "5 vezes Melhor do Mundo FIFA",
+          "4 Chuteiras de Ouro europeias",
+          "Artilheiro de 4 ligas diferentes"
+        ]
+      },
+      "contagem": {
+        "continental_selecao": 1,
+        "outros": 2,
+        "champions": 5,
+        "liga": 8,
+        "mundial_clubes": 4,
+        "bola_de_ouro": 5,
+        "fifa_melhor": 5,
+        "chuteira_europeia": 4,
+        "artilheiro_liga": 4
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Cristiano_Ronaldo"
+      ],
+      "frase_figurinha": "Único jogador a ser artilheiro de quatro ligas nacionais diferentes: Inglaterra, Espanha, Itália e Arábia Saudita.",
+      "paleta": {
+        "pele": "#d8a77e",
+        "cabelo": "#1a1a1a",
+        "camisa": "#ffffff",
+        "detalhe": "#d4af37",
+        "chuteira": "#ff3b3b"
+      },
+      "indice": 485.0,
+      "tier_sugerido": 28,
+      "ovr": 96,
+      "cache_base": 164232032682.61
+    },
+    {
+      "id": "maradona",
+      "tier": 28,
+      "tier_original": 28,
+      "estagio": 3,
+      "nome_real": "Maradona",
+      "nome_parodia": "Pibe Dieguito",
+      "posicao": "Meia-atacante",
+      "nacionalidade": "Argentina",
+      "stats": {
+        "gols": 293,
+        "jogos": 582,
+        "selecao_jogos": 91,
+        "selecao_gols": 34,
+        "titulos": [
+          "Copa do Mundo 1986",
+          "Mundial Sub-20 1979",
+          "Copa da UEFA 1989",
+          "2 Serie A",
+          "Argentino 1981"
+        ],
+        "premios": [
+          "Melhor jogador da Copa de 1986",
+          "Jogador do Século FIFA (dividido com Pelé)",
+          "Bolas de Ouro 1986 e 1990 retroativas (France Football)",
+          "Artilheiro da Serie A 1987-88 e de 4 torneios argentinos"
+        ]
+      },
+      "contagem": {
+        "copa": 1,
+        "sub20": 1,
+        "uefa_secundaria": 1,
+        "liga": 3,
+        "bola_ouro_copa": 1,
+        "jogador_seculo": 1,
+        "bola_de_ouro_retro": 2,
+        "artilheiro_liga": 5
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Diego_Maradona",
+        "https://trivela.com.br/america-do-sul/e-se-os-sul-americanos-concorressem-a-bola-de-ouro-no-inicio-france-football-revisou-premio-e-mudou-12-vencedores/"
+      ],
+      "frase_figurinha": "Primeiro jogador a quebrar o recorde mundial de transferência duas vezes, indo para Barcelona e depois Napoli.",
+      "paleta": {
+        "pele": "#c99668",
+        "cabelo": "#0d0d0d",
+        "camisa": "#75aadb",
+        "detalhe": "#ffffff",
+        "chuteira": "#111111"
+      },
+      "indice": 201.7,
+      "tier_sugerido": 22,
+      "ovr": 97,
+      "cache_base": 443426488243.04
+    },
+    {
+      "id": "messi",
+      "tier": 29,
+      "tier_original": 29,
+      "estagio": 3,
+      "nome_real": "Messi",
+      "nome_parodia": "Pulguinha",
+      "posicao": "Atacante",
+      "nacionalidade": "Argentina",
+      "stats": {
+        "gols": 709,
+        "jogos": 902,
+        "selecao_jogos": 208,
+        "selecao_gols": 126,
+        "titulos": [
+          "Copa do Mundo 2022",
+          "2 Copas América",
+          "Ouro olímpico 2008",
+          "4 Champions",
+          "3 Mundiais de Clubes",
+          "13 ligas nacionais"
+        ],
+        "premios": [
+          "8 Bolas de Ouro",
+          "8 vezes Melhor do Mundo FIFA",
+          "6 Chuteiras de Ouro europeias",
+          "2 vezes melhor jogador da Copa (2014, 2022)"
+        ]
+      },
+      "contagem": {
+        "copa": 1,
+        "continental_selecao": 2,
+        "olimpico": 1,
+        "champions": 4,
+        "mundial_clubes": 3,
+        "liga": 13,
+        "bola_de_ouro": 8,
+        "fifa_melhor": 8,
+        "chuteira_europeia": 6,
+        "bola_ouro_copa": 2
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Lionel_Messi"
+      ],
+      "frase_figurinha": "Primeiro jogador a ganhar duas vezes o prêmio de melhor da Copa do Mundo, em 2014 e 2022.",
+      "paleta": {
+        "pele": "#eac3a0",
+        "cabelo": "#5b3a22",
+        "camisa": "#75aadb",
+        "detalhe": "#ffffff",
+        "chuteira": "#d4af37"
+      },
+      "indice": 642.3,
+      "tier_sugerido": 29,
+      "ovr": 98,
+      "cache_base": 1197251518256.2
+    },
+    {
+      "id": "pele",
+      "tier": 30,
+      "tier_original": 30,
+      "estagio": 3,
+      "nome_real": "Pelé",
+      "nome_parodia": "Edsinho, o Rei",
+      "posicao": "Atacante",
+      "nacionalidade": "Brasil",
+      "stats": {
+        "gols": 683,
+        "jogos": 739,
+        "selecao_jogos": 92,
+        "selecao_gols": 77,
+        "titulos": [
+          "3 Copas do Mundo (1958, 1962, 1970)",
+          "2 Libertadores",
+          "2 Intercontinentais",
+          "6 Brasileirões",
+          "10 Paulistas"
+        ],
+        "premios": [
+          "Melhor jogador da Copa de 1970",
+          "Jogador do Século FIFA",
+          "Atleta do Século do COI",
+          "7 Bolas de Ouro retroativas (France Football)",
+          "Bola de Ouro honorária da FIFA",
+          "1.279 gols contando amistosos (Guinness)"
+        ]
+      },
+      "contagem": {
+        "copa": 3,
+        "libertadores": 2,
+        "mundial_clubes": 2,
+        "liga": 6,
+        "estadual": 10,
+        "bola_ouro_copa": 1,
+        "jogador_seculo": 2,
+        "bola_de_ouro_retro": 7,
+        "outros": 5
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Pel%C3%A9",
+        "https://trivela.com.br/america-do-sul/e-se-os-sul-americanos-concorressem-a-bola-de-ouro-no-inicio-france-football-revisou-premio-e-mudou-12-vencedores/"
+      ],
+      "frase_figurinha": "Com 17 anos e 249 dias, virou o mais jovem a ganhar uma Copa do Mundo, em 1958.",
+      "paleta": {
+        "pele": "#4a2a17",
+        "cabelo": "#0d0d0d",
+        "camisa": "#ffffff",
+        "detalhe": "#111111",
+        "chuteira": "#d4af37"
+      },
+      "indice": 460.8,
+      "tier_sugerido": 30,
+      "ovr": 99,
+      "cache_base": 3232579099291.75
+    }
+  ]
+}
