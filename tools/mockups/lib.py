@@ -167,6 +167,69 @@ PLAYERS = {
                  extra=["mustache", "beard", "bags"],
                  f=dict(head="egg", hs=1.06, wr=1.0, eyes="sleepy", es=0.34, brows="thick", nose="big",
                         mouth="grin", ear=1.05, hair="receding", hl=0.8, sd=0.15)),
+
+    # ---------------------------------------------------------------- estágio 2: Estádio brasileiro
+    # Taffarel: goleiro do tetra. Branco, cabelo castanho no estilo mullet dos anos 90, cara tranquila.
+    "taffarel": dict(nome="TAFFARELZÃO", skin="#f0cfae", hair="#4a3018",
+                     shirt="#2a5bd7", pattern=("chevron", ["#2a5bd7", "#f7d117"]), shorts="#111111",
+                     socks="#2a5bd7", boots="#111111", num="1", build="tall", extra=["gloves", "stubble"],
+                     f=dict(head="long", hs=1.0, wr=0.92, eyes="narrow", es=0.33, brows="thin", nose="long",
+                            mouth="smile", ear=1.0, hair="long", hl=0.55, len=0.35, sd=0.05)),
+    # Adriano: o Imperador. Pele bem escura, cabeça raspada, corpão, olhar de quem vai bater forte.
+    "adriano": dict(nome="IMPERADORZÃO", skin="#4f2d19", hair="#0d0d0d",
+                    shirt="#0055a4", pattern=("stripes", ["#0055a4", "#111111"]), shorts="#111111",
+                    socks="#111111", boots="#ffffff", num="10", build="muscle", extra=["stubble"],
+                    f=dict(head="square", hs=1.02, wr=1.06, eyes="narrow", es=0.33, brows="thick", nose="wide",
+                           mouth="smirk", ear=0.95, hair="shaved", hl=0.6)),
+    # Thiago Silva: o Monstro. Pele morena, cabelo bem curto, barba curta, alto e sereno.
+    "thiago_silva": dict(nome="MONSTRÃO", skin="#7a4a2e", hair="#0d0d0d",
+                         shirt="#7b1e2b", pattern=("stripes", ["#7b1e2b", "#ffffff", "#1f6b3a"]), shorts="#ffffff",
+                         socks="#7b1e2b", boots="#ffffff", num="3", build="tall", extra=["chinstrap"],
+                         f=dict(head="egg", hs=1.0, wr=0.96, eyes="big", es=0.33, brows="thin", nose="wide",
+                                mouth="smile", ear=1.05, hair="buzz", hl=0.7)),
+    # Roberto Carlos: careca, baixinho e coxa de canhão. Sorrisão.
+    "roberto_carlos": dict(nome="ROBERTO CANHÃO", skin="#5c3620", hair="#0d0d0d",
+                           shirt="#ffffff", pattern=("yoke", ["#ffffff", "#f2f2f2"]), shorts="#ffffff",
+                           socks="#ffffff", boots="#111111", num="6", build="chunky", trim="#d4af37",
+                           extra=[],
+                           f=dict(head="round", hs=0.98, wr=1.06, eyes="big", es=0.35, brows="thick", nose="wide",
+                                  mouth="grin", ear=1.1, hair="bald", hl=0.6)),
+    # Cafu: o capitão do penta. Pele escura, cabeça raspada, sorriso aberto, de amarelo.
+    "cafu": dict(nome="CAPITÃO CAFUZÃO", skin="#4a2b18", hair="#0d0d0d",
+                 shirt="#f7d117", pattern=("solid", []), shorts="#1d4f91", socks="#ffffff",
+                 boots="#111111", num="2", build="slim", trim="#009b3a", num_color="#009b3a", extra=["stubble"],
+                 f=dict(head="long", hs=1.02, wr=0.9, eyes="big", es=0.35, brows="raised", nose="wide",
+                        mouth="grin", ear=1.15, hair="shaved", hl=0.6)),
+    # Rivaldo: rosto comprido, cabelo curtinho, orelhas grandes, sério.
+    "rivaldo": dict(nome="RIVALDUZO", skin="#b5835a", hair="#151515",
+                    shirt="#a50044", pattern=("stripes", ["#a50044", "#004d98"]), shorts="#004d98",
+                    socks="#004d98", boots="#ffffff", num="10", build="slim", extra=["stubble"],
+                    f=dict(head="long", hs=1.08, wr=0.84, eyes="sleepy", es=0.33, brows="thin", nose="long",
+                           mouth="flat", ear=1.3, hair="buzz", hl=0.72)),
+    # Romário: o Baixinho. Pele morena, cabelo curto, olhar de quem já sabe onde vai fazer o gol.
+    "romario": dict(nome="BAIXINHO ROMARINHO", skin="#6e4329", hair="#0d0d0d",
+                    shirt="#ffffff", pattern=("sash", ["#ffffff", "#111111"]), shorts="#111111",
+                    socks="#111111", boots="#111111", num="11", build="slim", extra=["stubble"],
+                    f=dict(head="round", hs=0.94, wr=0.98, eyes="narrow", es=0.33, brows="angry", nose="wide",
+                           mouth="smirk", ear=0.95, hair="cropped", hl=0.66)),
+    # Kaká: branco, cabelo castanho certinho de lado, sorriso de bom moço.
+    "kaka": dict(nome="KAKAZINHO", skin="#e6bb93", hair="#3b2414",
+                 shirt="#fb090b", pattern=("stripes", ["#fb090b", "#111111"]), shorts="#ffffff",
+                 socks="#111111", boots="#ffffff", num="22", build="tall", extra=[],
+                 f=dict(head="egg", hs=1.0, wr=0.95, eyes="big", es=0.35, brows="thin", nose="button",
+                        mouth="smile", ear=1.0, hair="slick", hl=0.5, sd=0.05)),
+    # Ronaldinho: o Bruxo. Cabelo comprido cacheado com faixa, o sorrisão dentuço.
+    "ronaldinho": dict(nome="BRUXINHO GAÚCHO", skin="#5e381f", hair="#0d0d0d",
+                       shirt="#a50044", pattern=("stripes", ["#a50044", "#004d98"]), shorts="#004d98",
+                       socks="#004d98", boots="#ffffff", num="10", build="slim", extra=["headband"],
+                       f=dict(head="long", hs=1.0, wr=0.9, eyes="big", es=0.36, brows="raised", nose="wide",
+                              mouth="toothy", ear=1.0, hair="locks", hl=0.62, len=1.0)),
+    # Zico: o Galinho. Branco, cabelo cacheado dos anos 80, rosto fino.
+    "zico": dict(nome="GALINHO", skin="#e8c09a", hair="#3a2310",
+                 shirt="#c8102e", pattern=("hoops", ["#c8102e", "#111111"]), shorts="#ffffff",
+                 socks="#111111", boots="#111111", num="10", build="slim", extra=[],
+                 f=dict(head="long", hs=0.98, wr=0.86, eyes="big", es=0.34, brows="thin", nose="long",
+                        mouth="smile", ear=1.0, hair="afro", hl=0.6)),
 }
 
 

@@ -9,9 +9,10 @@ extends RefCounted
 
 ## A escada, do mais fraco ao teto. Os degraus do meio são sorteados entre os níveis
 ## abaixo do teto, então a escada muda a cada Peneira (não é sempre a mesma sequência).
-static func escada(maior: int, rng: RandomNumberGenerator, degraus: int = 5, alcance: int = 7) -> Array[int]:
-	var topo := maxi(1, maior)
-	var piso := maxi(1, topo - maxi(1, alcance))
+## `base` é o primeiro tier do estágio: a escada nunca desce para o estágio de baixo.
+static func escada(maior: int, rng: RandomNumberGenerator, degraus: int = 5, alcance: int = 7, base: int = 1) -> Array[int]:
+	var topo := maxi(base, maior)
+	var piso := maxi(base, topo - maxi(1, alcance))
 	var sorteio: Array[int] = []
 	for t in range(piso, topo):
 		sorteio.append(t)

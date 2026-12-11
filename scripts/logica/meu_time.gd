@@ -163,3 +163,17 @@ static func time_rival(nome: String, contra: Dictionary) -> Dictionary:
 		t = limpar(t)
 		tentativas += 1
 	return limpar(t)
+
+
+## Um clube de verdade (de mentirinha) entrando em campo contra o nosso: se a camisa
+## principal bate com a nossa, ele joga com a segunda camisa (cores trocadas).
+static func uniforme_visitante(t: Dictionary, contra: Dictionary) -> Dictionary:
+	var r := limpar(t)
+	var nosso := String(limpar(contra)["cor1"])
+	if String(r["cor1"]) == nosso:
+		var c1 := String(r["cor1"])
+		r["cor1"] = r["cor2"]
+		r["cor2"] = c1
+	if String(r["cor1"]) == nosso:
+		r["cor1"] = "#ffffff" if nosso != "#ffffff" else "#111111"
+	return limpar(r)

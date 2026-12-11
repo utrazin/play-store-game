@@ -51,6 +51,8 @@ var rival_nome := "Rua de Cima FC"
 var _time_rival: Dictionary = {}
 var _kit_rival: Dictionary = {}
 var rival_forca := 4
+## O clube de mentirinha do rival (estágio 2 em diante). Vazio: time do bairro inventado pelo nome.
+var rival_time: Dictionary = {}
 var chance := 0.5
 var premio_vitoria := 0.0
 var premio_consolo := 0.0
@@ -220,7 +222,8 @@ func abrir(resposta: Callable) -> void:
 	_modo = ""
 	_t = 0.0
 	_escuro = 0.0
-	_time_rival = MeuTime.time_rival(rival_nome, Estado.meu_time)
+	_time_rival = MeuTime.uniforme_visitante(rival_time, Estado.meu_time) if not rival_time.is_empty() \
+		else MeuTime.time_rival(rival_nome, Estado.meu_time)
 	_kit_rival = MeuTime.kit(_time_rival)
 	var tw := create_tween()
 	tw.tween_property(self, "_escuro", 1.0, 0.25)
@@ -307,8 +310,9 @@ func _nosso_nome() -> String:
 
 
 func _id_rival(i: int) -> String:
-	# rosto dos adversários: boleiros da Várzea perto da força deles, sempre os mesmos no mesmo racha
-	var base := clampi(int(rival_forca / 3.0) - 1 + i, 1, 10)
+	# rosto dos adversários: boleiros do estágio perto da força deles, sempre os mesmos no mesmo racha
+	var f := GameData.estagio_faixa(Estado.estagio)
+	var base := clampi(int(rival_forca / 3.0) - 1 + i, f[0], f[1])
 	var j := GameData.jogador_por_tier(base)
 	return String(j.get("id", "leo_pele"))
 

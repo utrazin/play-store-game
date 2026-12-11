@@ -73,6 +73,34 @@ def draw_head(p, cx, cy, hr, hrx, sw, look, sil, C):
     o = []
     hp = head_path(cx, cy, hrx, hr, sh)
     bh = sh[4]
+    # cabelo comprido: a massa de trás vem antes das orelhas e da cabeça
+    style0 = F.get("hair", "buzz")
+    if hair and style0 in ("long", "locks"):
+        lb = F.get("len", 1.0)
+        yb = cy + hr * (0.55 + 0.5 * lb)
+        L, R_ = cx - hrx * 1.12, cx + hrx * 1.12
+        if style0 == "long":
+            d = (f'M {cx-hrx*0.9:.1f} {cy-hr*0.9:.1f} C {L-8:.1f} {cy-hr*0.2:.1f} {L-6:.1f} {yb-hr*0.3:.1f} {L+6:.1f} {yb:.1f} '
+                 f'Q {cx-hrx*0.55:.1f} {yb+10:.1f} {cx-hrx*0.3:.1f} {yb-8:.1f} Q {cx:.1f} {yb+6:.1f} {cx+hrx*0.3:.1f} {yb-8:.1f} '
+                 f'Q {cx+hrx*0.55:.1f} {yb+10:.1f} {R_-6:.1f} {yb:.1f} C {R_+6:.1f} {yb-hr*0.3:.1f} {R_+8:.1f} {cy-hr*0.2:.1f} {cx+hrx*0.9:.1f} {cy-hr*0.9:.1f} Z')
+            o.append(f'<path d="{d}" fill="{C(hair)}" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>')
+            if not sil:
+                for k in (-1, 1):
+                    o.append(f'<path d="M {cx+k*hrx*1.0:.1f} {cy-hr*0.1:.1f} Q {cx+k*hrx*1.08:.1f} {cy+hr*0.5:.1f} {cx+k*hrx*0.98:.1f} {yb-hr*0.15:.1f}" stroke="{_shade(hair,1.5)}" stroke-width="4" opacity="0.4" fill="none" stroke-linecap="round"/>')
+        else:
+            pts = []
+            for i in range(9):
+                t = i / 8.0
+                yy = cy - hr * 0.6 + (yb - (cy - hr * 0.6)) * t
+                pts.append((L + 4 - 6 * math.sin(t * 3.1), yy, 17))
+                pts.append((R_ - 4 + 6 * math.sin(t * 3.1), yy, 17))
+            for i in range(5):
+                pts.append((cx - hrx * 0.8 + i * hrx * 0.4, yb + 2 - 6 * (i % 2), 17))
+            for (xx, yy, rr) in pts:
+                o.append(f'<circle cx="{xx:.1f}" cy="{yy:.1f}" r="{rr+sw/2:.1f}" fill="{INK}"/>')
+            o.append(f'<rect x="{L:.1f}" y="{cy-hr*0.6:.1f}" width="{R_-L:.1f}" height="{yb-cy+hr*0.6:.1f}" fill="{C(hair)}"/>')
+            for (xx, yy, rr) in pts:
+                o.append(f'<circle cx="{xx:.1f}" cy="{yy:.1f}" r="{rr-sw/2:.1f}" fill="{C(hair)}"/>')
     # orelhas
     es_ = F.get("ear", 1.0)
     for side in (-1, 1):
@@ -115,7 +143,7 @@ def draw_head(p, cx, cy, hr, hrx, sw, look, sil, C):
     style = F.get("hair", "buzz")
     hl = F.get("hl", 0.56)
     sd = F.get("sd", 0.0)
-    if hair and style in ("buzz", "afro", "curly", "crest", "slick", "receding", "shaved", "cropped", "twotone"):
+    if hair and style in ("buzz", "afro", "curly", "crest", "slick", "receding", "shaved", "cropped", "twotone", "long", "locks"):
         col = C("#2e2218" if style == "crest" else hair)
         if style == "receding":
             line = (f'M {cx-hrx-20:.1f} {cy+hr*sd:.1f} L {cx-hrx*0.9:.1f} {cy-hr*0.25:.1f} '
@@ -179,6 +207,21 @@ def draw_head(p, cx, cy, hr, hrx, sw, look, sil, C):
         if not sil:
             for (xx, yy, rr) in pts[::2]:
                 o.append(f'<path d="M {xx-6:.1f} {yy-3:.1f} q 6 -6 12 0" stroke="#fff" stroke-width="3" opacity="0.18" fill="none"/>')
+    if style == "locks":
+        pts = []
+        for i in range(9):
+            t = 0.1 + 0.8 * i / 8
+            x, y, nx, ny = top_point(cx, cy, hrx, hr, sh, t)
+            pts.append((x + nx * 4, y + ny * 4 + hr * (1.0 - F.get("hl", 0.6)) * 0.0, 13 + 2 * (i % 2)))
+        for (xx, yy, rr) in pts:
+            o.append(f'<circle cx="{xx:.1f}" cy="{yy:.1f}" r="{rr+sw/2:.1f}" fill="{INK}"/>')
+        for (xx, yy, rr) in pts:
+            o.append(f'<circle cx="{xx:.1f}" cy="{yy:.1f}" r="{rr-sw/2:.1f}" fill="{C(hair)}"/>')
+        if not sil:
+            for (xx, yy, rr) in pts[::2]:
+                o.append(f'<path d="M {xx-5:.1f} {yy-2:.1f} q 5 -5 10 0" stroke="#fff" stroke-width="3" opacity="0.18" fill="none"/>')
+    if style == "bald" and not sil:
+        o.append(f'<ellipse cx="{cx-hrx*0.25:.1f}" cy="{cy-hr*0.95:.1f}" rx="{hrx*0.28:.1f}" ry="{hr*0.12:.1f}" fill="#fff" opacity="0.35"/>')
     if style == "twotone" and F.get("top_curls"):
         tcol = C(F.get("top_col", "#e8c766"))
         pts = []

@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_testar_partida()
 	_testar_time()
 	_testar_cachorro()
+	_testar_estagios()
 	if _falhas == 0:
 		print("OK: todos os testes passaram")
 	else:
@@ -174,8 +175,21 @@ func _testar_save() -> void:
 	# a economia mudou na rodada 5: save da versão 1 recomeça do zero
 	_checar(Est.migrar({"moedas": 10}).is_empty(), "save sem versão é descartado")
 	_checar(Est.migrar({"versao": 1, "moedas": 10}).is_empty(), "save da versão 1 é descartado")
+	# estágios: o campo de cada um é guardado, e o save da versão 2 (só Várzea) continua valendo
+	a.estagio = 2
+	a.estagio_max = 2
+	a.campos = {"1": [{"tier": 9, "x": 400.0, "y": 1000.0}]}
+	var c: Node = Est.new()
+	c.desserializar(Est.migrar(JSON.parse_string(JSON.stringify(a.serializar()))))
+	_checar(int(c.estagio) == 2 and int(c.estagio_max) == 2, "save guarda o estágio")
+	_checar((c.campos.get("1", []) as Array).size() == 1 and int(c.campos["1"][0]["tier"]) == 9, "save guarda o campo da Várzea enquanto está no Estádio")
+	var v2 := Est.migrar({"versao": 2, "moedas": 10, "campo": [{"tier": 5, "x": 1.0, "y": 2.0}]})
+	_checar(int(v2.get("versao", 0)) == 3 and int(v2.get("estagio", 0)) == 1, "save da versão 2 vira estágio 1")
+	c.desserializar(v2)
+	_checar(int(c.estagio) == 1 and c.campo.size() == 1 and c.campos.is_empty(), "save da versão 2 mantém o campo")
 	a.free()
 	b.free()
+	c.free()
 
 
 func _testar_caixote() -> void:
@@ -556,3 +570,54 @@ func _testar_cachorro() -> void:
 	for p: String in pelagens:
 		_checar(ResourceLoader.exists("res://art/varzea/cachorros/%s.png" % p), "arte do cachorro " + p)
 		_checar(ResourceLoader.exists("res://art/varzea/cachorros/%s_passo.png" % p), "arte do passo do cachorro " + p)
+
+
+func _testar_estagios() -> void:
+	var est: Array = _ler("res://data/stages.json").get("estagios", [])
+	_checar(est.size() == 3, "são 3 estágios")
+	var ant := 0
+	for e: Dictionary in est:
+		var t: Array = e["tiers"]
+		_checar(int(t[0]) == ant + 1, "estágio %d começa logo depois do anterior" % int(e["id"]))
+		ant = int(t[1])
+	_checar(bool(est[0].get("pronto", false)) and bool(est[1].get("pronto", false)), "Várzea e Estádio estão prontos")
+	_checar(not bool(est[2].get("pronto", true)), "Noite europeia ainda não está pronta")
+	# o caixote e a Peneira do Estádio ficam dentro do Estádio
+	for i in 30:
+		var r := Economia.tier_caixote(15, randf(), 0.3, 0.1, 0, 12, 11)
+		_checar(int(r[0]) >= 11 and int(r[0]) <= 14, "caixote do Estádio traz nível do Estádio")
+	_checar(int(Economia.tier_caixote(12, 0.001, 0.5, 0.5, 0, 12, 11)[0]) == 11, "no começo do Estádio o caixote traz o primeiro de lá")
+	_checar(Economia.tier_peneira(12, 0.0, 5, 3, [0.5, 0.3, 0.2], 11) == 11, "Peneira do Estádio não desce para a Várzea")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var e2: Array[int] = Peneira.escada(16, rng, 5, 7, 11)
+	_checar(e2[0] >= 11 and e2[e2.size() - 1] == 16, "escada da Peneira do Estádio fica no Estádio")
+	# juntar dois do topo
+	_checar(Economia.tier_da_fusao(10, 10, 11) == 11, "dois do topo da Várzea sobem para o Estádio")
+	_checar(Economia.tier_da_fusao(20, 20, 20) == -1, "topo do Estádio não sobe enquanto a Noite europeia não chega")
+	# clubes de mentirinha
+	var clubes: Array = _ler("res://data/clubes.json").get("estagio_2", [])
+	_checar(clubes.size() == 20, "são 20 clubes na Série A (achei %d)" % clubes.size())
+	var nomes := {}
+	for c: Dictionary in clubes:
+		var l := MeuTime.limpar(c)
+		_checar(l["nome"] == c["nome"] and l["forma"] == c["forma"] and l["simbolo"] == c["simbolo"]
+			and l["padrao"] == c["padrao"] and l["cor1"] == c["cor1"] and l["cor2"] == c["cor2"], "clube %s usa opções válidas" % c["nome"])
+		_checar(not nomes.has(c["nome"]), "clube %s aparece uma vez só" % c["nome"])
+		nomes[c["nome"]] = true
+	var nosso := {"nome": "Unidos", "cor1": "#c8102e", "cor2": "#111111"}
+	var vis := MeuTime.uniforme_visitante({"nome": "Rival", "cor1": "#c8102e", "cor2": "#ffffff"}, nosso)
+	_checar(vis["cor1"] != "#c8102e", "rival com a mesma camisa joga com a segunda")
+	# a arte do Estádio
+	var sprites := _ler("res://art/varzea/sprites.json")
+	for nome: String in ["estadio/fundo_1920", "estadio/fundo_2400", "estadio/kombi", "estadio/placar",
+			"estadio/plaquinha", "estadio/placa_estagio"]:
+		_checar(sprites.has(nome) and ResourceLoader.exists("res://art/varzea/%s.png" % nome), "arte %s existe" % nome)
+	var jogs: Array = _ler("res://data/players.json").get("jogadores", [])
+	for j: Dictionary in jogs:
+		if int(j["estagio"]) != 2:
+			continue
+		for pose: String in ["parado", "stand", "run", "juggle", "celebrate"]:
+			_checar(sprites.has("jogadores/%s_%s_d" % [j["id"], pose]), "sprite de %s (%s) existe" % [j["id"], pose])
+		_checar(sprites.has("racha/%s_parado_e" % j["id"]), "sprite de racha de %s existe" % j["id"])
+

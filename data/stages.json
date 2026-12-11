@@ -1,8 +1,8 @@
 {
-  "_sobre": "Estágios do jogo. Cenários e nomes são fictícios: nada de marcas, estádios reais ou escudos.",
+  "_sobre": "Estágios do jogo. Cenários e nomes são fictícios: nada de marcas, estádios reais ou escudos. 'pronto' = já dá para jogar (o estágio 3 ainda não tem arte). 'arte' = prefixo dos sprites do estágio.",
   "estagios": [
-    {"id": 1, "nome": "Várzea", "tiers": [1, 10], "paleta": {"primaria": "#c4622d", "secundaria": "#f29e4c", "destaque": "#2b1b10"}, "particula_merge": "poeira"},
-    {"id": 2, "nome": "Estádio brasileiro", "tiers": [11, 20], "paleta": {"primaria": "#009b3a", "secundaria": "#fedf00", "destaque": "#002776"}, "particula_merge": "papel_picado"},
-    {"id": 3, "nome": "Noite europeia", "tiers": [21, 30], "paleta": {"primaria": "#0b1a3a", "secundaria": "#d4af37", "destaque": "#e8eefc"}, "particula_merge": "fogos"}
+    {"id": 1, "nome": "Várzea", "tiers": [1, 10], "paleta": {"primaria": "#c4622d", "secundaria": "#f29e4c", "destaque": "#2b1b10"}, "particula_merge": "poeira", "pronto": true, "arte": "", "placa": "VÁRZEA"},
+    {"id": 2, "nome": "Estádio brasileiro", "tiers": [11, 20], "paleta": {"primaria": "#009b3a", "secundaria": "#fedf00", "destaque": "#002776"}, "particula_merge": "papel_picado", "pronto": true, "arte": "estadio/", "placa": "ESTÁDIO"},
+    {"id": 3, "nome": "Noite europeia", "tiers": [21, 30], "paleta": {"primaria": "#0b1a3a", "secundaria": "#d4af37", "destaque": "#e8eefc"}, "particula_merge": "fogos", "pronto": false, "arte": "", "placa": "NOITE EUROPEIA"}
   ]
 }

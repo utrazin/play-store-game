@@ -7,6 +7,7 @@ const ARQ_CONFIG := "res://data/config.json"
 const ARQ_BALANCO := "res://data/balance.json"
 const ARQ_UPGRADES := "res://data/upgrades.json"
 const ARQ_ESTAGIOS := "res://data/stages.json"
+const ARQ_CLUBES := "res://data/clubes.json"
 const ARQ_SPRITES := "res://art/varzea/sprites.json"
 const PASTA_ARTE := "res://art/varzea/"
 
@@ -17,6 +18,8 @@ var upgrades: Array[Dictionary] = []
 ## Ramos da árvore de melhorias (olheiro, treino, estrutura), na ordem das colunas.
 var ramos: Array[Dictionary] = []
 var estagios: Array[Dictionary] = []
+## Clubes de mentirinha de cada estágio (data/clubes.json): "estagio_2" -> [MeuTime...]
+var clubes: Dictionary = {}
 var sprites: Dictionary = {}
 ## tier -> cachê por segundo (cache_base de players.json)
 var cache_por_tier: Dictionary = {}
@@ -52,6 +55,7 @@ func carregar() -> void:
 	estagios.clear()
 	for e: Variant in _ler_json(ARQ_ESTAGIOS).get("estagios", []):
 		estagios.append(e as Dictionary)
+	clubes = _ler_json(ARQ_CLUBES)
 
 
 func nome_exibido(jogador: Dictionary) -> String:
@@ -74,11 +78,55 @@ func upgrade(id: String) -> Dictionary:
 	return {}
 
 
-## Maior tier liberado no protótipo: o topo do estágio 1 (Várzea).
+## Maior tier do estágio 1 (Várzea). Para o estágio em jogo, use estagio_faixa().
 func tier_max_liberado() -> int:
-	if estagios.is_empty():
-		return 10
-	return int((estagios[0]["tiers"] as Array)[1])
+	return estagio_faixa(1)[1]
+
+
+# ------------------------------------------------------------------ estágios
+
+func estagio(id: int) -> Dictionary:
+	for e: Dictionary in estagios:
+		if int(e["id"]) == id:
+			return e
+	return {}
+
+
+## [primeiro tier, último tier] do estágio.
+func estagio_faixa(id: int) -> Array[int]:
+	var f: Array[int] = [1, 10]
+	var e := estagio(id)
+	if not e.is_empty():
+		var t: Array = e["tiers"]
+		f[0] = int(t[0])
+		f[1] = int(t[1])
+	return f
+
+
+## Já dá para jogar o estágio (tem arte e jogadores prontos)?
+func estagio_pronto(id: int) -> bool:
+	return bool(estagio(id).get("pronto", false))
+
+
+## Prefixo dos sprites do estágio ("" na Várzea, "estadio/" no Estádio).
+func prefixo_arte(id: int) -> String:
+	return String(estagio(id).get("arte", ""))
+
+
+func estagio_do_tier(tier: int) -> int:
+	for e: Dictionary in estagios:
+		var t: Array = e["tiers"]
+		if tier >= int(t[0]) and tier <= int(t[1]):
+			return int(e["id"])
+	return 1
+
+
+## Os clubes de mentirinha que dá para escolher ao subir para o estágio.
+func clubes_do_estagio(id: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c: Variant in clubes.get("estagio_%d" % id, []):
+		out.append(MeuTime.limpar(c as Dictionary))
+	return out
 
 
 func bal(chave: String, padrao: Variant) -> Variant:

@@ -42,6 +42,11 @@ func _ready() -> void:
 	add_child(_porta)
 
 
+## A Kombi do estágio (a verde do Estádio tem o mesmo tamanho e a mesma porta).
+func aplicar_tema(prefixo: String) -> void:
+	GameData.aplicar(_corpo, prefixo + "kombi")
+
+
 ## A buzina e a dica ficam numa camada de cima (para os boleiros não taparem).
 func montar_balao(camada: Node2D) -> void:
 	_buzina = GameData.sprite("bibi_0")

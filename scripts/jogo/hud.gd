@@ -42,17 +42,23 @@ var _coletes: Node2D
 var _em_campo := -1
 var _vagas := -1
 var _prancheta: Sprite2D
+var _placar: Sprite2D
+var _placa_estagio: Sprite2D
+## Prefixo dos sprites do estágio ("" na Várzea, "estadio/" no Estádio).
+var _prefixo := ""
 var _contador: Node2D
 var _contador_txt: Label
 var _contador_n := -1
 
 
 func _ready() -> void:
-	add_child(GameData.sprite("placar"))
+	_placar = GameData.sprite("placar")
+	add_child(_placar)
 	_placas = Node2D.new()
 	_placas.draw.connect(_desenhar_pontos)
 	add_child(_placas)
-	add_child(GameData.sprite("placa_estagio"))
+	_placa_estagio = GameData.sprite("placa_estagio")
+	add_child(_placa_estagio)
 
 	_fita = Node2D.new()
 	_fita.position = FITA_CENTRO
@@ -94,6 +100,35 @@ func posicionar(h: float) -> void:
 	if _prancheta:
 		_prancheta.position = Vector2(0, h - 370)
 		_contador.position = Vector2(492, h - 220)
+
+
+# ------------------------------------------------------------------ tema do estágio
+
+## Troca o placar, as plaquinhas, a placa do estágio e a fita pelo jeito do estágio.
+## Na Várzea: tábua com plaquinhas penduradas e fita crepe na vaquinha.
+## No Estádio: placar eletrônico com números de LED e visor no cofre de aço.
+func aplicar_tema(prefixo: String) -> void:
+	_prefixo = prefixo
+	GameData.aplicar(_placar, prefixo + "placar")
+	GameData.aplicar(_placa_estagio, prefixo + "placa_estagio")
+	var digital := prefixo != ""
+	if digital:
+		_fita.position = Vector2(892, 172)
+		_fita.rotation = 0.0
+		_valor_fita.add_theme_font_override("font", Texto.ANTON)
+		_valor_fita.add_theme_color_override("font_color", Color("#9ff0c0"))
+	else:
+		_fita.position = FITA_CENTRO
+		_fita.rotation = deg_to_rad(-4.0)
+		_valor_fita.add_theme_font_override("font", Texto.MARKER)
+		_valor_fita.add_theme_color_override("font_color", Color("#1a6b2a"))
+	_ultimo_valor_fita = ""
+	_texto_placar = ""
+	_lista_placas.clear()
+
+
+func _digital() -> bool:
+	return _prefixo != ""
 
 
 # ------------------------------------------------------------------ placar
@@ -148,12 +183,13 @@ func _montar_placas(digitos: String, sufixo: String) -> void:
 			pontos.append(Vector2(x + 10.0, 130.0))
 			x += PONTO_PASSO
 			continue
-		var placa := GameData.sprite("plaquinha")
+		var placa := GameData.sprite(_prefixo + "plaquinha")
 		placa.position = Vector2(x + 48.0, 0)
-		placa.rotation = deg_to_rad(ROTS[i % ROTS.size()])
+		placa.rotation = 0.0 if _digital() else deg_to_rad(ROTS[i % ROTS.size()])
 		placa.set_meta("rot", placa.rotation)
 		placa.set_meta("t", 0)
-		var r := Texto.rotulo(ch, Texto.ANTON, 104, Texto.CREME, Vector2(2, 122), Texto.Ancora.MEIO, 0, Texto.TINTA, 120.0)
+		var cor_num := Color("#ffd23f") if _digital() else Texto.CREME
+		var r := Texto.rotulo(ch, Texto.ANTON, 104, cor_num, Vector2(2, 122), Texto.Ancora.MEIO, 0, Texto.TINTA, 120.0)
 		placa.add_child(r)
 		_placas.add_child(placa)
 		_lista_placas.append(placa)
@@ -172,6 +208,11 @@ func _balancar(placa: Sprite2D) -> void:
 	if agora - int(placa.get_meta("t", 0)) < 450:
 		return
 	placa.set_meta("t", agora)
+	if _digital():
+		# no placar eletrônico o número vira como plaquinha de aeroporto
+		placa.scale = Vector2(1.0, 0.2)
+		placa.create_tween().tween_property(placa, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		return
 	var base := float(placa.get_meta("rot", 0.0))
 	placa.rotation = base
 	var tw := placa.create_tween()
@@ -183,7 +224,7 @@ func _balancar(placa: Sprite2D) -> void:
 func _desenhar_pontos() -> void:
 	for p: Vector2 in _placas.get_meta("pontos", []):
 		_placas.draw_circle(p, 10.5, Texto.TINTA)
-		_placas.draw_circle(p, 9.0, Texto.CREME)
+		_placas.draw_circle(p, 9.0, Color("#ffd23f") if _digital() else Texto.CREME)
 
 
 ## Pulinho no placar quando entra dinheiro de toque ou moeda.
@@ -207,8 +248,11 @@ func atualizar_por_segundo(v: float) -> void:
 	_ultimo_valor_fita = t
 	_valor_fita.text = t
 	var tam := 46 if t.length() <= 6 else 38
+	var fonte := Texto.ANTON if _digital() else Texto.MARKER
+	if _digital():
+		tam = 40 if t.length() <= 6 else 32
 	_valor_fita.add_theme_font_size_override("font_size", tam)
-	_valor_fita.position.y = 8 - Texto.MARKER.get_ascent(tam)
+	_valor_fita.position.y = 8 - fonte.get_ascent(tam)
 
 
 # ------------------------------------------------------------------ tábua dos coletes

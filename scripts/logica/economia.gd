@@ -59,10 +59,11 @@ static func tier_da_fusao(a: int, b: int, tier_max_liberado: int) -> int:
 ## Sorteia o tier de um caixote comum. Devolve [tier, sem_sorte_novo, saltou].
 ## A Kombi só traz quem você já conhece: o teto é o maior descoberto menos 1.
 ## Depois de `garantia` caixotes sem sorte, o próximo vem um nível acima.
-static func tier_caixote(maior: int, r: float, sorte: float, sorte_dupla: float, sem_sorte: int, garantia: int) -> Array:
-	var teto := maxi(1, maior - 1)
-	if teto == 1:
-		return [1, sem_sorte, false]
+## `base` é o primeiro tier do estágio (1 na Várzea, 11 no Estádio).
+static func tier_caixote(maior: int, r: float, sorte: float, sorte_dupla: float, sem_sorte: int, garantia: int, base: int = 1) -> Array:
+	var teto := maxi(base, maior - 1)
+	if teto == base:
+		return [base, sem_sorte, false]
 	var salto := 0
 	if r < sorte_dupla:
 		salto = 2
@@ -70,16 +71,16 @@ static func tier_caixote(maior: int, r: float, sorte: float, sorte_dupla: float,
 		salto = 1
 	if salto == 0 and sem_sorte + 1 >= garantia:
 		salto = 1
-	var tier := mini(1 + salto, teto)
+	var tier := mini(base + salto, teto)
 	return [tier, 0 if salto > 0 else sem_sorte + 1, salto > 0]
 
 
 ## Caixote da Peneira: um boleiro já conhecido entre maior-longe e maior-perto,
-## com pesos (o primeiro peso é o do mais baixo).
-static func tier_peneira(maior: int, r: float, longe: int, perto: int, pesos: Array) -> int:
+## com pesos (o primeiro peso é o do mais baixo). Nunca abaixo de `base`.
+static func tier_peneira(maior: int, r: float, longe: int, perto: int, pesos: Array, base: int = 1) -> int:
 	var opcoes: Array[int] = []
 	for d in range(longe, perto - 1, -1):
-		var t := maxi(1, maior - d)
+		var t := maxi(base, maior - d)
 		if not (t in opcoes):
 			opcoes.append(t)
 	var soma := 0.0

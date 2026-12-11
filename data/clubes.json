@@ -1,0 +1,165 @@
+{
+ "_sobre": "Clubes da Série A 2027 com nome e escudo inventados no estilo dos jogos de futebol sem licença: dá pra reconhecer pelo apelido, pelas cores e pela forma do escudo, mas nada é copiado. Usa as mesmas opções do Monte seu time (MeuTime).",
+ "estagio_2": [
+  {
+   "nome": "Rubro-Negro Carioca",
+   "forma": "nobre",
+   "simbolo": "monograma",
+   "padrao": "aros",
+   "cor1": "#c8102e",
+   "cor2": "#111111"
+  },
+  {
+   "nome": "Alviverde Paulistano",
+   "forma": "redondo",
+   "simbolo": "letra",
+   "padrao": "lisa",
+   "cor1": "#1f6b3a",
+   "cor2": "#ffffff"
+  },
+  {
+   "nome": "Timão do Parque",
+   "forma": "redondo",
+   "simbolo": "ancora",
+   "padrao": "lisa",
+   "cor1": "#ffffff",
+   "cor2": "#111111"
+  },
+  {
+   "nome": "Tricolor Paulista",
+   "forma": "triangulo",
+   "simbolo": "estrelas",
+   "padrao": "aros",
+   "cor1": "#ffffff",
+   "cor2": "#c8102e"
+  },
+  {
+   "nome": "Peixe Praiano",
+   "forma": "praiano",
+   "simbolo": "monograma",
+   "padrao": "lisa",
+   "cor1": "#ffffff",
+   "cor2": "#111111"
+  },
+  {
+   "nome": "Gigante da Colina",
+   "forma": "classico",
+   "simbolo": "cruz",
+   "padrao": "faixa",
+   "cor1": "#111111",
+   "cor2": "#ffffff"
+  },
+  {
+   "nome": "Tricolor Laranjeiras",
+   "forma": "frances",
+   "simbolo": "monograma",
+   "padrao": "listras",
+   "cor1": "#7b1e2b",
+   "cor2": "#1f6b3a"
+  },
+  {
+   "nome": "Imortal Tricolor",
+   "forma": "classico",
+   "simbolo": "estrela",
+   "padrao": "finas",
+   "cor1": "#55a8e0",
+   "cor2": "#111111"
+  },
+  {
+   "nome": "Galo das Gerais",
+   "forma": "castelo",
+   "simbolo": "estrela",
+   "padrao": "listras",
+   "cor1": "#111111",
+   "cor2": "#ffffff"
+  },
+  {
+   "nome": "Raposa Celeste",
+   "forma": "redondo",
+   "simbolo": "estrelas",
+   "padrao": "lisa",
+   "cor1": "#1d4f91",
+   "cor2": "#ffffff"
+  },
+  {
+   "nome": "Esquadrão Tricolor",
+   "forma": "classico",
+   "simbolo": "estrela",
+   "padrao": "metade",
+   "cor1": "#1d4f91",
+   "cor2": "#c8102e"
+  },
+  {
+   "nome": "Furacão Paranaense",
+   "forma": "bico",
+   "simbolo": "raio",
+   "padrao": "metade",
+   "cor1": "#c8102e",
+   "cor2": "#111111"
+  },
+  {
+   "nome": "Coxa Alviverde",
+   "forma": "oval",
+   "simbolo": "letra",
+   "padrao": "aros",
+   "cor1": "#ffffff",
+   "cor2": "#1f6b3a"
+  },
+  {
+   "nome": "Leão da Barra",
+   "forma": "classico",
+   "simbolo": "coroa",
+   "padrao": "aros",
+   "cor1": "#c8102e",
+   "cor2": "#111111"
+  },
+  {
+   "nome": "Massa Bruta",
+   "forma": "losango",
+   "simbolo": "sol",
+   "padrao": "lisa",
+   "cor1": "#ffffff",
+   "cor2": "#c8102e"
+  },
+  {
+   "nome": "Leão Caipira",
+   "forma": "redondo",
+   "simbolo": "coroa",
+   "padrao": "lisa",
+   "cor1": "#ffd23f",
+   "cor2": "#1f6b3a"
+  },
+  {
+   "nome": "Tigre do Interior",
+   "forma": "bico",
+   "simbolo": "raio",
+   "padrao": "listras",
+   "cor1": "#ffd23f",
+   "cor2": "#111111"
+  },
+  {
+   "nome": "Papo Serrano",
+   "forma": "nobre",
+   "simbolo": "letra",
+   "padrao": "lisa",
+   "cor1": "#1f6b3a",
+   "cor2": "#ffffff"
+  },
+  {
+   "nome": "Tigrão Goiano",
+   "forma": "oval",
+   "simbolo": "estrela",
+   "padrao": "ombros",
+   "cor1": "#c8102e",
+   "cor2": "#ffffff"
+  },
+  {
+   "nome": "Leão do Pici",
+   "forma": "castelo",
+   "simbolo": "sol",
+   "padrao": "aros",
+   "cor1": "#1d4f91",
+   "cor2": "#c8102e"
+  }
+ ]
+}

@@ -31,6 +31,7 @@ from lib import (INK, PLAYERS, ball, coin, dog, svg_doc, text, varzea_defs, led_
                  chalk_defs, chalk, player, varzea_scene)
 import main_v3  # noqa: E402
 import dir_a  # noqa: E402
+import estadio  # noqa: E402
 
 SAIDA = os.path.join(RAIZ, "art", "varzea")
 TMP = tempfile.mkdtemp(prefix="arte_")
@@ -43,10 +44,17 @@ CHAVES = {
     "leo_pele": "leo", "obina": "obina", "walter": "walter", "deyverson": "deyverson",
     "diego_souza": "diego", "cassio": "cassio", "felipe_melo": "felipe", "fred": "fred",
     "gabigol": "gabigol", "hulk": "hulk",
+    # estágio 2
+    "taffarel": "taffarel", "adriano": "adriano", "thiago_silva": "thiago_silva", "roberto_carlos": "roberto_carlos",
+    "cafu": "cafu", "rivaldo": "rivaldo", "romario": "romario", "kaka": "kaka", "ronaldinho": "ronaldinho",
+    "zico": "zico",
 }
 # pose de cada um parado (a mesma da folha de personagens aprovada)
 POSE_PARADO = {"leo": "stand", "obina": "stand", "walter": "hips", "deyverson": "stand", "diego": "cross",
-               "cassio": "gk", "felipe": "point", "fred": "stand", "gabigol": "hips", "hulk": "flex"}
+               "cassio": "gk", "felipe": "point", "fred": "stand", "gabigol": "hips", "hulk": "flex",
+               "taffarel": "gk", "adriano": "flex", "thiago_silva": "cross", "roberto_carlos": "hips",
+               "cafu": "point", "rivaldo": "stand", "romario": "hips", "kaka": "stand", "ronaldinho": "stand",
+               "zico": "stand"}
 
 manifesto = {}
 cortes = {}  # nome -> caixa de corte usada (para a máscara do uniforme cair no mesmo lugar)
@@ -589,7 +597,26 @@ def arvore():
         render(f"upgrades/icone_{nome}", icone_giz(nome), 120, 120, ancora=(60, 60))
 
 
-PARCIAIS = {"jogadores": "jogadores", "racha": "racha_kit", "cachorros": "cachorros", "arvore": None}
+# ------------------------------------------------------------------ estágio 2: estádio brasileiro
+# Mesmas peças do estágio 1, com o mesmo tamanho e o mesmo ponto de apoio, para o jogo só
+# trocar o prefixo "estadio/" no nome do sprite.
+KOMBI_ESTADIO = {"cima": "#ffffff", "baixo": "#1f8a3a", "ferrugem": False, "placa": "OLHEIRO PRO",
+                 "madeira": "#ffd23f", "letra": "#1f8a3a", "roda": "#dfe4ea", "nome_cor": "#ffd23f",
+                 "desde": "do estádio", "fumaca": "#f4f4f4"}
+
+
+def estadio_():
+    d = DEFS + estadio.defs()
+    for altura in (1920, 2160, 2340, 2400):
+        render(f"estadio/fundo_{altura}", estadio.fundo(altura), 1080, altura, cortar=False, defs=d)
+    render("estadio/kombi", main_v3.kombi.kombi_v4(300, 320, 0.8, tema=KOMBI_ESTADIO), 620, 380,
+           ancora=(300, 320), defs=d)
+    render("estadio/placar", estadio.placar_estadio(), 1080, 300, cortar=False, defs=d)
+    render("estadio/plaquinha", estadio.placa_digito(20, 40), 140, 190, ancora=(20 + 48, 40 - 16), defs=d)
+    render("estadio/placa_estagio", estadio.placa_estagio(220, 330), 480, 460, ancora=(0, 0), defs=d)
+
+
+PARCIAIS = {"jogadores": "jogadores", "racha": "racha_kit", "cachorros": "cachorros", "arvore": None, "estadio_": "estadio"}
 
 if __name__ == "__main__" and sys.argv[1:2] and sys.argv[1] in PARCIAIS:
     # só uma parte da arte (ex.: jogadores, cachorros), sem apagar o resto
@@ -615,6 +642,7 @@ elif __name__ == "__main__":
     print("HUD"); hud()
     print("Upgrades"); upgrades()
     print("Rodada 5"); rodada5()
+    print("Estádio"); estadio_()
     with open(os.path.join(SAIDA, "sprites.json"), "w") as f:
         json.dump(manifesto, f, ensure_ascii=False, indent=1, sort_keys=True)
     shutil.rmtree(TMP)

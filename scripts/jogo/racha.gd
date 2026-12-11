@@ -257,6 +257,16 @@ func _pulsar(l: Label) -> void:
 	tw.tween_property(l, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## Fecha o racha antes de começar (o time trocou de estágio): os escalados voltam.
+func cancelar() -> void:
+	_sair()
+
+
+## Ainda dá para cancelar sem perder nada (ninguém apertou BORA!)?
+func esperando() -> bool:
+	return fase in [Fase.ENTRANDO, Fase.ESPERANDO, Fase.SAINDO]
+
+
 func _sair() -> void:
 	if fase == Fase.SAINDO:
 		return

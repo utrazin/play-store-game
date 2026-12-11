@@ -8,15 +8,22 @@ signal upgrades_mudaram
 signal descoberta(tier: int)
 signal poderes_mudaram
 signal time_mudou
+signal estagio_mudou
 
-const VERSAO_SAVE := 2
+const VERSAO_SAVE := 3
 const ARQ_SAVE := "user://save.json"
 
 var moedas: float = 0.0
 var upgrades: Dictionary = {}          # id -> nível
 var descobertos: Array[int] = [1]
-## Quem está em campo, para salvar: [{"tier", "x", "y"}] e caixotes [{"tier", "x", "y", "caixote": true}]
+## Quem está em campo no estágio que está na tela, para salvar: [{"tier", "x", "y"}] e
+## caixotes [{"tier", "x", "y", "caixote": true}]
 var campo: Array = []
+## Estágio na tela (1 Várzea, 2 Estádio...) e o maior já liberado.
+var estagio: int = 1
+var estagio_max: int = 1
+## O campo de cada estágio que não está na tela ("1" -> [...]). Eles continuam rendendo.
+var campos: Dictionary = {}
 var spawn_progresso: float = 0.0
 var toques_kombi: int = 0
 var fusoes: int = 0
@@ -106,6 +113,62 @@ func maior_descoberto() -> int:
 	for t in descobertos:
 		m = maxi(m, t)
 	return m
+
+
+# ------------------------------------------------------------------ estágios
+
+## Primeiro tier do estágio na tela (1 na Várzea, 11 no Estádio).
+func base_estagio(e: int = -1) -> int:
+	return GameData.estagio_faixa(estagio if e < 0 else e)[0]
+
+
+func topo_estagio(e: int = -1) -> int:
+	return GameData.estagio_faixa(estagio if e < 0 else e)[1]
+
+
+## O maior boleiro já descoberto dentro do estágio (o primeiro do estágio, se nenhum).
+func maior_no_estagio(e: int = -1) -> int:
+	var f := GameData.estagio_faixa(estagio if e < 0 else e)
+	var m := f[0]
+	for t in descobertos:
+		if t >= f[0] and t <= f[1]:
+			m = maxi(m, t)
+	return m
+
+
+## Juntar dois do topo do estágio sobe o time para o próximo, se ele já está pronto.
+func pode_subir() -> bool:
+	return GameData.estagio_pronto(estagio + 1)
+
+
+## Até que tier dá para juntar no estágio na tela (o topo +1 quando dá para subir).
+func teto_fusao() -> int:
+	return topo_estagio() + (1 if pode_subir() else 0)
+
+
+## Guarda o campo da tela no estágio dele e põe o campo de `e` em `campo`.
+func trocar_estagio(e: int) -> void:
+	if coletar_campo.is_valid():
+		campo = coletar_campo.call()
+	campos[str(estagio)] = campo.duplicate(true)
+	estagio = e
+	estagio_max = maxi(estagio_max, e)
+	campo = (campos.get(str(e), []) as Array).duplicate(true)
+	campos.erase(str(e))
+	estagio_mudou.emit()
+
+
+## Cachê por segundo dos estágios que não estão na tela (quem fica lá continua jogando).
+func producao_fora() -> float:
+	var tiers: Array = []
+	for k: Variant in campos:
+		if int(str(k)) == estagio:
+			continue
+		for c: Variant in campos[k]:
+			var cd: Dictionary = c
+			if not bool(cd.get("caixote", false)):
+				tiers.append(int(cd.get("tier", 1)))
+	return Economia.producao(tiers, GameData.cache_por_tier, mult_cache())
 
 
 ## O que falta para liberar a melhoria, em palavras. Vazio se já está liberada.
@@ -250,15 +313,16 @@ func registrar_descoberta(tier: int) -> bool:
 ## Sorteia o próximo caixote da Kombi.
 ## Devolve {"tier": int, "peneira": bool, "sorte": 0 (comum), 1 ou 2 (níveis acima)}.
 func sortear_caixote() -> Dictionary:
-	var maior := maior_descoberto()
+	var maior := maior_no_estagio()
+	var base := base_estagio()
 	if peneira_cheia():
 		peneira = 0
 		var faixa: Array = GameData.bal("peneira_faixa", [5, 3])
-		var t := Economia.tier_peneira(maior, randf(), int(faixa[0]), int(faixa[1]), GameData.bal("peneira_pesos", [0.5, 0.3, 0.2]))
+		var t := Economia.tier_peneira(maior, randf(), int(faixa[0]), int(faixa[1]), GameData.bal("peneira_pesos", [0.5, 0.3, 0.2]), base)
 		return {"tier": t, "peneira": true, "sorte": 0}
-	var r := Economia.tier_caixote(maior, randf(), sorte(), sorte_dupla(), sem_sorte, int(GameData.bal("garantia_caixotes", 12)))
+	var r := Economia.tier_caixote(maior, randf(), sorte(), sorte_dupla(), sem_sorte, int(GameData.bal("garantia_caixotes", 12)), base)
 	sem_sorte = int(r[1])
-	return {"tier": int(r[0]), "peneira": false, "sorte": int(r[0]) - 1}
+	return {"tier": int(r[0]), "peneira": false, "sorte": int(r[0]) - base}
 
 
 ## Um caixote foi aberto: enche a barra da Peneira (o da Peneira não conta).
@@ -320,6 +384,9 @@ func serializar() -> Dictionary:
 		"upgrades": upgrades.duplicate(),
 		"descobertos": descobertos.duplicate(),
 		"campo": campo.duplicate(true),
+		"estagio": estagio,
+		"estagio_max": estagio_max,
+		"campos": campos.duplicate(true),
 		"spawn_progresso": spawn_progresso,
 		"toques_kombi": toques_kombi,
 		"fusoes": fusoes,
@@ -349,15 +416,15 @@ func desserializar(d: Dictionary) -> void:
 		descobertos.append(int(t))
 	if descobertos.is_empty():
 		descobertos = [1]
-	campo = []
-	for c: Variant in d.get("campo", []):
-		var cd: Dictionary = c
-		var item := {"tier": int(cd.get("tier", 1)), "x": float(cd.get("x", 540)), "y": float(cd.get("y", 1000))}
-		if bool(cd.get("caixote", false)):
-			item["caixote"] = true
-			item["peneira"] = bool(cd.get("peneira", false))
-			item["sorte"] = int(cd.get("sorte", 0))
-		campo.append(item)
+	estagio_max = maxi(1, int(d.get("estagio_max", 1)))
+	estagio = clampi(int(d.get("estagio", 1)), 1, estagio_max)
+	campo = _ler_campo(d.get("campo", []))
+	campos = {}
+	var cs: Variant = d.get("campos", {})
+	if cs is Dictionary:
+		for k: Variant in cs:
+			if int(str(k)) != estagio:
+				campos[str(int(str(k)))] = _ler_campo(cs[k])
 	spawn_progresso = float(d.get("spawn_progresso", 0.0))
 	toques_kombi = int(d.get("toques_kombi", 0))
 	fusoes = int(d.get("fusoes", 0))
@@ -393,12 +460,37 @@ func desserializar(d: Dictionary) -> void:
 			eventos.append([float(ea[0]), String(ea[1]), ea[2] if ea.size() > 2 and ea[2] is Dictionary else {}])
 
 
+func _ler_campo(lista: Variant) -> Array:
+	var out: Array = []
+	if not (lista is Array):
+		return out
+	for c: Variant in lista:
+		if not (c is Dictionary):
+			continue
+		var cd: Dictionary = c
+		var item := {"tier": int(cd.get("tier", 1)), "x": float(cd.get("x", 540)), "y": float(cd.get("y", 1000))}
+		if bool(cd.get("caixote", false)):
+			item["caixote"] = true
+			item["peneira"] = bool(cd.get("peneira", false))
+			item["sorte"] = int(cd.get("sorte", 0))
+		out.append(item)
+	return out
+
+
 ## Migração de saves antigos. A versão 1 era a economia antiga (rodada 4), que
 ## estourava em minutos; ela não é aproveitada: devolve {} e o jogo recomeça.
+## A versão 2 só tinha a Várzea: o campo dela vira o campo do estágio 1.
 static func migrar(d: Dictionary) -> Dictionary:
 	var v := int(d.get("versao", 0))
 	if v < 2:
 		return {}
+	if v < 3:
+		var n := d.duplicate(true)
+		n["versao"] = 3
+		n["estagio"] = 1
+		n["estagio_max"] = 1
+		n["campos"] = {}
+		return n
 	return d
 
 
@@ -457,6 +549,9 @@ func novo_jogo() -> void:
 	upgrades = {}
 	descobertos = [1]
 	campo = [{"tier": 1, "x": 380.0, "y": 1040.0}]
+	estagio = 1
+	estagio_max = 1
+	campos = {}
 	spawn_progresso = float(GameData.bal("spawn_progresso_inicial", 0.7))
 	toques_kombi = 0
 	fusoes = 0

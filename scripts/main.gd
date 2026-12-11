@@ -46,6 +46,10 @@ var _time_tela: TimeTela
 var _tutorial: Tutorial
 var _peneira_teste: PeneiraTeste
 var _partida: PartidaTela
+var _subida: SubidaTela
+var _estagios: EstagiosTela
+## Durante a subida de estágio a faixa de "novo boleiro" não aparece (a festa é outra).
+var _subindo := false
 var _ultima_partida: Dictionary = {}
 var _kombi: Kombi
 var _dica_dispensa: Label
@@ -89,11 +93,15 @@ func _ready() -> void:
 		Estado.novo_jogo()
 	else:
 		Estado.carregar()
+	# um estágio que não está mais pronto (save de outra versão) volta para a Várzea
+	if not GameData.estagio_pronto(Estado.estagio):
+		Estado.trocar_estagio(1)
 	Estado.coletar_campo = _coletar_campo
 	_t_poder = float(GameData.bal("poder_primeiro_s", 40.0))
 	_t_racha = float(GameData.racha("primeiro_s", 120.0))
 	_montar()
 	get_viewport().size_changed.connect(_relayout)
+	_aplicar_tema()
 	_relayout()
 	_carregar_campo()
 	_hud.atualizar_placar(Estado.moedas)
@@ -182,6 +190,10 @@ func _montar() -> void:
 	_tela.add_child(_partida)
 	_time_tela = TimeTela.new()
 	_tela.add_child(_time_tela)
+	_estagios = EstagiosTela.new()
+	_tela.add_child(_estagios)
+	_subida = SubidaTela.new()
+	_tela.add_child(_subida)
 	_tutorial = Tutorial.new()
 	_tela.add_child(_tutorial)
 	_partida.abrir_tutorial = func(paginas: Array, resposta: Callable) -> void:
@@ -209,7 +221,7 @@ func _relayout() -> void:
 	for a in ALTURAS_FUNDO:
 		if a <= int(_h):
 			alt = a
-	GameData.aplicar(_fundo, "fundo_%d" % alt)
+	GameData.aplicar(_fundo, "%sfundo_%d" % [GameData.prefixo_arte(Estado.estagio), alt])
 	_fundo.position = Vector2(0, _h - alt)
 	_ceu.position = Vector2(-2000, -10)
 	_ceu.size = Vector2(LARG + 4000, _h - alt + 12)
@@ -232,6 +244,8 @@ func _relayout() -> void:
 	_partida.area_tela = _descoberta.area_tela
 	_time_tela.area_tela = _descoberta.area_tela
 	_tutorial.area_tela = _descoberta.area_tela
+	_estagios.area_tela = _descoberta.area_tela
+	_subida.area_tela = _descoberta.area_tela
 	if _time_tela.ativo:
 		_time_tela._posicionar()
 	_atualizar_evitar()
@@ -323,10 +337,10 @@ func _carregar_campo() -> void:
 			var cx := _criar_caixote(c, pos)
 			cx.ja_no_chao()
 		else:
-			var t := clampi(int(c["tier"]), 1, GameData.tier_max_liberado())
+			var t := clampi(int(c["tier"]), Estado.base_estagio(), Estado.topo_estagio())
 			_criar_boleiro(t, pos, false)
 	if _ocupado() == 0:
-		_criar_boleiro(1, Vector2(380, 1040), false)
+		_criar_boleiro(Estado.base_estagio(), _prender(Vector2(380, 1040)), false)
 	_atualizar_peneira()
 	_atualizar_hud()
 
@@ -383,7 +397,7 @@ func _producao() -> float:
 
 func _atualizar_hud() -> void:
 	_hud.atualizar_campo(_ocupado(), Estado.capacidade())
-	_hud.atualizar_por_segundo(_producao())
+	_hud.atualizar_por_segundo(_producao() + Estado.producao_fora())
 	_hud.atualizar_contador(Estado.quantos_da_pra_comprar())
 
 
@@ -394,7 +408,7 @@ func _atualizar_peneira() -> void:
 # ------------------------------------------------------------------ laço
 
 func _process(delta: float) -> void:
-	var prod := _producao()
+	var prod := _producao() + Estado.producao_fora()
 	if prod > 0.0:
 		Estado.ganhar(prod * delta)
 	_hud.atualizar_por_segundo(prod)
@@ -449,7 +463,7 @@ func _notification(what: int) -> void:
 
 
 func _ganho_offline(segundos: float) -> void:
-	var ganho := Economia.ganho_offline(_producao(), segundos, Estado.horas_offline(), float(GameData.bal("offline_taxa", 0.5)))
+	var ganho := Economia.ganho_offline(_producao() + Estado.producao_fora(), segundos, Estado.horas_offline(), float(GameData.bal("offline_taxa", 0.5)))
 	if ganho < 1.0:
 		return
 	Estado.ganhar(ganho)
@@ -500,6 +514,12 @@ func _ao_tocar(p: Vector2) -> void:
 	_botao = ""
 	if _tutorial.ativo:
 		_tutorial.tocar(p)
+		return
+	if _subida.ativo:
+		_subida.tocar(p)
+		return
+	if _estagios.ativo:
+		_estagios.tocar(p)
 		return
 	if _time_tela.ativo:
 		_time_tela.tocar(p)
@@ -564,7 +584,7 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
-	if _time_tela.ativo or _tutorial.ativo:
+	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo:
 		return
 	if _partida.ativo:
 		_partida.arrastar(p)
@@ -579,6 +599,12 @@ func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 func _ao_soltar(p: Vector2) -> void:
 	if _tutorial.ativo:
 		_tutorial.soltar(p)
+		return
+	if _subida.ativo:
+		_subida.soltar(p)
+		return
+	if _estagios.ativo:
+		_estagios.soltar(p)
 		return
 	if _time_tela.ativo:
 		_time_tela.soltar(p)
@@ -657,7 +683,7 @@ func _tem_par() -> bool:
 	for b in _boleiros:
 		if b.no_racha:
 			continue
-		if vistos.has(b.tier) and b.tier < GameData.tier_max_liberado():
+		if vistos.has(b.tier) and b.tier < Estado.teto_fusao():
 			return true
 		vistos[b.tier] = true
 	return not _caixotes.is_empty()
@@ -671,13 +697,142 @@ func _apertar_botao(id: String) -> void:
 		"album":
 			_aviso.mostrar("O álbum de figurinhas chega numa próxima etapa.")
 		"estagios":
-			_aviso.mostrar("Os outros estágios chegam numa próxima etapa.")
+			_abrir_estagios()
 		"ajustes":
 			_confirmar.perguntar_relatorio(func(sim: bool) -> void:
 				if sim:
 					_copiar_relatorio()
 				elif _confirmar.ultimo == "nao":
 					_abrir_time(false))
+
+
+# ------------------------------------------------------------------ estágios
+
+## Fundo, Kombi, placar e céu do estágio na tela.
+func _aplicar_tema() -> void:
+	var prefixo := GameData.prefixo_arte(Estado.estagio)
+	_hud.aplicar_tema(prefixo)
+	_kombi.aplicar_tema(prefixo)
+	_ceu.color = COR_CEU if prefixo == "" else Color("#2f6fd0")
+	_hud.atualizar_placar(Estado.moedas)
+
+
+## Botão Estágios: a placa de cada estágio, com quanto o campo de lá rende.
+func _abrir_estagios() -> void:
+	var rende := {}
+	for k: Variant in Estado.campos:
+		var tiers: Array = []
+		for c: Variant in Estado.campos[k]:
+			if not bool((c as Dictionary).get("caixote", false)):
+				tiers.append(int((c as Dictionary)["tier"]))
+		rende[int(str(k))] = Economia.producao(tiers, GameData.cache_por_tier, Estado.mult_cache())
+	_estagios.rende = rende
+	_estagios.abrir(func(id: int) -> void:
+		if id > 0:
+			_trocar_estagio(id))
+
+
+## Leva o time para outro estágio: guarda o campo de cá (que continua rendendo) e monta o de lá.
+## `chegando` são boleiros que entram no campo novo (o craque que acabou de subir).
+func _trocar_estagio(e: int, chegando: Array = []) -> void:
+	if e == Estado.estagio and chegando.is_empty():
+		return
+	if _racha:
+		if not _racha.esperando():
+			_aviso.mostrar("Espera o racha acabar pra trocar de estágio.", 2.6)
+			return
+		_racha.cancelar()
+	var cortina := ColorRect.new()
+	cortina.color = Color(0, 0, 0, 0)
+	cortina.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cortina.position = Vector2(-_tela.position.x - 10, -10)
+	cortina.size = Vector2(get_viewport_rect().size.x + 20, _h + 20)
+	_tela.add_child(cortina)
+	var tw := cortina.create_tween()
+	tw.tween_property(cortina, "color:a", 1.0, 0.25)
+	tw.tween_callback(func() -> void:
+		_montar_estagio(e, chegando))
+	tw.tween_property(cortina, "color:a", 0.0, 0.35)
+	tw.tween_callback(cortina.queue_free)
+
+
+func _montar_estagio(e: int, chegando: Array) -> void:
+	var antigo := Estado.estagio
+	Estado.trocar_estagio(e)
+	for b in _boleiros:
+		if is_instance_valid(b):
+			b.queue_free()
+	_boleiros.clear()
+	for c in _caixotes:
+		if is_instance_valid(c):
+			c.queue_free()
+	_caixotes.clear()
+	# as moedas que estavam no chão vão direto pro placar
+	for m in _moedas.duplicate():
+		if is_instance_valid(m):
+			_pegar_moeda(m, true)
+	_racha = null
+	for item: Dictionary in chegando:
+		Estado.campo.append(item)
+	_aplicar_tema()
+	_relayout()
+	_carregar_campo()
+	_atualizar_trofeus()
+	Estado.registrar_evento("estagio", {"de": antigo, "para": e})
+	_aviso.mostrar("Bem-vindo ao %s!" % String(GameData.estagio(e).get("nome", "")), 2.4)
+	if not _sem_save:
+		Estado.salvar()
+
+
+## Juntou os dois craques do topo: os dois viram o primeiro do estágio de cima, o time
+## escolhe com que camisa sobe e a tela vai para lá.
+func _subir(a: Boleiro, b: Boleiro, tier: int) -> void:
+	if _racha and not _racha.esperando():
+		a.soltar()
+		_aviso.mostrar("Espera o racha acabar pra subir de estágio.", 2.6)
+		return
+	var destino := b.position
+	_boleiros.erase(a)
+	_boleiros.erase(b)
+	if a.get_parent() != _campo:
+		a.reparent(_campo)
+	a.fundir_em(destino, 0.16)
+	var tw := b.fundir_em(destino, 0.16)
+	_tremer_tela(10.0)
+	var prox := GameData.estagio_do_tier(tier)
+	tw.chain().tween_callback(func() -> void:
+		a.queue_free()
+		b.queue_free()
+		_poeira(destino, true)
+		Estado.fusoes += 1
+		Estado.registrar_evento("subida", {"tier": tier, "estagio": prox})
+		_subindo = true
+		Estado.registrar_descoberta(tier)
+		_subindo = false
+		_atualizar_hud()
+		_subida.abrir(prox, tier, func(time: Dictionary, manteve: bool) -> void:
+			if not manteve:
+				Estado.definir_time(time)
+			Estado.registrar_evento("time_subida", {"nome": time["nome"], "manteve": manteve})
+			_trocar_estagio(prox, [{"tier": tier, "x": 540.0, "y": 1080.0}])))
+
+
+## Os rivais do racha: os times do bairro na Várzea, os clubes de mentirinha no Estádio.
+func _rivais() -> Array:
+	var nomes: Array = []
+	for c in GameData.clubes_do_estagio(Estado.estagio):
+		if String(c["nome"]) != String(Estado.meu_time.get("nome", "")):
+			nomes.append(String(c["nome"]))
+	if nomes.is_empty():
+		nomes = GameData.racha("times", ["Rua de Cima FC"])
+	return nomes
+
+
+func _clube_por_nome(nome: String) -> Dictionary:
+	for c in GameData.clubes_do_estagio(Estado.estagio):
+		if String(c["nome"]) == nome:
+			return c
+	return {}
 
 
 ## Tela do time (primeira vez ou pelos Ajustes).
@@ -768,12 +923,17 @@ func _largar(p: Vector2) -> void:
 		if b.esta_em_area_evitada(b.position):
 			b.ir_para(b.ponto_livre())
 		return
-	var novo := Economia.tier_da_fusao(b.tier, par.tier, GameData.tier_max_liberado())
+	var novo := Economia.tier_da_fusao(b.tier, par.tier, Estado.teto_fusao())
 	if novo == -1:
 		b.soltar()
 		b.ir_para(_prender(b.position + Vector2(randf_range(-90, 90), 70)))
 		var nome := GameData.nome_exibido(GameData.jogador_por_tier(b.tier))
-		_aviso.mostrar("%s já é o craque da Várzea! O estádio chega depois." % nome, 3.0)
+		var aqui := String(GameData.estagio(Estado.estagio).get("nome", "Várzea"))
+		_aviso.mostrar("%s já é o craque do %s! O próximo estágio chega numa próxima etapa." % [nome, aqui] if Estado.estagio > 1
+			else "%s já é o craque da Várzea! O próximo estágio chega depois." % nome, 3.0)
+		return
+	if novo > Estado.topo_estagio():
+		_subir(b, par, novo)
 		return
 	_fundir(b, par, novo)
 
@@ -862,7 +1022,7 @@ func _juntar_sozinho(quem: String) -> bool:
 	for b in _boleiros:
 		if b.no_racha or not b.pode_interagir() or b == _arrastando or b == _alvo_toque:
 			continue
-		if b.tier >= GameData.tier_max_liberado():
+		if b.tier >= Estado.topo_estagio():
 			continue
 		if not por_tier.has(b.tier):
 			por_tier[b.tier] = []
@@ -897,7 +1057,7 @@ func _tremer_tela(forca: float) -> void:
 
 
 func _ao_descobrir(tier: int) -> void:
-	if tier <= 1:
+	if tier <= 1 or _subindo:
 		return
 	Estado.registrar_evento("descoberta", {"tier": tier})
 	_descoberta.mostrar(tier)
@@ -922,7 +1082,7 @@ func _jogar_peneira(cx: Caixote) -> void:
 	var cfg: Dictionary = GameData.bal("peneira_teste", {})
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	var e := Peneira.escada(Estado.maior_descoberto(), rng, int(cfg.get("degraus", 5)), int(cfg.get("alcance", 7)))
+	var e := Peneira.escada(Estado.maior_no_estagio(), rng, int(cfg.get("degraus", 5)), int(cfg.get("alcance", 7)), Estado.base_estagio())
 	if not Estado.viu_tutorial("peneira"):
 		_tutorial.abrir(PeneiraTeste.paginas_tutorial(), func() -> void:
 			Estado.marcar_tutorial("peneira")
@@ -1102,7 +1262,7 @@ func _pos_racha() -> Vector2:
 
 
 func _passar_racha(delta: float) -> void:
-	if _racha != null or Estado.maior_descoberto() < int(GameData.racha("descoberto_minimo", 3)):
+	if _racha != null or Estado.maior_no_estagio() - Estado.base_estagio() + 1 < int(GameData.racha("descoberto_minimo", 3)):
 		return
 	_t_racha -= delta
 	if _t_racha <= 0.0:
@@ -1112,9 +1272,9 @@ func _passar_racha(delta: float) -> void:
 
 
 func _abrir_racha() -> void:
-	var m := Estado.maior_descoberto()
+	var m := Estado.maior_no_estagio()
 	_racha = Racha.new()
-	var times: Array = GameData.racha("times", ["Rua de Cima FC"])
+	var times: Array = _rivais()
 	var nome := String(times[randi() % times.size()])
 	if nome == _ultimo_time and times.size() > 1:
 		nome = String(times[(times.find(nome) + 1) % times.size()])
@@ -1186,6 +1346,7 @@ func _abrir_partida() -> void:
 			nossos.append({"tier": rb.tier, "id": rb.id_jogador, "nome": GameData.nome_exibido(j)})
 	_partida.nossos = nossos
 	_partida.rival_nome = _racha.rival_nome
+	_partida.rival_time = _clube_por_nome(_racha.rival_nome)
 	_partida.rival_forca = _racha.rival_forca
 	_partida.chance = _racha.chance()
 	_partida.premio_vitoria = _racha.premio_vitoria()
@@ -1579,8 +1740,59 @@ func _rodar_captura() -> void:
 	_toque_falso(onde - Vector2(0, 50))
 	await _esperar(0.3)
 	print("captura: toque abriu o caixote = ", _boleiros.size() == antes_b + 1, " | campo ", antes_b, " de ", Estado.capacidade())
+	await _captura_estagio2()
 	print("captura: textos vazando = ", _vazamentos)
 	get_tree().quit()
+
+
+## Sobe para o Estádio juntando dois craques do topo da Várzea, escolhe um clube e volta.
+func _captura_estagio2() -> void:
+	if _racha and _racha.esperando():
+		_racha.cancelar()
+		await _esperar(0.5)
+	for b in _boleiros.duplicate():
+		_remover_boleiro(b)
+	Estado.descobertos = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+	var topo := Estado.topo_estagio()
+	var a := _criar_boleiro(topo, Vector2(420, 1100), false)
+	var b := _criar_boleiro(topo, Vector2(640, 1100), false)
+	_criar_boleiro(6, Vector2(300, 900), false)
+	_criar_boleiro(7, Vector2(760, 900), false)
+	await _esperar(0.3)
+	print("captura: dá pra subir do topo = ", Estado.teto_fusao() == topo + 1)
+	_subir(a, b, topo + 1)
+	await _esperar(0.8)
+	print("captura: festa da subida abriu = ", _subida.ativo and _subida.etapa == "festa")
+	await _print("17_subida_festa")
+	_subida._mostrar_time()
+	await _esperar(0.3)
+	print("captura: times na grade = ", _subida.opcoes().size())
+	await _print("18_subida_time")
+	var clube := _subida.opcoes()[3]
+	_subida.escolher(3)
+	await _esperar(1.2)
+	print("captura: no estádio = ", Estado.estagio == 2, " | time ", Estado.meu_time["nome"], " = ", clube["nome"])
+	print("captura: craque novo no campo = ", _boleiros.size() == 1 and _boleiros[0].tier == topo + 1)
+	print("captura: a várzea continua rendendo = ", Estado.producao_fora() > 0.0)
+	# um campo de estádio com alguns boleiros e um caixote
+	Estado.descobertos.append_array([12, 13, 14])
+	for e: Array in [[12, 300, 950], [13, 760, 980], [11, 560, 1300], [14, 420, 1450]]:
+		_criar_boleiro(int(e[0]), Vector2(float(e[1]), float(e[2])), false)
+	var info := Estado.sortear_caixote()
+	print("captura: caixote do estádio traz nível do estádio = ", int(info["tier"]) >= 11 and int(info["tier"]) <= 13)
+	_criar_caixote(info, Vector2(640, 1180)).ja_no_chao()
+	for bo in _boleiros:
+		bo.parar()
+	_atualizar_hud()
+	await _esperar(1.0)
+	await _print("19_estadio")
+	_abrir_estagios()
+	await _esperar(0.3)
+	await _print("20_estagios")
+	_estagios._fechar(1)
+	await _esperar(1.0)
+	print("captura: voltou pra várzea = ", Estado.estagio == 1, " | estádio guardado ", (Estado.campos.get("2", []) as Array).size())
+	await _print("21_varzea_de_novo")
 
 
 ## Espera o ponteiro da Peneira chegar no meio da faixa verde (só na captura).

@@ -94,22 +94,26 @@ def _wheel(cx, cy, sw, cap="#dfe4ea"):
     return "".join(o)
 
 
-def kombi_v4(x, y, s=0.8, sw=6, door_balls=True):
+def kombi_v4(x, y, s=0.8, sw=6, door_balls=True, tema=None):
+    """tema: cores e enfeites de cada estágio (a Kombi evolui junto com o time)."""
+    T = dict(cima=CREAM, baixo=BLUE, ferrugem=True, placa="OLHEIRO", madeira="#c48a4e", letra="#d9262c",
+             roda="#e2b23a", nome_cor="#d9262c", nome="Seu Zé", desde="desde 1987", fumaca="#ece0cc")
+    T.update(tema or {})
     o = [f'<g transform="translate({x},{y}) scale({s})">']
     o.append(shadow(4, 6, 262, 0.36, 22))
     # fumaça do escapamento
     for (px, py, r, op) in ((-268, -40, 20, 0.85), (-300, -58, 15, 0.7), (-326, -80, 10, 0.5)):
-        o.append(f'<circle cx="{px}" cy="{py}" r="{r}" fill="#ece0cc" stroke="{INK}" stroke-width="3" opacity="{op}"/>')
+        o.append(f'<circle cx="{px}" cy="{py}" r="{r}" fill="{T["fumaca"]}" stroke="{INK}" stroke-width="3" opacity="{op}"/>')
     o.append(f'<rect x="-262" y="-46" width="30" height="11" rx="4" fill="#6e6e6e" stroke="{INK}" stroke-width="3"/>')
 
     body = ('M -238 -44 L -244 -196 Q -246 -250 -196 -254 L 168 -256 Q 214 -254 232 -220 '
             'Q 252 -178 252 -126 L 250 -60 Q 250 -42 232 -42 Z')
     bid = uid("kb")
     o.append(f'<clipPath id="{bid}"><path d="{body}"/></clipPath>')
-    o.append(f'<path d="{body}" fill="{CREAM}"/>')
+    o.append(f'<path d="{body}" fill="{T["cima"]}"/>')
     split = 'M -260 -150 L 170 -150 Q 226 -150 242 -196 L 270 -196 L 270 10 L -270 10 Z'
     o.append(f'<g clip-path="url(#{bid})">'
-             f'<path d="{split}" fill="{BLUE}"/>'
+             f'<path d="{split}" fill="{T["baixo"]}"/>'
              # filete cromado na divisão das cores
              f'<path d="M -260 -150 L 170 -150 Q 226 -150 242 -196" stroke="{INK}" stroke-width="9" fill="none"/>'
              f'<path d="M -260 -150 L 170 -150 Q 226 -150 242 -196" stroke="{CHROME}" stroke-width="4" fill="none"/>'
@@ -117,13 +121,12 @@ def kombi_v4(x, y, s=0.8, sw=6, door_balls=True):
              f'<rect x="-270" y="-74" width="540" height="40" fill="#000" opacity="0.16"/>'
              f'<path d="M -210 -244 L 150 -246" stroke="#fff" stroke-width="10" opacity="0.5" stroke-linecap="round"/>'
              # calha de chuva
-             f'<path d="M -238 -240 Q -236 -248 -196 -248 L 170 -250" stroke="{shade(CREAM,0.75)}" stroke-width="3" fill="none"/>'
-             # ferrugem e barro
-             + "".join(f'<path d="{_blob(bx, by, rx, ry, sd)}" fill="#a2521f" stroke="#5a2a10" stroke-width="2"/>'
+             f'<path d="M -238 -240 Q -236 -248 -196 -248 L 170 -250" stroke="{shade(T["cima"],0.75)}" stroke-width="3" fill="none"/>'
+             + ("".join(f'<path d="{_blob(bx, by, rx, ry, sd)}" fill="#a2521f" stroke="#5a2a10" stroke-width="2"/>'
                        f'<path d="{_blob(bx+2, by+1, rx*0.5, ry*0.45, sd+9)}" fill="#6e2f10" opacity="0.6"/>'
                        for (bx, by, rx, ry, sd) in ((-196, -62, 26, 12, 21), (198, -64, 18, 10, 22), (-60, -54, 12, 7, 23), (-232, -170, 8, 14, 24)))
              + "".join(f'<circle cx="{cx_}" cy="{cy_}" r="{r_}" fill="#9a4a1e" opacity="0.55"/>'
-                       for (cx_, cy_, r_) in ((-240, -52, 10), (-220, -48, 6), (-120, -46, 8), (-96, -50, 5), (40, -48, 9), (110, -50, 6), (226, -50, 8)))
+                       for (cx_, cy_, r_) in ((-240, -52, 10), (-220, -48, 6), (-120, -46, 8), (-96, -50, 5), (40, -48, 9), (110, -50, 6), (226, -50, 8))) if T['ferrugem'] else '')
              + '</g>')
     o.append(f'<path d="{body}" fill="none" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>')
 
@@ -152,10 +155,10 @@ def kombi_v4(x, y, s=0.8, sw=6, door_balls=True):
     o.append(f'<rect x="-30" y="-242" width="104" height="198" rx="6" fill="#000" opacity="0.2"/>')
     o.append(f'<path d="M -30 -60 L 74 -60" stroke="#8a8f96" stroke-width="5"/>')  # degrau
     # porta de correr aberta, deslizada pra trás por cima da lataria
-    o.append(f'<path d="M -128 -246 L -26 -246 L -26 -48 L -128 -48 Z" fill="{CREAM}" stroke="{INK}" stroke-width="{sw*0.8}" stroke-linejoin="round"/>')
+    o.append(f'<path d="M -128 -246 L -26 -246 L -26 -48 L -128 -48 Z" fill="{T["cima"]}" stroke="{INK}" stroke-width="{sw*0.8}" stroke-linejoin="round"/>')
     did = uid("kd")
     o.append(f'<clipPath id="{did}"><path d="M -128 -246 L -26 -246 L -26 -48 L -128 -48 Z"/></clipPath>'
-             f'<g clip-path="url(#{did})"><rect x="-140" y="-150" width="130" height="110" fill="{BLUE}"/>'
+             f'<g clip-path="url(#{did})"><rect x="-140" y="-150" width="130" height="110" fill="{T["baixo"]}"/>'
              f'<path d="M -140 -150 L -10 -150" stroke="{INK}" stroke-width="9"/><path d="M -140 -150 L -10 -150" stroke="{CHROME}" stroke-width="4"/>'
              f'<rect x="-140" y="-74" width="140" height="40" fill="#000" opacity="0.16"/></g>')
     o.append(f'<path d="M -128 -246 L -26 -246 L -26 -48 L -128 -48 Z" fill="none" stroke="{INK}" stroke-width="{sw*0.8}" stroke-linejoin="round"/>')
@@ -167,9 +170,9 @@ def kombi_v4(x, y, s=0.8, sw=6, door_balls=True):
     o.append(f'<rect x="-40" y="-150" width="8" height="22" rx="3" fill="{CHROME}" stroke="{INK}" stroke-width="2.5"/>')  # puxador
     # letreiro pintado à mão na porta de correr
     o.append(f'<g transform="rotate(-5 -77 -112)">'
-             + text(-78, -104, "Seu Zé", 25, "Permanent Marker", "#d9262c", "middle", INK, 3)
+             + text(-78, -104, T["nome"], 25, "Permanent Marker", T["nome_cor"], "middle", INK, 3)
              + '</g>')
-    o.append(text(-77, -82, "desde 1987", 15, "Kalam", "#fff3dc", "middle", INK, 3, weight=700))
+    o.append(text(-77, -82, T["desde"], 15, "Kalam", "#fff3dc", "middle", INK, 3, weight=700))
     # cabine: porta do motorista com o Seu Zé
     o.append(f'<path d="M 84 -246 L 84 -48" stroke="{INK}" stroke-width="3" opacity="0.7"/>'
              f'<path d="M 206 -200 L 206 -48" stroke="{INK}" stroke-width="3" opacity="0.5"/>')
@@ -213,7 +216,7 @@ def kombi_v4(x, y, s=0.8, sw=6, door_balls=True):
     for wx in (-150, 160):
         o.append(f'<path d="M {wx-54} -42 A 54 54 0 0 1 {wx+54} -42 Z" fill="#140d09" stroke="{INK}" stroke-width="{sw*0.6}"/>')
     o.append(_wheel(-150, -18, sw))
-    o.append(_wheel(160, -18, sw, cap="#e2b23a"))
+    o.append(_wheel(160, -18, sw, cap=T["roda"]))
     # barro espirrado atrás da roda
     for (bx, by, r_) in ((-210, -60, 6), (-222, -74, 4), (-200, -84, 3), (96, -62, 5), (88, -76, 3)):
         o.append(f'<circle cx="{bx}" cy="{by}" r="{r_}" fill="#8a3a14" stroke="{INK}" stroke-width="1.5"/>')
@@ -230,10 +233,10 @@ def kombi_v4(x, y, s=0.8, sw=6, door_balls=True):
              f'<path d="M -200 -306 L -66 -298" stroke="#8a6a3a" stroke-width="2" stroke-dasharray="4 4"/>')
     # placa de madeira presa no bagageiro
     o.append(f'<path d="M -30 -276 L -26 -298 M 124 -276 L 120 -298" stroke="{INK}" stroke-width="6"/>')
-    o.append(f'<g transform="rotate(-2 48 -320)"><rect x="-46" y="-350" width="188" height="58" rx="8" fill="#c48a4e" stroke="{INK}" stroke-width="{sw*0.8}"/>'
+    o.append(f'<g transform="rotate(-2 48 -320)"><rect x="-46" y="-350" width="188" height="58" rx="8" fill="{T["madeira"]}" stroke="{INK}" stroke-width="{sw*0.8}"/>'
              f'<path d="M -40 -330 L 136 -332 M -40 -312 L 136 -314" stroke="#9a6532" stroke-width="2.5" opacity="0.8"/>'
-             + text(49, -306, "OLHEIRO", 44, "Anton", "#d9262c", "middle", INK, 8, ls=2)
-             + text(48, -308, "OLHEIRO", 44, "Anton", "#ffd23f", "middle", INK, 3, ls=2)
+             + text(49, -306, T["placa"], 44 if len(T["placa"]) <= 8 else 34, "Anton", T["letra"], "middle", INK, 8, ls=2)
+             + text(48, -308, T["placa"], 44 if len(T["placa"]) <= 8 else 34, "Anton", "#ffd23f", "middle", INK, 3, ls=2)
              + f'<circle cx="-36" cy="-340" r="4" fill="#ddd" stroke="{INK}" stroke-width="2"/><circle cx="132" cy="-340" r="4" fill="#ddd" stroke="{INK}" stroke-width="2"/></g>')
     # corneta
     o.append(f'<g transform="translate(170,-290) rotate(-18)"><rect x="-6" y="0" width="12" height="18" fill="#70757d" stroke="{INK}" stroke-width="3"/>'

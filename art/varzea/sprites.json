@@ -311,6 +311,54 @@
   "h": 60,
   "w": 48
  },
+ "estadio/fundo_1920": {
+  "ax": 0,
+  "ay": 0,
+  "h": 1920,
+  "w": 1080
+ },
+ "estadio/fundo_2160": {
+  "ax": 0,
+  "ay": 0,
+  "h": 2160,
+  "w": 1080
+ },
+ "estadio/fundo_2340": {
+  "ax": 0,
+  "ay": 0,
+  "h": 2340,
+  "w": 1080
+ },
+ "estadio/fundo_2400": {
+  "ax": 0,
+  "ay": 0,
+  "h": 2400,
+  "w": 1080
+ },
+ "estadio/kombi": {
+  "ax": 272,
+  "ay": 287,
+  "h": 312,
+  "w": 492
+ },
+ "estadio/placa_estagio": {
+  "ax": 0,
+  "ay": 0,
+  "h": 184,
+  "w": 441
+ },
+ "estadio/placar": {
+  "ax": 0,
+  "ay": 0,
+  "h": 300,
+  "w": 1080
+ },
+ "estadio/plaquinha": {
+  "ax": 53,
+  "ay": -11,
+  "h": 141,
+  "w": 107
+ },
  "fita": {
   "ax": 0,
   "ay": 0,
@@ -340,6 +388,162 @@
   "ay": 0,
   "h": 2400,
   "w": 1080
+ },
+ "jogadores/adriano_celebrate_d": {
+  "ax": 119,
+  "ay": 241,
+  "h": 249,
+  "w": 238
+ },
+ "jogadores/adriano_celebrate_e": {
+  "ax": 119,
+  "ay": 241,
+  "h": 249,
+  "w": 238
+ },
+ "jogadores/adriano_juggle_d": {
+  "ax": 123,
+  "ay": 241,
+  "h": 251,
+  "w": 246
+ },
+ "jogadores/adriano_juggle_e": {
+  "ax": 123,
+  "ay": 241,
+  "h": 251,
+  "w": 246
+ },
+ "jogadores/adriano_lifted_d": {
+  "ax": 111,
+  "ay": 241,
+  "h": 276,
+  "w": 222
+ },
+ "jogadores/adriano_parado_d": {
+  "ax": 111,
+  "ay": 241,
+  "h": 249,
+  "w": 222
+ },
+ "jogadores/adriano_parado_e": {
+  "ax": 111,
+  "ay": 241,
+  "h": 249,
+  "w": 222
+ },
+ "jogadores/adriano_run2_d": {
+  "ax": 89,
+  "ay": 241,
+  "h": 251,
+  "w": 178
+ },
+ "jogadores/adriano_run2_e": {
+  "ax": 89,
+  "ay": 241,
+  "h": 251,
+  "w": 178
+ },
+ "jogadores/adriano_run_d": {
+  "ax": 89,
+  "ay": 241,
+  "h": 251,
+  "w": 178
+ },
+ "jogadores/adriano_run_e": {
+  "ax": 89,
+  "ay": 241,
+  "h": 251,
+  "w": 178
+ },
+ "jogadores/adriano_stand_d": {
+  "ax": 85,
+  "ay": 241,
+  "h": 249,
+  "w": 170
+ },
+ "jogadores/adriano_stand_e": {
+  "ax": 85,
+  "ay": 241,
+  "h": 249,
+  "w": 170
+ },
+ "jogadores/cafu_celebrate_d": {
+  "ax": 87,
+  "ay": 267,
+  "h": 275,
+  "w": 174
+ },
+ "jogadores/cafu_celebrate_e": {
+  "ax": 87,
+  "ay": 267,
+  "h": 275,
+  "w": 174
+ },
+ "jogadores/cafu_juggle_d": {
+  "ax": 92,
+  "ay": 267,
+  "h": 275,
+  "w": 184
+ },
+ "jogadores/cafu_juggle_e": {
+  "ax": 92,
+  "ay": 267,
+  "h": 275,
+  "w": 184
+ },
+ "jogadores/cafu_lifted_d": {
+  "ax": 80,
+  "ay": 267,
+  "h": 302,
+  "w": 160
+ },
+ "jogadores/cafu_parado_d": {
+  "ax": 67,
+  "ay": 267,
+  "h": 275,
+  "w": 134
+ },
+ "jogadores/cafu_parado_e": {
+  "ax": 67,
+  "ay": 267,
+  "h": 275,
+  "w": 134
+ },
+ "jogadores/cafu_run2_d": {
+  "ax": 67,
+  "ay": 267,
+  "h": 275,
+  "w": 139
+ },
+ "jogadores/cafu_run2_e": {
+  "ax": 72,
+  "ay": 267,
+  "h": 275,
+  "w": 139
+ },
+ "jogadores/cafu_run_d": {
+  "ax": 73,
+  "ay": 267,
+  "h": 276,
+  "w": 140
+ },
+ "jogadores/cafu_run_e": {
+  "ax": 67,
+  "ay": 267,
+  "h": 276,
+  "w": 140
+ },
+ "jogadores/cafu_stand_d": {
+  "ax": 67,
+  "ay": 267,
+  "h": 275,
+  "w": 134
+ },
+ "jogadores/cafu_stand_e": {
+  "ax": 67,
+  "ay": 267,
+  "h": 275,
+  "w": 134
  },
  "jogadores/cassio_celebrate_d": {
   "ax": 95,
@@ -887,6 +1091,84 @@
   "h": 224,
   "w": 170
  },
+ "jogadores/kaka_celebrate_d": {
+  "ax": 91,
+  "ay": 246,
+  "h": 254,
+  "w": 182
+ },
+ "jogadores/kaka_celebrate_e": {
+  "ax": 91,
+  "ay": 246,
+  "h": 254,
+  "w": 182
+ },
+ "jogadores/kaka_juggle_d": {
+  "ax": 96,
+  "ay": 246,
+  "h": 254,
+  "w": 192
+ },
+ "jogadores/kaka_juggle_e": {
+  "ax": 96,
+  "ay": 246,
+  "h": 254,
+  "w": 192
+ },
+ "jogadores/kaka_lifted_d": {
+  "ax": 84,
+  "ay": 246,
+  "h": 281,
+  "w": 168
+ },
+ "jogadores/kaka_parado_d": {
+  "ax": 67,
+  "ay": 246,
+  "h": 254,
+  "w": 134
+ },
+ "jogadores/kaka_parado_e": {
+  "ax": 67,
+  "ay": 246,
+  "h": 254,
+  "w": 134
+ },
+ "jogadores/kaka_run2_d": {
+  "ax": 67,
+  "ay": 246,
+  "h": 254,
+  "w": 139
+ },
+ "jogadores/kaka_run2_e": {
+  "ax": 72,
+  "ay": 246,
+  "h": 254,
+  "w": 139
+ },
+ "jogadores/kaka_run_d": {
+  "ax": 73,
+  "ay": 246,
+  "h": 255,
+  "w": 140
+ },
+ "jogadores/kaka_run_e": {
+  "ax": 67,
+  "ay": 246,
+  "h": 255,
+  "w": 140
+ },
+ "jogadores/kaka_stand_d": {
+  "ax": 67,
+  "ay": 246,
+  "h": 254,
+  "w": 134
+ },
+ "jogadores/kaka_stand_e": {
+  "ax": 67,
+  "ay": 246,
+  "h": 254,
+  "w": 134
+ },
  "jogadores/leo_pele_celebrate_d": {
   "ax": 87,
   "ay": 240,
@@ -1043,6 +1325,474 @@
   "h": 273,
   "w": 160
  },
+ "jogadores/rivaldo_celebrate_d": {
+  "ax": 87,
+  "ay": 275,
+  "h": 283,
+  "w": 174
+ },
+ "jogadores/rivaldo_celebrate_e": {
+  "ax": 87,
+  "ay": 275,
+  "h": 283,
+  "w": 174
+ },
+ "jogadores/rivaldo_juggle_d": {
+  "ax": 92,
+  "ay": 275,
+  "h": 283,
+  "w": 184
+ },
+ "jogadores/rivaldo_juggle_e": {
+  "ax": 92,
+  "ay": 275,
+  "h": 283,
+  "w": 184
+ },
+ "jogadores/rivaldo_lifted_d": {
+  "ax": 80,
+  "ay": 275,
+  "h": 310,
+  "w": 160
+ },
+ "jogadores/rivaldo_parado_d": {
+  "ax": 69,
+  "ay": 275,
+  "h": 283,
+  "w": 138
+ },
+ "jogadores/rivaldo_parado_e": {
+  "ax": 69,
+  "ay": 275,
+  "h": 283,
+  "w": 138
+ },
+ "jogadores/rivaldo_run2_d": {
+  "ax": 69,
+  "ay": 275,
+  "h": 283,
+  "w": 141
+ },
+ "jogadores/rivaldo_run2_e": {
+  "ax": 72,
+  "ay": 275,
+  "h": 283,
+  "w": 141
+ },
+ "jogadores/rivaldo_run_d": {
+  "ax": 73,
+  "ay": 275,
+  "h": 284,
+  "w": 142
+ },
+ "jogadores/rivaldo_run_e": {
+  "ax": 69,
+  "ay": 275,
+  "h": 284,
+  "w": 142
+ },
+ "jogadores/rivaldo_stand_d": {
+  "ax": 69,
+  "ay": 275,
+  "h": 283,
+  "w": 138
+ },
+ "jogadores/rivaldo_stand_e": {
+  "ax": 69,
+  "ay": 275,
+  "h": 283,
+  "w": 138
+ },
+ "jogadores/roberto_carlos_celebrate_d": {
+  "ax": 97,
+  "ay": 234,
+  "h": 242,
+  "w": 194
+ },
+ "jogadores/roberto_carlos_celebrate_e": {
+  "ax": 97,
+  "ay": 234,
+  "h": 242,
+  "w": 194
+ },
+ "jogadores/roberto_carlos_juggle_d": {
+  "ax": 101,
+  "ay": 234,
+  "h": 242,
+  "w": 202
+ },
+ "jogadores/roberto_carlos_juggle_e": {
+  "ax": 101,
+  "ay": 234,
+  "h": 242,
+  "w": 202
+ },
+ "jogadores/roberto_carlos_lifted_d": {
+  "ax": 89,
+  "ay": 234,
+  "h": 269,
+  "w": 178
+ },
+ "jogadores/roberto_carlos_parado_d": {
+  "ax": 78,
+  "ay": 234,
+  "h": 242,
+  "w": 156
+ },
+ "jogadores/roberto_carlos_parado_e": {
+  "ax": 78,
+  "ay": 234,
+  "h": 242,
+  "w": 156
+ },
+ "jogadores/roberto_carlos_run2_d": {
+  "ax": 73,
+  "ay": 234,
+  "h": 242,
+  "w": 146
+ },
+ "jogadores/roberto_carlos_run2_e": {
+  "ax": 73,
+  "ay": 234,
+  "h": 242,
+  "w": 146
+ },
+ "jogadores/roberto_carlos_run_d": {
+  "ax": 73,
+  "ay": 234,
+  "h": 243,
+  "w": 146
+ },
+ "jogadores/roberto_carlos_run_e": {
+  "ax": 73,
+  "ay": 234,
+  "h": 243,
+  "w": 146
+ },
+ "jogadores/roberto_carlos_stand_d": {
+  "ax": 73,
+  "ay": 234,
+  "h": 242,
+  "w": 146
+ },
+ "jogadores/roberto_carlos_stand_e": {
+  "ax": 73,
+  "ay": 234,
+  "h": 242,
+  "w": 146
+ },
+ "jogadores/romario_celebrate_d": {
+  "ax": 87,
+  "ay": 233,
+  "h": 241,
+  "w": 174
+ },
+ "jogadores/romario_celebrate_e": {
+  "ax": 87,
+  "ay": 233,
+  "h": 241,
+  "w": 174
+ },
+ "jogadores/romario_juggle_d": {
+  "ax": 92,
+  "ay": 233,
+  "h": 241,
+  "w": 184
+ },
+ "jogadores/romario_juggle_e": {
+  "ax": 92,
+  "ay": 233,
+  "h": 241,
+  "w": 184
+ },
+ "jogadores/romario_lifted_d": {
+  "ax": 80,
+  "ay": 233,
+  "h": 268,
+  "w": 160
+ },
+ "jogadores/romario_parado_d": {
+  "ax": 69,
+  "ay": 233,
+  "h": 241,
+  "w": 138
+ },
+ "jogadores/romario_parado_e": {
+  "ax": 69,
+  "ay": 233,
+  "h": 241,
+  "w": 138
+ },
+ "jogadores/romario_run2_d": {
+  "ax": 64,
+  "ay": 233,
+  "h": 241,
+  "w": 136
+ },
+ "jogadores/romario_run2_e": {
+  "ax": 72,
+  "ay": 233,
+  "h": 241,
+  "w": 136
+ },
+ "jogadores/romario_run_d": {
+  "ax": 73,
+  "ay": 233,
+  "h": 242,
+  "w": 137
+ },
+ "jogadores/romario_run_e": {
+  "ax": 64,
+  "ay": 233,
+  "h": 242,
+  "w": 137
+ },
+ "jogadores/romario_stand_d": {
+  "ax": 64,
+  "ay": 233,
+  "h": 241,
+  "w": 128
+ },
+ "jogadores/romario_stand_e": {
+  "ax": 64,
+  "ay": 233,
+  "h": 241,
+  "w": 128
+ },
+ "jogadores/ronaldinho_celebrate_d": {
+  "ax": 87,
+  "ay": 281,
+  "h": 289,
+  "w": 174
+ },
+ "jogadores/ronaldinho_celebrate_e": {
+  "ax": 87,
+  "ay": 281,
+  "h": 289,
+  "w": 174
+ },
+ "jogadores/ronaldinho_juggle_d": {
+  "ax": 92,
+  "ay": 281,
+  "h": 289,
+  "w": 184
+ },
+ "jogadores/ronaldinho_juggle_e": {
+  "ax": 92,
+  "ay": 281,
+  "h": 289,
+  "w": 184
+ },
+ "jogadores/ronaldinho_lifted_d": {
+  "ax": 80,
+  "ay": 281,
+  "h": 316,
+  "w": 166
+ },
+ "jogadores/ronaldinho_parado_d": {
+  "ax": 79,
+  "ay": 281,
+  "h": 289,
+  "w": 165
+ },
+ "jogadores/ronaldinho_parado_e": {
+  "ax": 86,
+  "ay": 281,
+  "h": 289,
+  "w": 165
+ },
+ "jogadores/ronaldinho_run2_d": {
+  "ax": 79,
+  "ay": 281,
+  "h": 289,
+  "w": 165
+ },
+ "jogadores/ronaldinho_run2_e": {
+  "ax": 86,
+  "ay": 281,
+  "h": 289,
+  "w": 165
+ },
+ "jogadores/ronaldinho_run_d": {
+  "ax": 79,
+  "ay": 281,
+  "h": 290,
+  "w": 165
+ },
+ "jogadores/ronaldinho_run_e": {
+  "ax": 86,
+  "ay": 281,
+  "h": 290,
+  "w": 165
+ },
+ "jogadores/ronaldinho_stand_d": {
+  "ax": 79,
+  "ay": 281,
+  "h": 289,
+  "w": 165
+ },
+ "jogadores/ronaldinho_stand_e": {
+  "ax": 86,
+  "ay": 281,
+  "h": 289,
+  "w": 165
+ },
+ "jogadores/taffarel_celebrate_d": {
+  "ax": 95,
+  "ay": 266,
+  "h": 274,
+  "w": 190
+ },
+ "jogadores/taffarel_celebrate_e": {
+  "ax": 95,
+  "ay": 266,
+  "h": 274,
+  "w": 190
+ },
+ "jogadores/taffarel_juggle_d": {
+  "ax": 101,
+  "ay": 266,
+  "h": 274,
+  "w": 202
+ },
+ "jogadores/taffarel_juggle_e": {
+  "ax": 101,
+  "ay": 266,
+  "h": 274,
+  "w": 202
+ },
+ "jogadores/taffarel_lifted_d": {
+  "ax": 89,
+  "ay": 266,
+  "h": 301,
+  "w": 178
+ },
+ "jogadores/taffarel_parado_d": {
+  "ax": 95,
+  "ay": 266,
+  "h": 274,
+  "w": 190
+ },
+ "jogadores/taffarel_parado_e": {
+  "ax": 95,
+  "ay": 266,
+  "h": 274,
+  "w": 190
+ },
+ "jogadores/taffarel_run2_d": {
+  "ax": 65,
+  "ay": 266,
+  "h": 274,
+  "w": 137
+ },
+ "jogadores/taffarel_run2_e": {
+  "ax": 72,
+  "ay": 266,
+  "h": 274,
+  "w": 137
+ },
+ "jogadores/taffarel_run_d": {
+  "ax": 73,
+  "ay": 266,
+  "h": 275,
+  "w": 138
+ },
+ "jogadores/taffarel_run_e": {
+  "ax": 65,
+  "ay": 266,
+  "h": 275,
+  "w": 138
+ },
+ "jogadores/taffarel_stand_d": {
+  "ax": 65,
+  "ay": 266,
+  "h": 274,
+  "w": 130
+ },
+ "jogadores/taffarel_stand_e": {
+  "ax": 65,
+  "ay": 266,
+  "h": 274,
+  "w": 130
+ },
+ "jogadores/thiago_silva_celebrate_d": {
+  "ax": 91,
+  "ay": 246,
+  "h": 254,
+  "w": 182
+ },
+ "jogadores/thiago_silva_celebrate_e": {
+  "ax": 91,
+  "ay": 246,
+  "h": 254,
+  "w": 182
+ },
+ "jogadores/thiago_silva_juggle_d": {
+  "ax": 96,
+  "ay": 246,
+  "h": 254,
+  "w": 192
+ },
+ "jogadores/thiago_silva_juggle_e": {
+  "ax": 96,
+  "ay": 246,
+  "h": 254,
+  "w": 192
+ },
+ "jogadores/thiago_silva_lifted_d": {
+  "ax": 84,
+  "ay": 246,
+  "h": 281,
+  "w": 168
+ },
+ "jogadores/thiago_silva_parado_d": {
+  "ax": 68,
+  "ay": 246,
+  "h": 254,
+  "w": 136
+ },
+ "jogadores/thiago_silva_parado_e": {
+  "ax": 68,
+  "ay": 246,
+  "h": 254,
+  "w": 136
+ },
+ "jogadores/thiago_silva_run2_d": {
+  "ax": 68,
+  "ay": 246,
+  "h": 254,
+  "w": 140
+ },
+ "jogadores/thiago_silva_run2_e": {
+  "ax": 72,
+  "ay": 246,
+  "h": 254,
+  "w": 140
+ },
+ "jogadores/thiago_silva_run_d": {
+  "ax": 73,
+  "ay": 246,
+  "h": 255,
+  "w": 141
+ },
+ "jogadores/thiago_silva_run_e": {
+  "ax": 68,
+  "ay": 246,
+  "h": 255,
+  "w": 141
+ },
+ "jogadores/thiago_silva_stand_d": {
+  "ax": 68,
+  "ay": 246,
+  "h": 254,
+  "w": 136
+ },
+ "jogadores/thiago_silva_stand_e": {
+  "ax": 68,
+  "ay": 246,
+  "h": 254,
+  "w": 136
+ },
  "jogadores/walter_celebrate_d": {
   "ax": 99,
   "ay": 233,
@@ -1120,6 +1870,84 @@
   "ay": 233,
   "h": 241,
   "w": 156
+ },
+ "jogadores/zico_celebrate_d": {
+  "ax": 87,
+  "ay": 282,
+  "h": 290,
+  "w": 174
+ },
+ "jogadores/zico_celebrate_e": {
+  "ax": 87,
+  "ay": 282,
+  "h": 290,
+  "w": 174
+ },
+ "jogadores/zico_juggle_d": {
+  "ax": 92,
+  "ay": 282,
+  "h": 290,
+  "w": 184
+ },
+ "jogadores/zico_juggle_e": {
+  "ax": 92,
+  "ay": 282,
+  "h": 290,
+  "w": 184
+ },
+ "jogadores/zico_lifted_d": {
+  "ax": 80,
+  "ay": 282,
+  "h": 317,
+  "w": 160
+ },
+ "jogadores/zico_parado_d": {
+  "ax": 70,
+  "ay": 282,
+  "h": 290,
+  "w": 140
+ },
+ "jogadores/zico_parado_e": {
+  "ax": 70,
+  "ay": 282,
+  "h": 290,
+  "w": 140
+ },
+ "jogadores/zico_run2_d": {
+  "ax": 70,
+  "ay": 282,
+  "h": 290,
+  "w": 142
+ },
+ "jogadores/zico_run2_e": {
+  "ax": 72,
+  "ay": 282,
+  "h": 290,
+  "w": 142
+ },
+ "jogadores/zico_run_d": {
+  "ax": 73,
+  "ay": 282,
+  "h": 291,
+  "w": 143
+ },
+ "jogadores/zico_run_e": {
+  "ax": 70,
+  "ay": 282,
+  "h": 291,
+  "w": 143
+ },
+ "jogadores/zico_stand_d": {
+  "ax": 70,
+  "ay": 282,
+  "h": 290,
+  "w": 140
+ },
+ "jogadores/zico_stand_e": {
+  "ax": 70,
+  "ay": 282,
+  "h": 290,
+  "w": 140
  },
  "kombi": {
   "ax": 272,
@@ -1216,6 +2044,222 @@
   "ay": 0,
   "h": 470,
   "w": 1080
+ },
+ "racha/adriano_cabeceio_d": {
+  "ax": 85,
+  "ay": 170,
+  "h": 177,
+  "w": 170
+ },
+ "racha/adriano_cabeceio_e": {
+  "ax": 85,
+  "ay": 170,
+  "h": 177,
+  "w": 170
+ },
+ "racha/adriano_chute_d": {
+  "ax": 95,
+  "ay": 170,
+  "h": 178,
+  "w": 190
+ },
+ "racha/adriano_chute_e": {
+  "ax": 95,
+  "ay": 170,
+  "h": 178,
+  "w": 190
+ },
+ "racha/adriano_comemora_d": {
+  "ax": 84,
+  "ay": 170,
+  "h": 177,
+  "w": 168
+ },
+ "racha/adriano_comemora_e": {
+  "ax": 84,
+  "ay": 170,
+  "h": 177,
+  "w": 168
+ },
+ "racha/adriano_goleiro_d": {
+  "ax": 92,
+  "ay": 170,
+  "h": 178,
+  "w": 184
+ },
+ "racha/adriano_goleiro_e": {
+  "ax": 92,
+  "ay": 170,
+  "h": 178,
+  "w": 184
+ },
+ "racha/adriano_mergulho_d": {
+  "ax": 75,
+  "ay": 202,
+  "h": 210,
+  "w": 150
+ },
+ "racha/adriano_mergulho_e": {
+  "ax": 75,
+  "ay": 202,
+  "h": 210,
+  "w": 150
+ },
+ "racha/adriano_parado_d": {
+  "ax": 79,
+  "ay": 170,
+  "h": 177,
+  "w": 158
+ },
+ "racha/adriano_parado_e": {
+  "ax": 79,
+  "ay": 170,
+  "h": 177,
+  "w": 158
+ },
+ "racha/adriano_passe_d": {
+  "ax": 95,
+  "ay": 170,
+  "h": 178,
+  "w": 190
+ },
+ "racha/adriano_passe_e": {
+  "ax": 95,
+  "ay": 170,
+  "h": 178,
+  "w": 190
+ },
+ "racha/adriano_run2_d": {
+  "ax": 63,
+  "ay": 170,
+  "h": 178,
+  "w": 126
+ },
+ "racha/adriano_run2_e": {
+  "ax": 63,
+  "ay": 170,
+  "h": 178,
+  "w": 126
+ },
+ "racha/adriano_run_d": {
+  "ax": 63,
+  "ay": 170,
+  "h": 178,
+  "w": 126
+ },
+ "racha/adriano_run_e": {
+  "ax": 63,
+  "ay": 170,
+  "h": 178,
+  "w": 126
+ },
+ "racha/cafu_cabeceio_d": {
+  "ax": 63,
+  "ay": 188,
+  "h": 192,
+  "w": 126
+ },
+ "racha/cafu_cabeceio_e": {
+  "ax": 63,
+  "ay": 188,
+  "h": 192,
+  "w": 126
+ },
+ "racha/cafu_chute_d": {
+  "ax": 73,
+  "ay": 188,
+  "h": 195,
+  "w": 153
+ },
+ "racha/cafu_chute_e": {
+  "ax": 80,
+  "ay": 188,
+  "h": 195,
+  "w": 153
+ },
+ "racha/cafu_comemora_d": {
+  "ax": 61,
+  "ay": 188,
+  "h": 195,
+  "w": 122
+ },
+ "racha/cafu_comemora_e": {
+  "ax": 61,
+  "ay": 188,
+  "h": 195,
+  "w": 122
+ },
+ "racha/cafu_goleiro_d": {
+  "ax": 71,
+  "ay": 188,
+  "h": 195,
+  "w": 142
+ },
+ "racha/cafu_goleiro_e": {
+  "ax": 71,
+  "ay": 188,
+  "h": 195,
+  "w": 142
+ },
+ "racha/cafu_mergulho_d": {
+  "ax": 52,
+  "ay": 191,
+  "h": 198,
+  "w": 104
+ },
+ "racha/cafu_mergulho_e": {
+  "ax": 52,
+  "ay": 191,
+  "h": 198,
+  "w": 104
+ },
+ "racha/cafu_parado_d": {
+  "ax": 48,
+  "ay": 188,
+  "h": 195,
+  "w": 96
+ },
+ "racha/cafu_parado_e": {
+  "ax": 48,
+  "ay": 188,
+  "h": 195,
+  "w": 96
+ },
+ "racha/cafu_passe_d": {
+  "ax": 73,
+  "ay": 188,
+  "h": 195,
+  "w": 146
+ },
+ "racha/cafu_passe_e": {
+  "ax": 73,
+  "ay": 188,
+  "h": 195,
+  "w": 146
+ },
+ "racha/cafu_run2_d": {
+  "ax": 48,
+  "ay": 188,
+  "h": 195,
+  "w": 99
+ },
+ "racha/cafu_run2_e": {
+  "ax": 51,
+  "ay": 188,
+  "h": 195,
+  "w": 99
+ },
+ "racha/cafu_run_d": {
+  "ax": 52,
+  "ay": 188,
+  "h": 195,
+  "w": 100
+ },
+ "racha/cafu_run_e": {
+  "ax": 48,
+  "ay": 188,
+  "h": 195,
+  "w": 100
  },
  "racha/cassio_cabeceio_d": {
   "ax": 70,
@@ -1973,6 +3017,114 @@
   "h": 160,
   "w": 126
  },
+ "racha/kaka_cabeceio_d": {
+  "ax": 66,
+  "ay": 173,
+  "h": 175,
+  "w": 132
+ },
+ "racha/kaka_cabeceio_e": {
+  "ax": 66,
+  "ay": 173,
+  "h": 175,
+  "w": 132
+ },
+ "racha/kaka_chute_d": {
+  "ax": 76,
+  "ay": 173,
+  "h": 180,
+  "w": 156
+ },
+ "racha/kaka_chute_e": {
+  "ax": 80,
+  "ay": 173,
+  "h": 180,
+  "w": 156
+ },
+ "racha/kaka_comemora_d": {
+  "ax": 64,
+  "ay": 173,
+  "h": 180,
+  "w": 128
+ },
+ "racha/kaka_comemora_e": {
+  "ax": 64,
+  "ay": 173,
+  "h": 180,
+  "w": 128
+ },
+ "racha/kaka_goleiro_d": {
+  "ax": 73,
+  "ay": 173,
+  "h": 180,
+  "w": 146
+ },
+ "racha/kaka_goleiro_e": {
+  "ax": 73,
+  "ay": 173,
+  "h": 180,
+  "w": 146
+ },
+ "racha/kaka_mergulho_d": {
+  "ax": 54,
+  "ay": 192,
+  "h": 199,
+  "w": 108
+ },
+ "racha/kaka_mergulho_e": {
+  "ax": 54,
+  "ay": 192,
+  "h": 199,
+  "w": 108
+ },
+ "racha/kaka_parado_d": {
+  "ax": 47,
+  "ay": 173,
+  "h": 180,
+  "w": 94
+ },
+ "racha/kaka_parado_e": {
+  "ax": 47,
+  "ay": 173,
+  "h": 180,
+  "w": 94
+ },
+ "racha/kaka_passe_d": {
+  "ax": 76,
+  "ay": 173,
+  "h": 180,
+  "w": 152
+ },
+ "racha/kaka_passe_e": {
+  "ax": 76,
+  "ay": 173,
+  "h": 180,
+  "w": 152
+ },
+ "racha/kaka_run2_d": {
+  "ax": 47,
+  "ay": 173,
+  "h": 180,
+  "w": 98
+ },
+ "racha/kaka_run2_e": {
+  "ax": 51,
+  "ay": 173,
+  "h": 180,
+  "w": 98
+ },
+ "racha/kaka_run_d": {
+  "ax": 52,
+  "ay": 173,
+  "h": 180,
+  "w": 99
+ },
+ "racha/kaka_run_e": {
+  "ax": 47,
+  "ay": 173,
+  "h": 180,
+  "w": 99
+ },
  "racha/leo_pele_cabeceio_d": {
   "ax": 63,
   "ay": 169,
@@ -2189,6 +3341,654 @@
   "h": 193,
   "w": 113
  },
+ "racha/rivaldo_cabeceio_d": {
+  "ax": 63,
+  "ay": 193,
+  "h": 197,
+  "w": 126
+ },
+ "racha/rivaldo_cabeceio_e": {
+  "ax": 63,
+  "ay": 193,
+  "h": 197,
+  "w": 126
+ },
+ "racha/rivaldo_chute_d": {
+  "ax": 73,
+  "ay": 193,
+  "h": 200,
+  "w": 153
+ },
+ "racha/rivaldo_chute_e": {
+  "ax": 80,
+  "ay": 193,
+  "h": 200,
+  "w": 153
+ },
+ "racha/rivaldo_comemora_d": {
+  "ax": 61,
+  "ay": 193,
+  "h": 200,
+  "w": 122
+ },
+ "racha/rivaldo_comemora_e": {
+  "ax": 61,
+  "ay": 193,
+  "h": 200,
+  "w": 122
+ },
+ "racha/rivaldo_goleiro_d": {
+  "ax": 71,
+  "ay": 193,
+  "h": 200,
+  "w": 142
+ },
+ "racha/rivaldo_goleiro_e": {
+  "ax": 71,
+  "ay": 193,
+  "h": 200,
+  "w": 142
+ },
+ "racha/rivaldo_mergulho_d": {
+  "ax": 52,
+  "ay": 193,
+  "h": 200,
+  "w": 104
+ },
+ "racha/rivaldo_mergulho_e": {
+  "ax": 52,
+  "ay": 193,
+  "h": 200,
+  "w": 104
+ },
+ "racha/rivaldo_parado_d": {
+  "ax": 49,
+  "ay": 193,
+  "h": 200,
+  "w": 98
+ },
+ "racha/rivaldo_parado_e": {
+  "ax": 49,
+  "ay": 193,
+  "h": 200,
+  "w": 98
+ },
+ "racha/rivaldo_passe_d": {
+  "ax": 73,
+  "ay": 193,
+  "h": 200,
+  "w": 146
+ },
+ "racha/rivaldo_passe_e": {
+  "ax": 73,
+  "ay": 193,
+  "h": 200,
+  "w": 146
+ },
+ "racha/rivaldo_run2_d": {
+  "ax": 49,
+  "ay": 193,
+  "h": 200,
+  "w": 100
+ },
+ "racha/rivaldo_run2_e": {
+  "ax": 51,
+  "ay": 193,
+  "h": 200,
+  "w": 100
+ },
+ "racha/rivaldo_run_d": {
+  "ax": 52,
+  "ay": 193,
+  "h": 200,
+  "w": 101
+ },
+ "racha/rivaldo_run_e": {
+  "ax": 49,
+  "ay": 193,
+  "h": 200,
+  "w": 101
+ },
+ "racha/roberto_carlos_cabeceio_d": {
+  "ax": 70,
+  "ay": 164,
+  "h": 171,
+  "w": 140
+ },
+ "racha/roberto_carlos_cabeceio_e": {
+  "ax": 70,
+  "ay": 164,
+  "h": 171,
+  "w": 140
+ },
+ "racha/roberto_carlos_chute_d": {
+  "ax": 80,
+  "ay": 164,
+  "h": 171,
+  "w": 160
+ },
+ "racha/roberto_carlos_chute_e": {
+  "ax": 80,
+  "ay": 164,
+  "h": 171,
+  "w": 160
+ },
+ "racha/roberto_carlos_comemora_d": {
+  "ax": 68,
+  "ay": 164,
+  "h": 171,
+  "w": 136
+ },
+ "racha/roberto_carlos_comemora_e": {
+  "ax": 68,
+  "ay": 164,
+  "h": 171,
+  "w": 136
+ },
+ "racha/roberto_carlos_goleiro_d": {
+  "ax": 77,
+  "ay": 164,
+  "h": 171,
+  "w": 154
+ },
+ "racha/roberto_carlos_goleiro_e": {
+  "ax": 77,
+  "ay": 164,
+  "h": 171,
+  "w": 154
+ },
+ "racha/roberto_carlos_mergulho_d": {
+  "ax": 59,
+  "ay": 189,
+  "h": 196,
+  "w": 118
+ },
+ "racha/roberto_carlos_mergulho_e": {
+  "ax": 59,
+  "ay": 189,
+  "h": 196,
+  "w": 118
+ },
+ "racha/roberto_carlos_parado_d": {
+  "ax": 55,
+  "ay": 164,
+  "h": 171,
+  "w": 110
+ },
+ "racha/roberto_carlos_parado_e": {
+  "ax": 55,
+  "ay": 164,
+  "h": 171,
+  "w": 110
+ },
+ "racha/roberto_carlos_passe_d": {
+  "ax": 80,
+  "ay": 164,
+  "h": 171,
+  "w": 160
+ },
+ "racha/roberto_carlos_passe_e": {
+  "ax": 80,
+  "ay": 164,
+  "h": 171,
+  "w": 160
+ },
+ "racha/roberto_carlos_run2_d": {
+  "ax": 52,
+  "ay": 164,
+  "h": 171,
+  "w": 104
+ },
+ "racha/roberto_carlos_run2_e": {
+  "ax": 52,
+  "ay": 164,
+  "h": 171,
+  "w": 104
+ },
+ "racha/roberto_carlos_run_d": {
+  "ax": 52,
+  "ay": 164,
+  "h": 171,
+  "w": 104
+ },
+ "racha/roberto_carlos_run_e": {
+  "ax": 52,
+  "ay": 164,
+  "h": 171,
+  "w": 104
+ },
+ "racha/romario_cabeceio_d": {
+  "ax": 63,
+  "ay": 164,
+  "h": 168,
+  "w": 126
+ },
+ "racha/romario_cabeceio_e": {
+  "ax": 63,
+  "ay": 164,
+  "h": 168,
+  "w": 126
+ },
+ "racha/romario_chute_d": {
+  "ax": 73,
+  "ay": 164,
+  "h": 171,
+  "w": 153
+ },
+ "racha/romario_chute_e": {
+  "ax": 80,
+  "ay": 164,
+  "h": 171,
+  "w": 153
+ },
+ "racha/romario_comemora_d": {
+  "ax": 61,
+  "ay": 164,
+  "h": 171,
+  "w": 122
+ },
+ "racha/romario_comemora_e": {
+  "ax": 61,
+  "ay": 164,
+  "h": 171,
+  "w": 122
+ },
+ "racha/romario_goleiro_d": {
+  "ax": 71,
+  "ay": 164,
+  "h": 171,
+  "w": 142
+ },
+ "racha/romario_goleiro_e": {
+  "ax": 71,
+  "ay": 164,
+  "h": 171,
+  "w": 142
+ },
+ "racha/romario_mergulho_d": {
+  "ax": 52,
+  "ay": 191,
+  "h": 198,
+  "w": 104
+ },
+ "racha/romario_mergulho_e": {
+  "ax": 52,
+  "ay": 191,
+  "h": 198,
+  "w": 104
+ },
+ "racha/romario_parado_d": {
+  "ax": 49,
+  "ay": 164,
+  "h": 171,
+  "w": 98
+ },
+ "racha/romario_parado_e": {
+  "ax": 49,
+  "ay": 164,
+  "h": 171,
+  "w": 98
+ },
+ "racha/romario_passe_d": {
+  "ax": 73,
+  "ay": 164,
+  "h": 171,
+  "w": 146
+ },
+ "racha/romario_passe_e": {
+  "ax": 73,
+  "ay": 164,
+  "h": 171,
+  "w": 146
+ },
+ "racha/romario_run2_d": {
+  "ax": 46,
+  "ay": 164,
+  "h": 171,
+  "w": 97
+ },
+ "racha/romario_run2_e": {
+  "ax": 51,
+  "ay": 164,
+  "h": 171,
+  "w": 97
+ },
+ "racha/romario_run_d": {
+  "ax": 52,
+  "ay": 164,
+  "h": 171,
+  "w": 98
+ },
+ "racha/romario_run_e": {
+  "ax": 46,
+  "ay": 164,
+  "h": 171,
+  "w": 98
+ },
+ "racha/ronaldinho_cabeceio_d": {
+  "ax": 63,
+  "ay": 198,
+  "h": 202,
+  "w": 126
+ },
+ "racha/ronaldinho_cabeceio_e": {
+  "ax": 63,
+  "ay": 198,
+  "h": 202,
+  "w": 126
+ },
+ "racha/ronaldinho_chute_d": {
+  "ax": 73,
+  "ay": 198,
+  "h": 205,
+  "w": 153
+ },
+ "racha/ronaldinho_chute_e": {
+  "ax": 80,
+  "ay": 198,
+  "h": 205,
+  "w": 153
+ },
+ "racha/ronaldinho_comemora_d": {
+  "ax": 61,
+  "ay": 198,
+  "h": 205,
+  "w": 122
+ },
+ "racha/ronaldinho_comemora_e": {
+  "ax": 61,
+  "ay": 198,
+  "h": 205,
+  "w": 122
+ },
+ "racha/ronaldinho_goleiro_d": {
+  "ax": 71,
+  "ay": 198,
+  "h": 205,
+  "w": 142
+ },
+ "racha/ronaldinho_goleiro_e": {
+  "ax": 71,
+  "ay": 198,
+  "h": 205,
+  "w": 142
+ },
+ "racha/ronaldinho_mergulho_d": {
+  "ax": 56,
+  "ay": 198,
+  "h": 205,
+  "w": 117
+ },
+ "racha/ronaldinho_mergulho_e": {
+  "ax": 61,
+  "ay": 198,
+  "h": 205,
+  "w": 117
+ },
+ "racha/ronaldinho_parado_d": {
+  "ax": 56,
+  "ay": 198,
+  "h": 205,
+  "w": 117
+ },
+ "racha/ronaldinho_parado_e": {
+  "ax": 61,
+  "ay": 198,
+  "h": 205,
+  "w": 117
+ },
+ "racha/ronaldinho_passe_d": {
+  "ax": 73,
+  "ay": 198,
+  "h": 205,
+  "w": 146
+ },
+ "racha/ronaldinho_passe_e": {
+  "ax": 73,
+  "ay": 198,
+  "h": 205,
+  "w": 146
+ },
+ "racha/ronaldinho_run2_d": {
+  "ax": 56,
+  "ay": 198,
+  "h": 205,
+  "w": 117
+ },
+ "racha/ronaldinho_run2_e": {
+  "ax": 61,
+  "ay": 198,
+  "h": 205,
+  "w": 117
+ },
+ "racha/ronaldinho_run_d": {
+  "ax": 56,
+  "ay": 198,
+  "h": 205,
+  "w": 117
+ },
+ "racha/ronaldinho_run_e": {
+  "ax": 61,
+  "ay": 198,
+  "h": 205,
+  "w": 117
+ },
+ "racha/taffarel_cabeceio_d": {
+  "ax": 70,
+  "ay": 187,
+  "h": 189,
+  "w": 140
+ },
+ "racha/taffarel_cabeceio_e": {
+  "ax": 70,
+  "ay": 187,
+  "h": 189,
+  "w": 140
+ },
+ "racha/taffarel_chute_d": {
+  "ax": 80,
+  "ay": 187,
+  "h": 194,
+  "w": 160
+ },
+ "racha/taffarel_chute_e": {
+  "ax": 80,
+  "ay": 187,
+  "h": 194,
+  "w": 160
+ },
+ "racha/taffarel_comemora_d": {
+  "ax": 67,
+  "ay": 187,
+  "h": 194,
+  "w": 134
+ },
+ "racha/taffarel_comemora_e": {
+  "ax": 67,
+  "ay": 187,
+  "h": 194,
+  "w": 134
+ },
+ "racha/taffarel_goleiro_d": {
+  "ax": 77,
+  "ay": 187,
+  "h": 194,
+  "w": 154
+ },
+ "racha/taffarel_goleiro_e": {
+  "ax": 77,
+  "ay": 187,
+  "h": 194,
+  "w": 154
+ },
+ "racha/taffarel_mergulho_d": {
+  "ax": 58,
+  "ay": 196,
+  "h": 203,
+  "w": 116
+ },
+ "racha/taffarel_mergulho_e": {
+  "ax": 58,
+  "ay": 196,
+  "h": 203,
+  "w": 116
+ },
+ "racha/taffarel_parado_d": {
+  "ax": 46,
+  "ay": 187,
+  "h": 194,
+  "w": 92
+ },
+ "racha/taffarel_parado_e": {
+  "ax": 46,
+  "ay": 187,
+  "h": 194,
+  "w": 92
+ },
+ "racha/taffarel_passe_d": {
+  "ax": 80,
+  "ay": 187,
+  "h": 194,
+  "w": 160
+ },
+ "racha/taffarel_passe_e": {
+  "ax": 80,
+  "ay": 187,
+  "h": 194,
+  "w": 160
+ },
+ "racha/taffarel_run2_d": {
+  "ax": 46,
+  "ay": 187,
+  "h": 194,
+  "w": 97
+ },
+ "racha/taffarel_run2_e": {
+  "ax": 51,
+  "ay": 187,
+  "h": 194,
+  "w": 97
+ },
+ "racha/taffarel_run_d": {
+  "ax": 52,
+  "ay": 187,
+  "h": 194,
+  "w": 98
+ },
+ "racha/taffarel_run_e": {
+  "ax": 46,
+  "ay": 187,
+  "h": 194,
+  "w": 98
+ },
+ "racha/thiago_silva_cabeceio_d": {
+  "ax": 66,
+  "ay": 173,
+  "h": 175,
+  "w": 132
+ },
+ "racha/thiago_silva_cabeceio_e": {
+  "ax": 66,
+  "ay": 173,
+  "h": 175,
+  "w": 132
+ },
+ "racha/thiago_silva_chute_d": {
+  "ax": 76,
+  "ay": 173,
+  "h": 180,
+  "w": 156
+ },
+ "racha/thiago_silva_chute_e": {
+  "ax": 80,
+  "ay": 173,
+  "h": 180,
+  "w": 156
+ },
+ "racha/thiago_silva_comemora_d": {
+  "ax": 64,
+  "ay": 173,
+  "h": 180,
+  "w": 128
+ },
+ "racha/thiago_silva_comemora_e": {
+  "ax": 64,
+  "ay": 173,
+  "h": 180,
+  "w": 128
+ },
+ "racha/thiago_silva_goleiro_d": {
+  "ax": 73,
+  "ay": 173,
+  "h": 180,
+  "w": 146
+ },
+ "racha/thiago_silva_goleiro_e": {
+  "ax": 73,
+  "ay": 173,
+  "h": 180,
+  "w": 146
+ },
+ "racha/thiago_silva_mergulho_d": {
+  "ax": 54,
+  "ay": 192,
+  "h": 199,
+  "w": 108
+ },
+ "racha/thiago_silva_mergulho_e": {
+  "ax": 54,
+  "ay": 192,
+  "h": 199,
+  "w": 108
+ },
+ "racha/thiago_silva_parado_d": {
+  "ax": 48,
+  "ay": 173,
+  "h": 180,
+  "w": 96
+ },
+ "racha/thiago_silva_parado_e": {
+  "ax": 48,
+  "ay": 173,
+  "h": 180,
+  "w": 96
+ },
+ "racha/thiago_silva_passe_d": {
+  "ax": 76,
+  "ay": 173,
+  "h": 180,
+  "w": 152
+ },
+ "racha/thiago_silva_passe_e": {
+  "ax": 76,
+  "ay": 173,
+  "h": 180,
+  "w": 152
+ },
+ "racha/thiago_silva_run2_d": {
+  "ax": 48,
+  "ay": 173,
+  "h": 180,
+  "w": 99
+ },
+ "racha/thiago_silva_run2_e": {
+  "ax": 51,
+  "ay": 173,
+  "h": 180,
+  "w": 99
+ },
+ "racha/thiago_silva_run_d": {
+  "ax": 52,
+  "ay": 173,
+  "h": 180,
+  "w": 100
+ },
+ "racha/thiago_silva_run_e": {
+  "ax": 48,
+  "ay": 173,
+  "h": 180,
+  "w": 100
+ },
  "racha/walter_cabeceio_d": {
   "ax": 72,
   "ay": 164,
@@ -2296,6 +4096,114 @@
   "ay": 164,
   "h": 171,
   "w": 110
+ },
+ "racha/zico_cabeceio_d": {
+  "ax": 63,
+  "ay": 198,
+  "h": 202,
+  "w": 126
+ },
+ "racha/zico_cabeceio_e": {
+  "ax": 63,
+  "ay": 198,
+  "h": 202,
+  "w": 126
+ },
+ "racha/zico_chute_d": {
+  "ax": 73,
+  "ay": 198,
+  "h": 205,
+  "w": 153
+ },
+ "racha/zico_chute_e": {
+  "ax": 80,
+  "ay": 198,
+  "h": 205,
+  "w": 153
+ },
+ "racha/zico_comemora_d": {
+  "ax": 61,
+  "ay": 198,
+  "h": 205,
+  "w": 122
+ },
+ "racha/zico_comemora_e": {
+  "ax": 61,
+  "ay": 198,
+  "h": 205,
+  "w": 122
+ },
+ "racha/zico_goleiro_d": {
+  "ax": 71,
+  "ay": 198,
+  "h": 205,
+  "w": 142
+ },
+ "racha/zico_goleiro_e": {
+  "ax": 71,
+  "ay": 198,
+  "h": 205,
+  "w": 142
+ },
+ "racha/zico_mergulho_d": {
+  "ax": 52,
+  "ay": 198,
+  "h": 205,
+  "w": 104
+ },
+ "racha/zico_mergulho_e": {
+  "ax": 52,
+  "ay": 198,
+  "h": 205,
+  "w": 104
+ },
+ "racha/zico_parado_d": {
+  "ax": 50,
+  "ay": 198,
+  "h": 205,
+  "w": 100
+ },
+ "racha/zico_parado_e": {
+  "ax": 50,
+  "ay": 198,
+  "h": 205,
+  "w": 100
+ },
+ "racha/zico_passe_d": {
+  "ax": 73,
+  "ay": 198,
+  "h": 205,
+  "w": 146
+ },
+ "racha/zico_passe_e": {
+  "ax": 73,
+  "ay": 198,
+  "h": 205,
+  "w": 146
+ },
+ "racha/zico_run2_d": {
+  "ax": 50,
+  "ay": 198,
+  "h": 205,
+  "w": 101
+ },
+ "racha/zico_run2_e": {
+  "ax": 51,
+  "ay": 198,
+  "h": 205,
+  "w": 101
+ },
+ "racha/zico_run_d": {
+  "ax": 52,
+  "ay": 198,
+  "h": 205,
+  "w": 102
+ },
+ "racha/zico_run_e": {
+  "ax": 50,
+  "ay": 198,
+  "h": 205,
+  "w": 102
  },
  "tabua": {
   "ax": 5,
