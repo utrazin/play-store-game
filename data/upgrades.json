@@ -1,0 +1,55 @@
+{
+  "_sobre": "Upgrades básicos do estágio 1 (etapa 4). custo = custo_base * fator_custo ^ nível. Ajuste à vontade; a calibração fina é a etapa 8.",
+  "upgrades": [
+    {
+      "id": "olheiro_rapido",
+      "icone": "olheiro_rapido",
+      "nome": "Kombi no talo",
+      "descricao": "O Seu Zé solta boleiro mais rápido",
+      "custo_base": 15,
+      "fator_custo": 1.15,
+      "max": 25,
+      "efeito": {"tipo": "intervalo_spawn", "fator": 0.93}
+    },
+    {
+      "id": "cache_mult",
+      "icone": "cache_mult",
+      "nome": "Vaquinha gorda",
+      "descricao": "Todo boleiro rende mais cachê",
+      "custo_base": 60,
+      "fator_custo": 1.18,
+      "max": 60,
+      "efeito": {"tipo": "mult_cache", "fator": 1.15}
+    },
+    {
+      "id": "toque",
+      "icone": "toque",
+      "nome": "Toque de craque",
+      "descricao": "Embaixadinha e moeda valem mais",
+      "custo_base": 25,
+      "fator_custo": 1.17,
+      "max": 60,
+      "efeito": {"tipo": "mult_toque", "fator": 1.5}
+    },
+    {
+      "id": "campo_maior",
+      "icone": "campo_maior",
+      "nome": "Mais um prego na tábua",
+      "descricao": "Cabe mais um boleiro em campo",
+      "custo_base": 150,
+      "fator_custo": 2.4,
+      "max": 8,
+      "efeito": {"tipo": "capacidade", "soma": 1}
+    },
+    {
+      "id": "olheiro_esperto",
+      "icone": "olheiro_esperto",
+      "nome": "Olheiro de olho bom",
+      "descricao": "A Kombi já traz um boleiro melhor",
+      "custo_base": 3000,
+      "fator_custo": 14,
+      "max": 3,
+      "efeito": {"tipo": "tier_spawn", "soma": 1}
+    }
+  ]
+}

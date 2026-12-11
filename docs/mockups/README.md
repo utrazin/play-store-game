@@ -1,13 +1,16 @@
 # Mockups da etapa 3: direção de arte
 
-## Escolhida: A (prancheta) com o álbum do B, terceira rodada
+## Escolhida: A (prancheta) com o álbum do B, quarta rodada
 
-- `escolhida-principal.png`: tela de jogo. Cachê num placar de plaquinhas penduradas, ganho por segundo na lata da
-  vaquinha, jogadores em campo numa tábua de coletes, kombi do olheiro refeita (Seu Zé de binóculo na janela) e campo
-  com cal jogada à mão, terra rachada e marca de pneu.
-- `escolhida-album.png`: o álbum abre como janela por cima do jogo (escurecido e desfocado atrás). Capa dura grená,
-  página impressa em duas cores e um fundo de várzea diferente em cada figurinha.
-- `personagens-varzea.png`: os 10 jogadores da Várzea, com uniforme mais detalhado e poses novas.
+- `escolhida-principal.png`: tela de jogo. Cachê num placar de plaquinhas penduradas, ganho por segundo numa fita
+  colada no cofrinho de vaca da vaquinha, jogadores em campo numa tábua de coletes e a Kombi do Seu Zé refeita
+  (saia e blusa, porta de correr aberta com a sacola de bolas, placa de madeira no bagageiro, Seu Zé de binóculo
+  na janela). O varal saiu de trás da placa da Várzea e foi pro vão entre as casas; a pichação grande do muro virou
+  uma propaganda velha e desbotada de bar, pra não parecer botão.
+- `escolhida-album.png`: o álbum abre como janela por cima do jogo (escurecido e desfocado atrás).
+- `personagens-varzea.png`: os 10 jogadores da Várzea. As mangas agora cobrem o ombro, e cada um ganhou o traço
+  da vida real: Léo Pelé com cara de Pelé e cabelo rente, Deyverson com o cacho descolorido e tatuagem, Gabigol
+  platinado com o risco na sobrancelha, Felipe Melo com barba preta e braço fechado, tons de pele revistos.
 
 As três direções originais ficam abaixo como registro (com os personagens da primeira versão).
 

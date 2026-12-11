@@ -21,7 +21,7 @@ echo "::endgroup::"
 echo "::group::Testes (tests/run_tests.gd)"
 godot --headless --path . -s res://tests/run_tests.gd 2>&1 | tee "$LOG_DIR/testes.log"
 status=${PIPESTATUS[0]}
-if [[ $status -ne 0 ]] || ! grep -q "OK: todos os testes passaram" "$LOG_DIR/testes.log"; then
+if [[ $status -ne 0 ]] || ! grep -q "OK: todos os testes passaram" "$LOG_DIR/testes.log" || tem_erro "$LOG_DIR/testes.log"; then
   echo "::error::Os testes do Godot falharam (código $status)"; falhou=1
 fi
 echo "::endgroup::"

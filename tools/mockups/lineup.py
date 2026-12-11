@@ -1,11 +1,11 @@
 """Folha com os 10 jogadores da Várzea lado a lado, corpo inteiro e rosto de perto."""
 from lib import *
 ORDER = ["leo", "obina", "walter", "deyverson", "diego", "cassio", "felipe", "fred", "gabigol", "hulk"]
-TRAITS = {"leo": "black power, bigodinho, olhão", "obina": "orelha de abano, faixa, janelinha",
-          "walter": "bochechudo, papada, olho de sono", "deyverson": "cacho doido, olho torto, língua",
+TRAITS = {"leo": "cara de Pelé, cabelo rente, sorrisão", "obina": "orelha de abano, faixa, janelinha",
+          "walter": "bochechudo, papada, olho de sono", "deyverson": "cacho descolorido, tatuagem, língua",
           "diego": "cabeção quadrado, barba, sério", "cassio": "queixo comprido, olho fino, luvas",
-          "felipe": "monocelha, careca, gritando", "fred": "testa grande, narigão, bigode",
-          "gabigol": "topete loiro, sobrancelha, brinco", "hulk": "cabecinha, braço enorme, dente"}
+          "felipe": "barba preta, tatuagem, gritando", "fred": "testa grande, narigão, bigode",
+          "gabigol": "platinado, risco na sobrancelha", "hulk": "cabecinha, braço enorme, dente"}
 POSES = {"leo": "juggle", "obina": "stand", "walter": "hips", "deyverson": "run", "diego": "cross",
          "cassio": "gk", "felipe": "point", "fred": "celebrate", "gabigol": "hips", "hulk": "flex"}
 def sheet():

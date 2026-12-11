@@ -38,8 +38,8 @@ docs/      plano.md, jogadores.md, mockups/
 
 1. Plano, estrutura, tabela dos 30 em `docs/jogadores.md`. Feito.
 2. GitHub Actions: build Web no GitHub Pages e APK de debug a cada push na branch; job de AAB preparado e desligado. É aqui que o Godot headless roda os testes. Feito (`.github/workflows/build.yml`).
-3. Mockups (2 ou 3) da tela principal e do álbum em `docs/mockups/`.
-4. Protótipo jogável do estágio 1.
+3. Mockups (2 ou 3) da tela principal e do álbum em `docs/mockups/`. Feito.
+4. Protótipo jogável do estágio 1. Feito (aguardando o Enzo testar).
 5. Game juice completo no estágio 1.
 6. Álbum, configurações, conquistas, offline, Bola de Ouro.
 7. Estágios 2 e 3, transições e tela final do Pelé.
@@ -54,3 +54,17 @@ docs/      plano.md, jogadores.md, mockups/
 
 - O workflow instala o Godot 4.7.2 headless no runner, roda importação, testes e a cena principal, exporta Web e APK de debug e publica os dois no GitHub Pages.
 - Falta da parte do Enzo: ligar o Pages (Source: GitHub Actions) e liberar a branch `feat/jogo-base` no ambiente `github-pages`.
+
+## Etapa 3
+
+- Três direções de arte, a escolhida (A com o álbum do B) e mais duas rodadas de ajustes. Mockups em `docs/mockups/`.
+- Mudança em relação ao plano original: a arte do jogo não é Polygon2D desenhado no Godot. As peças são geradas por
+  código Python, com o mesmo desenho dos mockups, e salvas como PNG em `art/varzea/` (`tools/arte/gerar_arte.py`).
+
+## Etapa 4
+
+- Protótipo jogável da Várzea: Kombi do olheiro, arrastar e juntar, produção, moedas no chão, toque, 5 upgrades
+  (`data/upgrades.json`), save com versão e migração, ganho offline. Prints em `docs/prints/etapa4/`.
+- Autoloads: `GameData` (dados e arte) e `Estado` (cachê, upgrades, campo e save). As contas ficam em
+  `scripts/logica/economia.gd`, sem depender de cena, e são testadas no headless.
+- Diário: `docs/diario/04-etapa4.md`.

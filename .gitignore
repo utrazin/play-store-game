@@ -11,3 +11,8 @@ export_credentials.cfg
 
 # Python
 __pycache__/
+
+# Arte: fontes e node_modules do gerador
+tools/mockups/fonts/
+tools/mockups/node_modules/
+tools/mockups/out/

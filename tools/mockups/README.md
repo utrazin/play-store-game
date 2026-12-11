@@ -13,6 +13,7 @@ cada jogador, a kombi, o campo de terra e os botões são formas desenhadas aqui
 - `dir_b.py`: direção B, figurinha pop.
 - `dir_c.py`: direção C, transmissão de TV.
 - `dir_ab.py`: a escolhida, tela do A e álbum do B.
+- `kombi.py`: a Kombi do Seu Zé (quarta rodada) e o cofrinho de vaca da vaquinha.
 - `main_v3.py`: tela de jogo da terceira rodada (placar de plaquinhas, vaquinha, tábua de coletes, kombi nova, campo).
 - `dir_final.py`: álbum aberto como janela por cima do jogo (gera também a tela de jogo que fica atrás).
 - `lineup.py`: folha com os 10 jogadores da Várzea.
@@ -26,5 +27,11 @@ cada jogador, a kombi, o campo de terra e os botões são formas desenhadas aqui
    Teko 700, Oswald 700. As fontes não vão para o repositório.
 3. `mkdir -p out && python3 dir_final.py && python3 lineup.py`
 4. `node render.js out/final_album.svg out/final_album.png 1080` e `node render.js out/lineup.svg out/lineup.png 2300`.
+
+## Peças do jogo
+
+`tools/arte/gerar_arte.py` usa este mesmo código para salvar cada peça separada em `art/varzea/`
+(fundo, jogadores em cada pose, Kombi, HUD, upgrades) e o `sprites.json` com o ponto de apoio de cada uma.
+Rode da raiz do projeto: `python3 tools/arte/gerar_arte.py` (precisa das fontes e do `npm install` acima).
 
 A pasta tem `.gdignore` para o Godot não importar nada daqui.

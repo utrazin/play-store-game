@@ -80,7 +80,7 @@ def stage_sign(x, y, label="VÁRZEA"):
     return "".join(o)
 
 
-def clipboard(top, novo=True):
+def clipboard(top, novo=True, contador="3"):
     o = []
     x0, x1 = 18, 1062
     o.append(f'<rect x="{x0+6}" y="{top+12}" width="{x1-x0}" height="400" rx="40" fill="{INK}" opacity="0.45"/>')
@@ -116,7 +116,8 @@ def clipboard(top, novo=True):
     # cartões-aviso (badges)
     if novo:
         o.append(card_badge(225, cy - 64, "NOVO", "#ffd23f", -10, 36))
-    o.append(card_badge(492, cy - 58, "3", "#ffd23f", 8, 44))
+    if contador:
+        o.append(card_badge(492, cy - 58, contador, "#ffd23f", 8, 44))
     # presilha de metal
     cxm = 540
     o.append(f'<path d="M {cxm-150} {top+30} Q {cxm-150} {top-26} {cxm-110} {top-30} L {cxm+110} {top-30} Q {cxm+150} {top-26} {cxm+150} {top+30} L {cxm+120} {top+70} L {cxm-120} {top+70} Z" '

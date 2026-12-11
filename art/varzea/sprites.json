@@ -1,0 +1,1136 @@
+{
+ "bibi_0": {
+  "ax": 73,
+  "ay": 77,
+  "h": 172,
+  "w": 146
+ },
+ "bibi_1": {
+  "ax": 73,
+  "ay": 77,
+  "h": 172,
+  "w": 146
+ },
+ "bibi_2": {
+  "ax": 73,
+  "ay": 77,
+  "h": 172,
+  "w": 146
+ },
+ "bibi_3": {
+  "ax": 73,
+  "ay": 77,
+  "h": 172,
+  "w": 146
+ },
+ "bibi_4": {
+  "ax": 73,
+  "ay": 77,
+  "h": 172,
+  "w": 146
+ },
+ "bibi_5": {
+  "ax": 73,
+  "ay": 77,
+  "h": 172,
+  "w": 146
+ },
+ "bibi_6": {
+  "ax": 73,
+  "ay": 77,
+  "h": 172,
+  "w": 146
+ },
+ "bibi_7": {
+  "ax": 73,
+  "ay": 77,
+  "h": 172,
+  "w": 146
+ },
+ "bibi_8": {
+  "ax": 73,
+  "ay": 77,
+  "h": 172,
+  "w": 146
+ },
+ "bola": {
+  "ax": 24,
+  "ay": 24,
+  "h": 48,
+  "w": 48
+ },
+ "bola_ouro": {
+  "ax": 50,
+  "ay": 50,
+  "h": 100,
+  "w": 100
+ },
+ "cachorro": {
+  "ax": 52,
+  "ay": 70,
+  "h": 84,
+  "w": 113
+ },
+ "cachorro_passo": {
+  "ax": 52,
+  "ay": 70,
+  "h": 84,
+  "w": 113
+ },
+ "cartao_amarelo": {
+  "ax": 37,
+  "ay": 47,
+  "h": 97,
+  "w": 75
+ },
+ "cartao_vermelho": {
+  "ax": 51,
+  "ay": 60,
+  "h": 134,
+  "w": 105
+ },
+ "coletes/colete_1": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_10": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_11": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_12": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_13": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_14": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_15": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_16": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_17": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_18": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_19": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_2": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_20": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_3": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_4": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_5": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_6": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_7": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_8": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "coletes/colete_9": {
+  "ax": 20,
+  "ay": 8,
+  "h": 52,
+  "w": 40
+ },
+ "fita": {
+  "ax": 0,
+  "ay": 0,
+  "h": 104,
+  "w": 600
+ },
+ "fundo_1920": {
+  "ax": 0,
+  "ay": 0,
+  "h": 1920,
+  "w": 1080
+ },
+ "fundo_2160": {
+  "ax": 0,
+  "ay": 0,
+  "h": 2160,
+  "w": 1080
+ },
+ "fundo_2340": {
+  "ax": 0,
+  "ay": 0,
+  "h": 2340,
+  "w": 1080
+ },
+ "fundo_2400": {
+  "ax": 0,
+  "ay": 0,
+  "h": 2400,
+  "w": 1080
+ },
+ "jogadores/cassio_celebrate_d": {
+  "ax": 95,
+  "ay": 266,
+  "h": 274,
+  "w": 190
+ },
+ "jogadores/cassio_celebrate_e": {
+  "ax": 95,
+  "ay": 266,
+  "h": 274,
+  "w": 190
+ },
+ "jogadores/cassio_juggle_d": {
+  "ax": 101,
+  "ay": 266,
+  "h": 274,
+  "w": 202
+ },
+ "jogadores/cassio_juggle_e": {
+  "ax": 101,
+  "ay": 266,
+  "h": 274,
+  "w": 202
+ },
+ "jogadores/cassio_lifted_d": {
+  "ax": 89,
+  "ay": 266,
+  "h": 301,
+  "w": 178
+ },
+ "jogadores/cassio_parado_d": {
+  "ax": 95,
+  "ay": 266,
+  "h": 274,
+  "w": 190
+ },
+ "jogadores/cassio_parado_e": {
+  "ax": 95,
+  "ay": 266,
+  "h": 274,
+  "w": 190
+ },
+ "jogadores/cassio_run2_d": {
+  "ax": 66,
+  "ay": 266,
+  "h": 274,
+  "w": 138
+ },
+ "jogadores/cassio_run2_e": {
+  "ax": 72,
+  "ay": 266,
+  "h": 274,
+  "w": 138
+ },
+ "jogadores/cassio_run_d": {
+  "ax": 73,
+  "ay": 266,
+  "h": 275,
+  "w": 139
+ },
+ "jogadores/cassio_run_e": {
+  "ax": 66,
+  "ay": 266,
+  "h": 275,
+  "w": 139
+ },
+ "jogadores/cassio_stand_d": {
+  "ax": 66,
+  "ay": 266,
+  "h": 274,
+  "w": 132
+ },
+ "jogadores/cassio_stand_e": {
+  "ax": 66,
+  "ay": 266,
+  "h": 274,
+  "w": 132
+ },
+ "jogadores/deyverson_celebrate_d": {
+  "ax": 87,
+  "ay": 305,
+  "h": 313,
+  "w": 174
+ },
+ "jogadores/deyverson_celebrate_e": {
+  "ax": 87,
+  "ay": 305,
+  "h": 313,
+  "w": 174
+ },
+ "jogadores/deyverson_juggle_d": {
+  "ax": 92,
+  "ay": 305,
+  "h": 313,
+  "w": 184
+ },
+ "jogadores/deyverson_juggle_e": {
+  "ax": 92,
+  "ay": 305,
+  "h": 313,
+  "w": 184
+ },
+ "jogadores/deyverson_lifted_d": {
+  "ax": 80,
+  "ay": 305,
+  "h": 340,
+  "w": 160
+ },
+ "jogadores/deyverson_parado_d": {
+  "ax": 70,
+  "ay": 305,
+  "h": 313,
+  "w": 140
+ },
+ "jogadores/deyverson_parado_e": {
+  "ax": 70,
+  "ay": 305,
+  "h": 313,
+  "w": 140
+ },
+ "jogadores/deyverson_run2_d": {
+  "ax": 70,
+  "ay": 305,
+  "h": 313,
+  "w": 142
+ },
+ "jogadores/deyverson_run2_e": {
+  "ax": 72,
+  "ay": 305,
+  "h": 313,
+  "w": 142
+ },
+ "jogadores/deyverson_run_d": {
+  "ax": 73,
+  "ay": 305,
+  "h": 314,
+  "w": 143
+ },
+ "jogadores/deyverson_run_e": {
+  "ax": 70,
+  "ay": 305,
+  "h": 314,
+  "w": 143
+ },
+ "jogadores/deyverson_stand_d": {
+  "ax": 70,
+  "ay": 305,
+  "h": 313,
+  "w": 140
+ },
+ "jogadores/deyverson_stand_e": {
+  "ax": 70,
+  "ay": 305,
+  "h": 313,
+  "w": 140
+ },
+ "jogadores/diego_souza_celebrate_d": {
+  "ax": 97,
+  "ay": 239,
+  "h": 247,
+  "w": 194
+ },
+ "jogadores/diego_souza_celebrate_e": {
+  "ax": 97,
+  "ay": 239,
+  "h": 247,
+  "w": 194
+ },
+ "jogadores/diego_souza_juggle_d": {
+  "ax": 101,
+  "ay": 239,
+  "h": 247,
+  "w": 202
+ },
+ "jogadores/diego_souza_juggle_e": {
+  "ax": 101,
+  "ay": 239,
+  "h": 247,
+  "w": 202
+ },
+ "jogadores/diego_souza_lifted_d": {
+  "ax": 89,
+  "ay": 239,
+  "h": 274,
+  "w": 178
+ },
+ "jogadores/diego_souza_parado_d": {
+  "ax": 79,
+  "ay": 239,
+  "h": 247,
+  "w": 158
+ },
+ "jogadores/diego_souza_parado_e": {
+  "ax": 79,
+  "ay": 239,
+  "h": 247,
+  "w": 158
+ },
+ "jogadores/diego_souza_run2_d": {
+  "ax": 79,
+  "ay": 239,
+  "h": 247,
+  "w": 158
+ },
+ "jogadores/diego_souza_run2_e": {
+  "ax": 79,
+  "ay": 239,
+  "h": 247,
+  "w": 158
+ },
+ "jogadores/diego_souza_run_d": {
+  "ax": 79,
+  "ay": 239,
+  "h": 248,
+  "w": 158
+ },
+ "jogadores/diego_souza_run_e": {
+  "ax": 79,
+  "ay": 239,
+  "h": 248,
+  "w": 158
+ },
+ "jogadores/diego_souza_stand_d": {
+  "ax": 79,
+  "ay": 239,
+  "h": 247,
+  "w": 158
+ },
+ "jogadores/diego_souza_stand_e": {
+  "ax": 79,
+  "ay": 239,
+  "h": 247,
+  "w": 158
+ },
+ "jogadores/felipe_melo_celebrate_d": {
+  "ax": 91,
+  "ay": 227,
+  "h": 235,
+  "w": 182
+ },
+ "jogadores/felipe_melo_celebrate_e": {
+  "ax": 91,
+  "ay": 227,
+  "h": 235,
+  "w": 182
+ },
+ "jogadores/felipe_melo_juggle_d": {
+  "ax": 96,
+  "ay": 227,
+  "h": 235,
+  "w": 192
+ },
+ "jogadores/felipe_melo_juggle_e": {
+  "ax": 96,
+  "ay": 227,
+  "h": 235,
+  "w": 192
+ },
+ "jogadores/felipe_melo_lifted_d": {
+  "ax": 84,
+  "ay": 227,
+  "h": 262,
+  "w": 168
+ },
+ "jogadores/felipe_melo_parado_d": {
+  "ax": 70,
+  "ay": 227,
+  "h": 235,
+  "w": 141
+ },
+ "jogadores/felipe_melo_parado_e": {
+  "ax": 71,
+  "ay": 227,
+  "h": 235,
+  "w": 141
+ },
+ "jogadores/felipe_melo_run2_d": {
+  "ax": 70,
+  "ay": 227,
+  "h": 235,
+  "w": 142
+ },
+ "jogadores/felipe_melo_run2_e": {
+  "ax": 72,
+  "ay": 227,
+  "h": 235,
+  "w": 142
+ },
+ "jogadores/felipe_melo_run_d": {
+  "ax": 73,
+  "ay": 227,
+  "h": 236,
+  "w": 143
+ },
+ "jogadores/felipe_melo_run_e": {
+  "ax": 70,
+  "ay": 227,
+  "h": 236,
+  "w": 143
+ },
+ "jogadores/felipe_melo_stand_d": {
+  "ax": 70,
+  "ay": 227,
+  "h": 235,
+  "w": 140
+ },
+ "jogadores/felipe_melo_stand_e": {
+  "ax": 70,
+  "ay": 227,
+  "h": 235,
+  "w": 140
+ },
+ "jogadores/fred_celebrate_d": {
+  "ax": 91,
+  "ay": 245,
+  "h": 253,
+  "w": 182
+ },
+ "jogadores/fred_celebrate_e": {
+  "ax": 91,
+  "ay": 245,
+  "h": 253,
+  "w": 182
+ },
+ "jogadores/fred_juggle_d": {
+  "ax": 96,
+  "ay": 245,
+  "h": 253,
+  "w": 192
+ },
+ "jogadores/fred_juggle_e": {
+  "ax": 96,
+  "ay": 245,
+  "h": 253,
+  "w": 192
+ },
+ "jogadores/fred_lifted_d": {
+  "ax": 84,
+  "ay": 245,
+  "h": 280,
+  "w": 168
+ },
+ "jogadores/fred_parado_d": {
+  "ax": 73,
+  "ay": 245,
+  "h": 253,
+  "w": 146
+ },
+ "jogadores/fred_parado_e": {
+  "ax": 73,
+  "ay": 245,
+  "h": 253,
+  "w": 146
+ },
+ "jogadores/fred_run2_d": {
+  "ax": 73,
+  "ay": 245,
+  "h": 253,
+  "w": 146
+ },
+ "jogadores/fred_run2_e": {
+  "ax": 73,
+  "ay": 245,
+  "h": 253,
+  "w": 146
+ },
+ "jogadores/fred_run_d": {
+  "ax": 73,
+  "ay": 245,
+  "h": 254,
+  "w": 146
+ },
+ "jogadores/fred_run_e": {
+  "ax": 73,
+  "ay": 245,
+  "h": 254,
+  "w": 146
+ },
+ "jogadores/fred_stand_d": {
+  "ax": 73,
+  "ay": 245,
+  "h": 253,
+  "w": 146
+ },
+ "jogadores/fred_stand_e": {
+  "ax": 73,
+  "ay": 245,
+  "h": 253,
+  "w": 146
+ },
+ "jogadores/gabigol_celebrate_d": {
+  "ax": 91,
+  "ay": 256,
+  "h": 264,
+  "w": 182
+ },
+ "jogadores/gabigol_celebrate_e": {
+  "ax": 91,
+  "ay": 256,
+  "h": 264,
+  "w": 182
+ },
+ "jogadores/gabigol_juggle_d": {
+  "ax": 96,
+  "ay": 256,
+  "h": 264,
+  "w": 192
+ },
+ "jogadores/gabigol_juggle_e": {
+  "ax": 96,
+  "ay": 256,
+  "h": 264,
+  "w": 192
+ },
+ "jogadores/gabigol_lifted_d": {
+  "ax": 84,
+  "ay": 256,
+  "h": 291,
+  "w": 168
+ },
+ "jogadores/gabigol_parado_d": {
+  "ax": 73,
+  "ay": 256,
+  "h": 264,
+  "w": 146
+ },
+ "jogadores/gabigol_parado_e": {
+  "ax": 73,
+  "ay": 256,
+  "h": 264,
+  "w": 146
+ },
+ "jogadores/gabigol_run2_d": {
+  "ax": 66,
+  "ay": 256,
+  "h": 264,
+  "w": 138
+ },
+ "jogadores/gabigol_run2_e": {
+  "ax": 72,
+  "ay": 256,
+  "h": 264,
+  "w": 138
+ },
+ "jogadores/gabigol_run_d": {
+  "ax": 73,
+  "ay": 256,
+  "h": 265,
+  "w": 139
+ },
+ "jogadores/gabigol_run_e": {
+  "ax": 66,
+  "ay": 256,
+  "h": 265,
+  "w": 139
+ },
+ "jogadores/gabigol_stand_d": {
+  "ax": 66,
+  "ay": 256,
+  "h": 264,
+  "w": 132
+ },
+ "jogadores/gabigol_stand_e": {
+  "ax": 66,
+  "ay": 256,
+  "h": 264,
+  "w": 132
+ },
+ "jogadores/hulk_celebrate_d": {
+  "ax": 119,
+  "ay": 240,
+  "h": 248,
+  "w": 238
+ },
+ "jogadores/hulk_celebrate_e": {
+  "ax": 119,
+  "ay": 240,
+  "h": 248,
+  "w": 238
+ },
+ "jogadores/hulk_juggle_d": {
+  "ax": 123,
+  "ay": 216,
+  "h": 226,
+  "w": 246
+ },
+ "jogadores/hulk_juggle_e": {
+  "ax": 123,
+  "ay": 216,
+  "h": 226,
+  "w": 246
+ },
+ "jogadores/hulk_lifted_d": {
+  "ax": 111,
+  "ay": 216,
+  "h": 251,
+  "w": 222
+ },
+ "jogadores/hulk_parado_d": {
+  "ax": 111,
+  "ay": 216,
+  "h": 224,
+  "w": 222
+ },
+ "jogadores/hulk_parado_e": {
+  "ax": 111,
+  "ay": 216,
+  "h": 224,
+  "w": 222
+ },
+ "jogadores/hulk_run2_d": {
+  "ax": 89,
+  "ay": 216,
+  "h": 226,
+  "w": 178
+ },
+ "jogadores/hulk_run2_e": {
+  "ax": 89,
+  "ay": 216,
+  "h": 226,
+  "w": 178
+ },
+ "jogadores/hulk_run_d": {
+  "ax": 89,
+  "ay": 216,
+  "h": 226,
+  "w": 178
+ },
+ "jogadores/hulk_run_e": {
+  "ax": 89,
+  "ay": 216,
+  "h": 226,
+  "w": 178
+ },
+ "jogadores/hulk_stand_d": {
+  "ax": 85,
+  "ay": 216,
+  "h": 224,
+  "w": 170
+ },
+ "jogadores/hulk_stand_e": {
+  "ax": 85,
+  "ay": 216,
+  "h": 224,
+  "w": 170
+ },
+ "jogadores/leo_pele_celebrate_d": {
+  "ax": 87,
+  "ay": 240,
+  "h": 248,
+  "w": 174
+ },
+ "jogadores/leo_pele_celebrate_e": {
+  "ax": 87,
+  "ay": 240,
+  "h": 248,
+  "w": 174
+ },
+ "jogadores/leo_pele_juggle_d": {
+  "ax": 92,
+  "ay": 240,
+  "h": 248,
+  "w": 184
+ },
+ "jogadores/leo_pele_juggle_e": {
+  "ax": 92,
+  "ay": 240,
+  "h": 248,
+  "w": 184
+ },
+ "jogadores/leo_pele_lifted_d": {
+  "ax": 80,
+  "ay": 240,
+  "h": 275,
+  "w": 160
+ },
+ "jogadores/leo_pele_parado_d": {
+  "ax": 71,
+  "ay": 240,
+  "h": 248,
+  "w": 142
+ },
+ "jogadores/leo_pele_parado_e": {
+  "ax": 71,
+  "ay": 240,
+  "h": 248,
+  "w": 142
+ },
+ "jogadores/leo_pele_run2_d": {
+  "ax": 71,
+  "ay": 240,
+  "h": 248,
+  "w": 143
+ },
+ "jogadores/leo_pele_run2_e": {
+  "ax": 72,
+  "ay": 240,
+  "h": 248,
+  "w": 143
+ },
+ "jogadores/leo_pele_run_d": {
+  "ax": 73,
+  "ay": 240,
+  "h": 249,
+  "w": 144
+ },
+ "jogadores/leo_pele_run_e": {
+  "ax": 71,
+  "ay": 240,
+  "h": 249,
+  "w": 144
+ },
+ "jogadores/leo_pele_stand_d": {
+  "ax": 71,
+  "ay": 240,
+  "h": 248,
+  "w": 142
+ },
+ "jogadores/leo_pele_stand_e": {
+  "ax": 71,
+  "ay": 240,
+  "h": 248,
+  "w": 142
+ },
+ "jogadores/obina_celebrate_d": {
+  "ax": 97,
+  "ay": 265,
+  "h": 273,
+  "w": 194
+ },
+ "jogadores/obina_celebrate_e": {
+  "ax": 97,
+  "ay": 265,
+  "h": 273,
+  "w": 194
+ },
+ "jogadores/obina_juggle_d": {
+  "ax": 101,
+  "ay": 265,
+  "h": 273,
+  "w": 202
+ },
+ "jogadores/obina_juggle_e": {
+  "ax": 101,
+  "ay": 265,
+  "h": 273,
+  "w": 202
+ },
+ "jogadores/obina_lifted_d": {
+  "ax": 89,
+  "ay": 265,
+  "h": 300,
+  "w": 178
+ },
+ "jogadores/obina_parado_d": {
+  "ax": 74,
+  "ay": 265,
+  "h": 273,
+  "w": 160
+ },
+ "jogadores/obina_parado_e": {
+  "ax": 86,
+  "ay": 265,
+  "h": 273,
+  "w": 160
+ },
+ "jogadores/obina_run2_d": {
+  "ax": 74,
+  "ay": 265,
+  "h": 273,
+  "w": 160
+ },
+ "jogadores/obina_run2_e": {
+  "ax": 86,
+  "ay": 265,
+  "h": 273,
+  "w": 160
+ },
+ "jogadores/obina_run_d": {
+  "ax": 74,
+  "ay": 265,
+  "h": 274,
+  "w": 160
+ },
+ "jogadores/obina_run_e": {
+  "ax": 86,
+  "ay": 265,
+  "h": 274,
+  "w": 160
+ },
+ "jogadores/obina_stand_d": {
+  "ax": 74,
+  "ay": 265,
+  "h": 273,
+  "w": 160
+ },
+ "jogadores/obina_stand_e": {
+  "ax": 86,
+  "ay": 265,
+  "h": 273,
+  "w": 160
+ },
+ "jogadores/walter_celebrate_d": {
+  "ax": 99,
+  "ay": 233,
+  "h": 241,
+  "w": 198
+ },
+ "jogadores/walter_celebrate_e": {
+  "ax": 99,
+  "ay": 233,
+  "h": 241,
+  "w": 198
+ },
+ "jogadores/walter_juggle_d": {
+  "ax": 103,
+  "ay": 233,
+  "h": 241,
+  "w": 206
+ },
+ "jogadores/walter_juggle_e": {
+  "ax": 103,
+  "ay": 233,
+  "h": 241,
+  "w": 206
+ },
+ "jogadores/walter_lifted_d": {
+  "ax": 91,
+  "ay": 233,
+  "h": 268,
+  "w": 182
+ },
+ "jogadores/walter_parado_d": {
+  "ax": 80,
+  "ay": 233,
+  "h": 241,
+  "w": 160
+ },
+ "jogadores/walter_parado_e": {
+  "ax": 80,
+  "ay": 233,
+  "h": 241,
+  "w": 160
+ },
+ "jogadores/walter_run2_d": {
+  "ax": 78,
+  "ay": 233,
+  "h": 241,
+  "w": 156
+ },
+ "jogadores/walter_run2_e": {
+  "ax": 78,
+  "ay": 233,
+  "h": 241,
+  "w": 156
+ },
+ "jogadores/walter_run_d": {
+  "ax": 78,
+  "ay": 233,
+  "h": 242,
+  "w": 156
+ },
+ "jogadores/walter_run_e": {
+  "ax": 78,
+  "ay": 233,
+  "h": 242,
+  "w": 156
+ },
+ "jogadores/walter_stand_d": {
+  "ax": 78,
+  "ay": 233,
+  "h": 241,
+  "w": 156
+ },
+ "jogadores/walter_stand_e": {
+  "ax": 78,
+  "ay": 233,
+  "h": 241,
+  "w": 156
+ },
+ "kombi": {
+  "ax": 272,
+  "ay": 287,
+  "h": 312,
+  "w": 492
+ },
+ "moeda_0": {
+  "ax": 26,
+  "ay": 26,
+  "h": 55,
+  "w": 52
+ },
+ "moeda_1": {
+  "ax": 20,
+  "ay": 26,
+  "h": 55,
+  "w": 40
+ },
+ "moeda_2": {
+  "ax": 11,
+  "ay": 26,
+  "h": 55,
+  "w": 22
+ },
+ "moeda_3": {
+  "ax": 5,
+  "ay": 26,
+  "h": 55,
+  "w": 10
+ },
+ "placa_estagio": {
+  "ax": -73,
+  "ay": -267,
+  "h": 161,
+  "w": 294
+ },
+ "placar": {
+  "ax": 0,
+  "ay": 0,
+  "h": 300,
+  "w": 1080
+ },
+ "plaquinha": {
+  "ax": 53,
+  "ay": 10,
+  "h": 164,
+  "w": 108
+ },
+ "prancheta": {
+  "ax": 0,
+  "ay": 0,
+  "h": 470,
+  "w": 1080
+ },
+ "tabua": {
+  "ax": 5,
+  "ay": 5,
+  "h": 167,
+  "w": 433
+ },
+ "upgrades/icone_cache_mult": {
+  "ax": 35,
+  "ay": 56,
+  "h": 94,
+  "w": 70
+ },
+ "upgrades/icone_campo_maior": {
+  "ax": 50,
+  "ay": 31,
+  "h": 70,
+  "w": 100
+ },
+ "upgrades/icone_olheiro_esperto": {
+  "ax": 40,
+  "ay": 51,
+  "h": 80,
+  "w": 79
+ },
+ "upgrades/icone_olheiro_rapido": {
+  "ax": 60,
+  "ay": 31,
+  "h": 63,
+  "w": 108
+ },
+ "upgrades/icone_toque": {
+  "ax": 42,
+  "ay": 50,
+  "h": 86,
+  "w": 72
+ },
+ "upgrades/placa_amarela": {
+  "ax": 0,
+  "ay": 0,
+  "h": 130,
+  "w": 260
+ },
+ "upgrades/placa_cinza": {
+  "ax": 0,
+  "ay": 0,
+  "h": 130,
+  "w": 260
+ },
+ "upgrades/placa_verde": {
+  "ax": 0,
+  "ay": 0,
+  "h": 130,
+  "w": 260
+ },
+ "upgrades/prancheta": {
+  "ax": 0,
+  "ay": 0,
+  "h": 1400,
+  "w": 1000
+ }
+}

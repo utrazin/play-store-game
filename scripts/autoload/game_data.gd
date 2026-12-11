@@ -1,14 +1,25 @@
 extends Node
-## Carrega os dados do jogo a partir de data/*.json.
+## Carrega os dados do jogo a partir de data/*.json e a arte gerada em art/.
 ## Os dados ficam fora do código para serem ajustados sem mexer em script.
 
 const ARQ_JOGADORES := "res://data/players.json"
 const ARQ_CONFIG := "res://data/config.json"
 const ARQ_BALANCO := "res://data/balance.json"
+const ARQ_UPGRADES := "res://data/upgrades.json"
+const ARQ_ESTAGIOS := "res://data/stages.json"
+const ARQ_SPRITES := "res://art/varzea/sprites.json"
+const PASTA_ARTE := "res://art/varzea/"
 
 var jogadores: Array[Dictionary] = []
 var config: Dictionary = {}
 var balanco: Dictionary = {}
+var upgrades: Array[Dictionary] = []
+var estagios: Array[Dictionary] = []
+var sprites: Dictionary = {}
+## tier -> cachê por segundo (cache_base de players.json)
+var cache_por_tier: Dictionary = {}
+
+var _texturas: Dictionary = {}
 
 
 func _ready() -> void:
@@ -18,11 +29,20 @@ func _ready() -> void:
 func carregar() -> void:
 	config = _ler_json(ARQ_CONFIG)
 	balanco = _ler_json(ARQ_BALANCO)
+	sprites = _ler_json(ARQ_SPRITES)
 	jogadores.clear()
-	var dados: Dictionary = _ler_json(ARQ_JOGADORES)
-	for j: Variant in dados.get("jogadores", []):
+	for j: Variant in _ler_json(ARQ_JOGADORES).get("jogadores", []):
 		jogadores.append(j as Dictionary)
 	jogadores.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["tier"]) < int(b["tier"]))
+	cache_por_tier.clear()
+	for j: Dictionary in jogadores:
+		cache_por_tier[int(j["tier"])] = float(j["cache_base"])
+	upgrades.clear()
+	for u: Variant in _ler_json(ARQ_UPGRADES).get("upgrades", []):
+		upgrades.append(u as Dictionary)
+	estagios.clear()
+	for e: Variant in _ler_json(ARQ_ESTAGIOS).get("estagios", []):
+		estagios.append(e as Dictionary)
 
 
 func nome_exibido(jogador: Dictionary) -> String:
@@ -36,6 +56,58 @@ func jogador_por_tier(tier: int) -> Dictionary:
 		if int(j["tier"]) == tier:
 			return j
 	return {}
+
+
+func upgrade(id: String) -> Dictionary:
+	for u: Dictionary in upgrades:
+		if String(u["id"]) == id:
+			return u
+	return {}
+
+
+## Maior tier liberado no protótipo: o topo do estágio 1 (Várzea).
+func tier_max_liberado() -> int:
+	if estagios.is_empty():
+		return 10
+	return int((estagios[0]["tiers"] as Array)[1])
+
+
+func bal(chave: String, padrao: Variant) -> Variant:
+	return balanco.get(chave, padrao)
+
+
+# ------------------------------------------------------------------ arte
+
+func textura(nome: String) -> Texture2D:
+	if _texturas.has(nome):
+		return _texturas[nome]
+	var caminho := PASTA_ARTE + nome + ".png"
+	var tex: Texture2D = null
+	if ResourceLoader.exists(caminho):
+		tex = load(caminho) as Texture2D
+	else:
+		push_error("Falta a arte %s" % caminho)
+	_texturas[nome] = tex
+	return tex
+
+
+## Ponto de apoio do sprite (pé do jogador, prego da plaquinha...), em pixels da imagem.
+func ancora(nome: String) -> Vector2:
+	var s: Dictionary = sprites.get(nome, {})
+	return Vector2(float(s.get("ax", 0.0)), float(s.get("ay", 0.0)))
+
+
+## Cria um Sprite2D com a arte e o ponto de apoio certos (a posição do nó é o ponto de apoio).
+func sprite(nome: String) -> Sprite2D:
+	var sp := Sprite2D.new()
+	sp.centered = false
+	aplicar(sp, nome)
+	return sp
+
+
+func aplicar(sp: Sprite2D, nome: String) -> void:
+	sp.texture = textura(nome)
+	sp.offset = -ancora(nome)
 
 
 func _ler_json(caminho: String) -> Dictionary:

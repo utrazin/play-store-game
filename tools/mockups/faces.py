@@ -115,7 +115,7 @@ def draw_head(p, cx, cy, hr, hrx, sw, look, sil, C):
     style = F.get("hair", "buzz")
     hl = F.get("hl", 0.56)
     sd = F.get("sd", 0.0)
-    if hair and style in ("buzz", "afro", "curly", "crest", "slick", "receding", "shaved"):
+    if hair and style in ("buzz", "afro", "curly", "crest", "slick", "receding", "shaved", "cropped", "twotone"):
         col = C("#2e2218" if style == "crest" else hair)
         if style == "receding":
             line = (f'M {cx-hrx-20:.1f} {cy+hr*sd:.1f} L {cx-hrx*0.9:.1f} {cy-hr*0.25:.1f} '
@@ -130,9 +130,29 @@ def draw_head(p, cx, cy, hr, hrx, sw, look, sil, C):
             line = (f'M {cx-hrx-20:.1f} {cy+hr*sd:.1f} L {cx-hrx*0.86:.1f} {cy-hr*0.18:.1f} '
                     f'C {cx-hrx*0.55:.1f} {cy-hr*hl:.1f} {cx+hrx*0.55:.1f} {cy-hr*hl:.1f} {cx+hrx*0.86:.1f} {cy-hr*0.18:.1f} L {cx+hrx+20:.1f} {cy+hr*sd:.1f}')
         region = line + f' L {cx+hrx+20:.1f} {cy-hr*3:.1f} L {cx-hrx-20:.1f} {cy-hr*3:.1f} Z'
-        op = 0.45 if style == "shaved" else 1
+        op = 0.45 if style == "shaved" else (0.62 if style == "twotone" else 1)
         o.append(f'<g clip-path="url(#{hid})"><path d="{region}" fill="{col}" opacity="{op}"/>')
-        if not sil and style != "shaved":
+        if style == "cropped" and not sil:
+            # cabelo bem rente, com textura de pontinhos (corte baixinho)
+            for i in range(26):
+                tx = cx - hrx * 0.8 + (i * 37 % 100) / 100 * hrx * 1.6
+                ty = cy - hr * (hl + 0.08) - (i * 53 % 100) / 100 * hr * 0.55
+                o.append(f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="2.6" fill="{_shade(hair, 1.5)}" opacity="0.35"/>')
+        if style == "twotone":
+            # laterais na máquina e o topo de outra cor (descolorido/platinado)
+            hl2 = F.get("hl2", hl + 0.22)
+            tcol = C(F.get("top_col", "#e8c766"))
+            top_line = (f'M {cx-hrx*0.7:.1f} {cy-hr*0.3:.1f} '
+                        f'C {cx-hrx*0.5:.1f} {cy-hr*hl2:.1f} {cx+hrx*0.5:.1f} {cy-hr*hl2:.1f} {cx+hrx*0.7:.1f} {cy-hr*0.3:.1f}')
+            if not F.get("top_curls"):
+                o.append(f'<path d="{top_line} L {cx+hrx*0.7:.1f} {cy-hr*3:.1f} L {cx-hrx*0.7:.1f} {cy-hr*3:.1f} Z" fill="{tcol}"/>')
+            if not sil and not F.get("top_curls"):
+                o.append(f'<path d="{top_line}" stroke="{_shade(F.get("top_col", "#e8c766"), 0.55)}" stroke-width="3" fill="none"/>')
+                for i in range(18):
+                    tx = cx - hrx * 0.55 + (i * 41 % 100) / 100 * hrx * 1.1
+                    ty = cy - hr * (hl2 + 0.1) - (i * 29 % 100) / 100 * hr * 0.5
+                    o.append(f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="2.4" fill="{hair}" opacity="0.25"/>')
+        if not sil and style not in ("shaved", "twotone"):
             o.append(f'<path d="{line}" stroke="{INK}" stroke-width="{sw*0.6}" fill="none" stroke-linejoin="round"/>')
             o.append(f'<ellipse cx="{cx-hrx*0.3:.1f}" cy="{cy-hr*sh[1]*0.68:.1f}" rx="{hrx*0.35:.1f}" ry="{hr*0.1:.1f}" fill="#fff" opacity="0.14"/>')
         o.append('</g>')
@@ -159,6 +179,34 @@ def draw_head(p, cx, cy, hr, hrx, sw, look, sil, C):
         if not sil:
             for (xx, yy, rr) in pts[::2]:
                 o.append(f'<path d="M {xx-6:.1f} {yy-3:.1f} q 6 -6 12 0" stroke="#fff" stroke-width="3" opacity="0.18" fill="none"/>')
+    if style == "twotone" and F.get("top_curls"):
+        tcol = C(F.get("top_col", "#e8c766"))
+        pts = []
+        small = F.get("top_curls") == "small"
+        n = 11 if small else 9
+        for i in range(n):
+            t = (0.16 + 0.68 * i / (n - 1))
+            x, y, nx, ny = top_point(cx, cy, hrx, hr, sh, t)
+            off = (2 + 3 * ((i * 5) % 2)) if small else (6 + 8 * ((i * 5) % 3))
+            pts.append((x + nx * off, y + ny * off, (9 + 2 * (i % 2)) if small else (15 + 3 * (i % 2))))
+        x, y, _, _ = top_point(cx, cy, hrx, hr, sh, 0.5)
+        if small:
+            pts += [(x - hrx * 0.3, y + 4, 10), (x + hrx * 0.25, y + 2, 10), (x, y - 6, 11)]
+        else:
+            pts += [(x - hrx * 0.25, y - 20, 16), (x + hrx * 0.2, y - 26, 17), (x, y - 12, 16)]
+        for (xx, yy, rr) in pts:
+            o.append(f'<circle cx="{xx:.1f}" cy="{yy:.1f}" r="{rr+sw/2:.1f}" fill="{INK}"/>')
+        for (xx, yy, rr) in pts:
+            o.append(f'<circle cx="{xx:.1f}" cy="{yy:.1f}" r="{rr-sw/2:.1f}" fill="{tcol}"/>')
+        if not sil:
+            for (xx, yy, rr) in pts:
+                o.append(f'<path d="M {xx-6:.1f} {yy+2:.1f} q 6 -8 12 -2" stroke="{_shade(F.get("top_col", "#e8c766"), 0.6)}" stroke-width="3" fill="none" stroke-linecap="round"/>')
+            for (xx, yy, rr) in pts[::3]:
+                o.append(f'<circle cx="{xx-4:.1f}" cy="{yy-6:.1f}" r="3" fill="#fff" opacity="0.55"/>')
+    elif style == "twotone" and not sil:
+        # topo curto platinado: risquinhos de textura e brilho
+        x, y, _, _ = top_point(cx, cy, hrx, hr, sh, 0.5)
+        o.append(f'<path d="M {cx-hrx*0.45:.1f} {y+18:.1f} Q {cx:.1f} {y+2:.1f} {cx+hrx*0.45:.1f} {y+18:.1f}" stroke="#fff" stroke-width="5" opacity="0.5" fill="none" stroke-linecap="round"/>')
     if style == "crest":
         x, y, _, _ = top_point(cx, cy, hrx, hr, sh, 0.5)
         w = hrx * 0.5
@@ -246,6 +294,11 @@ def face(F, cx, cy, rx, r, sh, skin, hair, sw, look, ex):
             elif brows == "raised":
                 lift = 14 if side > 0 else 0
                 o.append(f'<path d="M {x0:.1f} {by-lift+2:.1f} Q {(x0+x1)/2:.1f} {by-lift-12:.1f} {x1:.1f} {by-lift+2:.1f}" stroke="{bcol}" stroke-width="{sw*1.5:.1f}" fill="none" stroke-linecap="round"/>')
+    if "brow_slit" in ex:
+        # risquinho na sobrancelha (marca registrada)
+        x0 = cx + rx * (es + 0.06)
+        for k in (0, 1):
+            o.append(f'<path d="M {x0+k*8:.1f} {by-30:.1f} L {x0+k*8-2:.1f} {by-14:.1f}" stroke="{skin}" stroke-width="3.5" stroke-linecap="round"/>')
     # nariz
     nose = F.get("nose", "button")
     ny = cy + r * 0.24

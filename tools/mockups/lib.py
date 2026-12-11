@@ -98,64 +98,70 @@ def coin(x, y, r, sw=4, tilt=1.0):
 # --------------------------------------------------------------------------
 
 PLAYERS = {
-    # Léo Pelé: rosto redondo e simpático, black power baixo, bigodinho fino, olhão.
-    "leo": dict(nome="LÉO PELÉ", skin="#7a4a2e", hair="#1a1a1a",
+    # Léo Pelé: o apelido veio da semelhança com o Pelé. Pele escura, cabelo bem rente,
+    # nariz largo e sorrisão aberto. Lateral do Fluminense, camisa 6.
+    "leo": dict(nome="LÉO PELÉ", skin="#5e3620", hair="#141010",
                 shirt="#7b1e2b", pattern=("stripes", ["#7b1e2b", "#ffffff", "#1f6b3a"]),
                 shorts="#ffffff", socks="#7b1e2b", boots="#ffffff", num="6", build="slim",
-                extra=["mustache"],
-                f=dict(head="round", hs=1.0, wr=1.0, eyes="big", es=0.36, brows="thin", nose="wide",
-                       mouth="grin", ear=1.0, hair="afro", hl=0.5)),
-    # Obina: cara comprida, orelhas de abano, sorrisão com janelinha, faixa na testa.
-    "obina": dict(nome="OBINA", skin="#4e2c1a", hair="#111111",
+                extra=[],
+                f=dict(head="round", hs=1.0, wr=1.02, eyes="big", es=0.36, brows="thin", nose="wide",
+                       mouth="grin", ear=1.05, hair="cropped", hl=0.62)),
+    # Obina: pele bem escura, cabeça raspada, orelhas de abano, sorrisão com janelinha, faixa na testa.
+    "obina": dict(nome="OBINA", skin="#3e2316", hair="#0d0d0d",
                   shirt="#c8102e", pattern=("hoops", ["#c8102e", "#111111"]),
                   shorts="#ffffff", socks="#111111", boots="#f2c200", num="9", build="chunky",
                   extra=["headband"],
                   f=dict(head="long", hs=1.04, wr=0.88, eyes="dots", es=0.34, brows="thick", nose="wide",
-                         mouth="toothy", ear=1.55, hair="buzz", hl=0.62)),
-    # Walter: cabeça de pera, bochechudo, papada, olho de sono, barbinha.
-    "walter": dict(nome="WALTER", skin="#6b4128", hair="#151515",
+                         mouth="toothy", ear=1.55, hair="shaved", hl=0.62)),
+    # Walter: o centroavante gordinho. Pele morena escura, cabeça de pera, bochecha, papada, olho de sono.
+    "walter": dict(nome="WALTER", skin="#5a3520", hair="#151515",
                    shirt="#1d4f91", pattern=("solid", []), shorts="#1d4f91", socks="#ffffff",
                    boots="#ff6a00", num="18", build="round", extra=["stubble", "double_chin"],
                    f=dict(head="pear", hs=1.06, wr=1.12, eyes="sleepy", es=0.3, brows="thin", nose="button",
-                          mouth="smile", ear=0.9, hair="buzz", hl=0.86)),
-    # Deyverson: cara fina e comprida, cabelo cacheado doido, olho arregalado torto, língua de fora.
-    "deyverson": dict(nome="DEYVERSON", skin="#8a5a3c", hair="#2b1b10",
+                          mouth="smile", ear=0.9, hair="cropped", hl=0.86)),
+    # Deyverson: pele parda, cacho descolorido em cima com a lateral na máquina, barba,
+    # braço tatuado, olho arregalado e língua de fora (adora ser o centro das atenções).
+    "deyverson": dict(nome="DEYVERSON", skin="#9a6440", hair="#1c120b",
                       shirt="#006437", pattern=("solid", []), shorts="#ffffff", socks="#006437",
-                      boots="#e4002b", num="16", build="slim", extra=["goatee"],
+                      boots="#e4002b", num="16", build="slim", extra=["stubble", "goatee", "tattoo"],
                       f=dict(head="long", hs=0.98, wr=0.82, eyes="crazy", es=0.36, brows="raised", nose="long",
-                             mouth="tongue", ear=1.0, hair="curly", hl=0.55)),
-    # Gabigol: topete loiro, sobrancelha levantada, sorriso de canto, brinco.
-    "gabigol": dict(nome="GABIGOL", skin="#9b6a45", hair="#e2b93b",
+                             mouth="tongue", ear=1.0, hair="twotone", hl=0.7, hl2=0.62, top_col="#f2d16b",
+                             top_curls=True)),
+    # Gabigol: pele parda, topo curto platinado com a lateral na régua, barba natural,
+    # risquinho na sobrancelha, brinco e braço tatuado. Sorriso de canto, marrento.
+    "gabigol": dict(nome="GABIGOL", skin="#a26a43", hair="#17100b",
                     shirt="#c8102e", pattern=("hoops", ["#c8102e", "#111111"]), shorts="#ffffff",
-                    socks="#c8102e", boots="#ff2bd6", num="9", build="normal", extra=["goatee", "earring"],
+                    socks="#c8102e", boots="#ff2bd6", num="9", build="normal",
+                    extra=["chinstrap", "earring", "brow_slit", "tattoo"],
                     f=dict(head="egg", hs=1.0, wr=0.94, eyes="big", es=0.35, brows="raised", nose="button",
-                           mouth="smirk", ear=1.0, hair="crest", hl=0.6)),
-    # Hulk: cabecinha larga em corpo gigante, olhinho bravo, dente cerrado, barba por fazer.
-    "hulk": dict(nome="HULK", skin="#a8744c", hair="#111111",
+                           mouth="smirk", ear=1.0, hair="twotone", hl=0.72, hl2=0.7, top_col="#f1e4bf", top_curls="small")),
+    # Hulk: pele morena, cabelo preto curtinho, barba rala, cabecinha em corpo gigante, braço enorme.
+    "hulk": dict(nome="HULK", skin="#9c6640", hair="#111111",
                  shirt="#111111", pattern=("stripes", ["#111111", "#ffffff"]), shorts="#111111",
-                 socks="#111111", boots="#39ff14", num="7", build="muscle", extra=["stubble"],
+                 socks="#111111", boots="#39ff14", num="7", build="muscle", extra=["chinstrap"],
                  f=dict(head="bean", hs=0.82, wr=1.24, eyes="dots", es=0.3, brows="angry", nose="wide",
                         mouth="grit", ear=0.85, hair="buzz", hl=0.72)),
-    # Cássio: goleirão de queixo comprido, olho fino e calmo, cabelo lambido, barba de contorno.
-    "cassio": dict(nome="CÁSSIO", skin="#f0cfae", hair="#2b1b10",
+    # Cássio: goleirão branco e altíssimo, queixo comprido, olho fino e calmo, cabelo escuro curto, barba rala.
+    "cassio": dict(nome="CÁSSIO", skin="#efcaa6", hair="#2b1b10",
                    shirt="#3a3a3a", pattern=("solid", []), shorts="#3a3a3a", socks="#3a3a3a",
                    boots="#ff6a00", num="12", build="tall", extra=["gloves", "stubble", "goatee"],
                    f=dict(head="long", hs=1.0, wr=0.9, eyes="narrow", es=0.34, brows="thin", nose="long",
                           mouth="smile", ear=1.1, hair="slick", hl=0.5, sd=0.1)),
-    # Diego Souza: cabeção quadrado, sobrancelha grossa, narigão, barba cheia, cara séria.
-    "diego": dict(nome="DIEGO SOUZA", skin="#b07a52", hair="#1b1b1b",
+    # Diego Souza: pele morena clara, cabeção quadrado, cabelo na máquina, sobrancelha grossa, barba cheia, sério.
+    "diego": dict(nome="DIEGO SOUZA", skin="#b27b50", hair="#1b1b1b",
                   shirt="#0a2a66", pattern=("stripes", ["#0a2a66", "#55a8e0"]), shorts="#0a2a66",
                   socks="#0a2a66", boots="#111111", num="10", build="chunky", extra=["beard"],
                   f=dict(head="square", hs=1.12, wr=1.06, eyes="narrow", es=0.34, brows="thick", nose="big",
-                         mouth="flat", ear=1.0, hair="buzz", hl=0.62, sd=0.2)),
-    # Felipe Melo: queixo quadrado, monocelha, careca raspada, gritando.
-    "felipe": dict(nome="FELIPE MELO", skin="#d6a57c", hair="#1a1a1a",
+                         mouth="flat", ear=1.0, hair="shaved", hl=0.62, sd=0.2)),
+    # Felipe Melo: branco, cabelo escuro curto, barba preta cheia, braço todo tatuado,
+    # sobrancelha brava e boca gritando (o volante pilhado).
+    "felipe": dict(nome="FELIPE MELO", skin="#e0b087", hair="#171210",
                    shirt="#7b1e2b", pattern=("solid", []), shorts="#1f6b3a", socks="#7b1e2b",
-                   boots="#111111", num="30", build="normal", extra=["beard"],
-                   f=dict(head="square", hs=1.0, wr=1.02, eyes="angry", es=0.33, brows="unibrow", nose="big",
-                          mouth="shout", ear=0.95, hair="shaved", hl=0.6)),
-    # Fred: cabeça de ovo, entradas na testa, narigão, bigode e barba, olheira, sorrisão.
-    "fred": dict(nome="FRED", skin="#e0b08a", hair="#3a2412",
+                   boots="#111111", num="30", build="normal", extra=["beard", "tattoo"],
+                   f=dict(head="square", hs=1.0, wr=1.02, eyes="angry", es=0.33, brows="angry", nose="big",
+                          mouth="shout", ear=0.95, hair="buzz", hl=0.7, sd=0.0)),
+    # Fred: pele clara, testa grande com entradas, narigão, o bigode famoso e barba, sorrisão.
+    "fred": dict(nome="FRED", skin="#e2b38e", hair="#2e1d10",
                  shirt="#7b1e2b", pattern=("stripes", ["#7b1e2b", "#ffffff", "#1f6b3a"]),
                  shorts="#ffffff", socks="#ffffff", boots="#ffffff", num="9", build="normal",
                  extra=["mustache", "beard", "bags"],
@@ -208,6 +214,8 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
         legs = [([(-12 * bw, top), (-20, 8)], (-22, 14), 30), ([(12 * bw, top), (18, 12)], (20, 18), -20)]
     elif pose == "run":
         legs = [([(-12 * bw, top), (-30, -24), (-40, -10)], (-46, -8), 15), ([(12 * bw, top), (20, -8)], (24, -6), 0)]
+    elif pose == "run2":  # passo trocado, para o ciclo de corrida do jogo
+        legs = [([(-12 * bw, top), (-22, -8)], (-26, -6), 0), ([(12 * bw, top), (26, -28), (36, -12)], (42, -10), -12)]
     else:
         legs = [([(-13 * bw, top), (-17, -10)], (-21, -6), 0), ([(13 * bw, top), (17, -10)], (21, -6), 0)]
     leg_w = 15 if build != "muscle" else 20
@@ -251,6 +259,8 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
             return [(sx, a), (side * (hw + 22), a - 22), (side * (hw + 34), a - 52)]
         if pose == "run":
             return [(sx, a), (side * (hw + 14), a + 20 * side), (side * (hw + 4), a + 44 * side - 10)]
+        if pose == "run2":
+            return [(sx, a), (side * (hw + 14), a - 20 * side + 8), (side * (hw + 4), a - 44 * side + 30)]
         if pose == "gk":
             return [(sx, a), (side * (hw + 26), a - 8), (side * (hw + 40), a - 34)]
         if pose == "hips":
@@ -268,18 +278,47 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
         pts = arm_pts(side)
         arms[side] = pts
 
-    def draw_arm(side):
+    def draw_arm(side, fore_only=False):
         pts = arms[side]
         r = []
+        if fore_only:
+            # antebraço e mão por cima da cabeça (braço levantado)
+            mx = pts[0][0] + (pts[1][0] - pts[0][0]) * 0.55
+            my = pts[0][1] + (pts[1][1] - pts[0][1]) * 0.55
+            r.append(_limb([(mx, my), pts[1], pts[2]], arm_w, C(skin), sw))
+            Wm = arm_w + 10
+            r.append(_limb([(pts[0][0] + (mx - pts[0][0]) * 0.5, pts[0][1] + (my - pts[0][1]) * 0.5), (mx, my)], Wm, C(p["shirt"]), sw, cap="butt"))
+            r.append(_hand(pts, side))
+            return "".join(r)
         r.append(_limb(pts, arm_w, C(skin), sw))
-        # manga
+        if "tattoo" in p.get("extra", []) and not sil:
+            # tatuagem fechando o braço: traços de tinta no antebraço e abaixo da manga
+            tc = shade(skin, 0.42)
+            (x0, y0), (x1, y1), (x2, y2) = pts[0], pts[1], pts[-1]
+            for t in (0.62, 0.78, 0.92):
+                tx, ty = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                r.append(f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="{arm_w*0.22:.1f}" fill="none" stroke="{tc}" stroke-width="2.6" opacity="0.8"/>')
+            for t in (0.2, 0.45, 0.7):
+                tx, ty = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
+                r.append(f'<path d="M {tx-arm_w*0.3:.1f} {ty:.1f} l {arm_w*0.3:.1f} {-arm_w*0.25:.1f} l {arm_w*0.3:.1f} {arm_w*0.25:.1f}" fill="none" stroke="{tc}" stroke-width="2.6" opacity="0.8" stroke-linejoin="round"/>')
+        # manga: começa por dentro do tronco (o tronco é desenhado por cima e esconde a raiz),
+        # assim o ombro fica todo de tecido, sem pele aparecendo
         mx = pts[0][0] + (pts[1][0] - pts[0][0]) * 0.55
         my = pts[0][1] + (pts[1][1] - pts[0][1]) * 0.55
-        r.append(_limb([pts[0], (mx, my)], arm_w + 8, C(p["shirt"]), sw, cap="butt"))
+        s0 = (pts[0][0] - side * 12, pts[0][1] + 2)
+        Wm = arm_w + 10
+        r.append(_limb([s0, pts[0], (mx, my)], Wm, C(p["shirt"]), sw, cap="butt"))
+        if not sil:
+            r.append(f'<path d="M {pts[0][0]:.1f} {pts[0][1]+Wm*0.3:.1f} L {mx:.1f} {my+Wm*0.25:.1f}" stroke="#000" stroke-width="5" opacity="0.15" fill="none" stroke-linecap="round"/>')
         if not sil:
             tx0 = pts[0][0] + (pts[1][0] - pts[0][0]) * 0.47
             ty0 = pts[0][1] + (pts[1][1] - pts[0][1]) * 0.47
             r.append(_limb([(tx0, ty0), (mx, my)], arm_w + 8, trim, sw * 0.6, cap="butt"))
+        r.append(_hand(pts, side))
+        return "".join(r)
+
+    def _hand(pts, side):
+        r = []
         hx, hy = pts[-1]
         if "gloves" in p.get("extra", []):
             r.append(f'<circle cx="{hx}" cy="{hy}" r="{17}" fill="{C("#7fe03a")}" stroke="{INK}" stroke-width="{sw}"/>'
@@ -294,6 +333,10 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
             if not sil:
                 r.append(f'<path d="M {hx-hr_*0.4:.1f} {hy+hr_*0.2:.1f} q {hr_*0.4:.1f} {hr_*0.35:.1f} {hr_*0.8:.1f} 0" stroke="{shade(skin,0.65)}" stroke-width="2.5" fill="none"/>')
         return "".join(r)
+
+    raised = pose in ("celebrate", "ears", "lifted", "point")
+    out.append(draw_arm(-1))
+    out.append(draw_arm(1))
 
     # ---- short
     shorts_d = (f'M {-ww-2} {hip} L {ww+2} {hip} L {ww+6} {top+4} Q {ww*0.4} {top+8} 2 {top-6} '
@@ -346,10 +389,6 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
     if build == "muscle" and not sil:
         out.append(f'<path d="M -16 {sh_y+18} Q -6 {sh_y+28} 0 {sh_y+16} Q 6 {sh_y+28} 16 {sh_y+18}" stroke="{INK}" stroke-width="3" fill="none" opacity="0.6"/>')
 
-    raised = pose in ("celebrate", "ears", "lifted", "point")
-    if not raised:
-        out.append(draw_arm(-1))
-        out.append(draw_arm(1))
 
     # ---- cabeça (formato e rosto próprios de cada jogador, ver faces.py)
     F = p["f"]
@@ -363,8 +402,9 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
         out.append(f'<rect x="{-nw+sw/2}" y="{sh_y-16}" width="{nw*2-sw}" height="10" fill="#000" opacity="0.2"/>')
     out.append(draw_head(p, hcx, hcy, hr, hrx, sw, look, sil, C))
     if raised:
-        out.append(draw_arm(-1))
-        out.append(draw_arm(1))
+        for sd_ in (-1, 1):
+            if arms[sd_][-1][1] < sh_y - 10:
+                out.append(draw_arm(sd_, fore_only=True))
     out.append('</g>')
     return "".join(out)
 
@@ -647,20 +687,35 @@ def varzea_scene(sw=6, field_top=560, field_bot=1700, style="soft", with_players
         o.append(f'<path d="M {bx} {by} q 20 -10 50 -4 q 40 6 {bw_-50} 10 l -6 {bh} q -40 6 -90 -2 Z" fill="#c4622d" stroke="{INK}" stroke-width="3"/>')
         for r_ in range(3):
             o.append(f'<path d="M {bx+6} {by+12+r_*14} L {bx+bw_-14} {by+12+r_*14}" stroke="#8f3f18" stroke-width="2"/>')
-    # pichações
-    o.append(text(190, wy + 92, "BOLEIROS", 58, "Permanent Marker", "#2bb3ff", "middle", INK, 6, extra='transform="rotate(-4 190 %d)"' % (wy + 80)))
-    o.append(text(560, wy + 76, "10", 50, "Permanent Marker", "#ff3d7f", "middle", INK, 5, extra='transform="rotate(6 560 %d)"' % (wy + 70)))
-    o.append(f'<path d="M 620 {wy+100} q 30 -40 60 0 q 30 40 60 0" stroke="#7bdc4a" stroke-width="9" fill="none" stroke-linecap="round"/>')
-    o.append(text(910, wy + 90, "RESENHA FC", 40, "Permanent Marker", "#ffd23f", "middle", INK, 5, extra='transform="rotate(-3 910 %d)"' % (wy + 80)))
-    o.append(text(150, wy + 120, "pelada todo sábado 16h", 22, "Caveat Brush", INK, "middle"))
-    # varal na frente do muro
-    o.append(f'<path d="M 40 {wy-70} Q 240 {wy-20} 440 {wy-66}" stroke="{INK}" stroke-width="3" fill="none"/>')
-    for i, (cx_, cc) in enumerate(((110, "#ffd23f"), (190, "#1f6b3a"), (270, "#ff3d7f"), (360, "#ffffff"))):
-        yy = wy - 70 + 50 * math.sin((cx_ - 40) / 400 * math.pi) * 0.9 + 0
-        o.append(f'<g transform="translate({cx_},{yy:.0f}) rotate({(-1)**i*4})"><path d="M -26 0 L 26 0 L 34 14 L 22 20 L 22 58 L -22 58 L -22 20 L -34 14 Z" fill="{cc}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+    # propaganda antiga pintada no muro, desbotada e descascando (faz parte da parede, não é botão)
+    o.append(f'<g opacity="0.62" transform="rotate(-1.5 200 {wy+70})">'
+             f'<rect x="58" y="{wy+28}" width="290" height="88" fill="#efe4cc"/>'
+             f'<rect x="66" y="{wy+36}" width="274" height="72" fill="none" stroke="#b3412b" stroke-width="3"/>'
+             + text(203, wy + 78, "BAR DO NECO", 40, "Anton", "#b3412b", "middle", ls=2)
+             + text(203, wy + 102, "cerveja trincando · tira-gosto", 17, "Kalam", "#5a6b8a", "middle", weight=700)
+             + '</g>')
+    for (bx, by, rx_, ry_, sd) in ((96, wy + 50, 22, 12, 61), (300, wy + 96, 30, 10, 62), (250, wy + 40, 14, 8, 63), (150, wy + 108, 18, 6, 64)):
+        o.append(f'<ellipse cx="{bx}" cy="{by}" rx="{rx_}" ry="{ry_}" fill="#d9c7a8" opacity="0.9"/>')
+    o.append(f'<path d="M 120 {wy+116} l 0 14 M 260 {wy+116} l 0 10" stroke="#b3412b" stroke-width="3" opacity="0.4"/>')
+    # pichações de spray, finas e meio apagadas
+    o.append(f'<g opacity="0.55">'
+             + text(560, wy + 82, "10", 46, "Permanent Marker", "#d94a7a", "middle", extra='transform="rotate(6 560 %d)"' % (wy + 70))
+             + f'<path d="M 620 {wy+100} q 30 -40 60 0 q 30 40 60 0" stroke="#5fae3c" stroke-width="6" fill="none" stroke-linecap="round"/>'
+             + text(915, wy + 92, "Resenha FC", 38, "Permanent Marker", "#c99a2a", "middle", extra='transform="rotate(-3 915 %d)"' % (wy + 80))
+             + f'<path d="M 860 {wy+98} l 0 16 M 950 {wy+96} l 0 12" stroke="#c99a2a" stroke-width="3"/>'
+             + '</g>')
+    o.append(text(205, wy + 128, "pelada todo sábado 16h", 20, "Caveat Brush", INK, "middle", extra='opacity="0.55"'))
+    # varal entre as casas, no vão entre a placa da Várzea e a tábua de coletes
+    vx0, vx1, vy = 384, 626, wy - 118
+    o.append(f'<path d="M {vx0} {vy} Q {(vx0+vx1)/2} {vy+40} {vx1} {vy}" stroke="{INK}" stroke-width="3" fill="none"/>')
+    for i, (cx_, cc) in enumerate(((430, "#ffd23f"), (490, "#1f6b3a"), (550, "#ff3d7f"), (594, "#ffffff"))):
+        t = (cx_ - vx0) / (vx1 - vx0)
+        yy = vy + 40 * 2 * t * (1 - t) * 1.0
+        sc = 0.8 if cc != "#ffffff" else 0.6
+        o.append(f'<g transform="translate({cx_},{yy:.0f}) rotate({(-1)**i*4}) scale({sc})"><path d="M -26 0 L 26 0 L 34 14 L 22 20 L 22 58 L -22 58 L -22 20 L -34 14 Z" fill="{cc}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
                  f'<rect x="-4" y="-6" width="8" height="10" fill="#c99a5b" stroke="{INK}" stroke-width="2"/></g>')
-    for px in (40, 440):
-        o.append(f'<rect x="{px-5}" y="{wy-90}" width="10" height="100" fill="#7a4a24" stroke="{INK}" stroke-width="3"/>')
+    for px in (vx0, vx1):
+        o.append(f'<rect x="{px-5}" y="{vy-14}" width="10" height="{wy-vy+18}" fill="#7a4a24" stroke="{INK}" stroke-width="3"/>')
 
     if not field:
         return "".join(o)

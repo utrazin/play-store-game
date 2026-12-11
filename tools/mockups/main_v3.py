@@ -13,6 +13,7 @@ import math
 import random
 from lib import *
 import dir_a
+import kombi
 
 CREAM = "#fff3dc"
 
@@ -119,7 +120,7 @@ def field_v3(ft=560, fb=1640, sw=6):
         o.append(f'<path d="{d}" fill="#7bb23f" transform="translate({-6 if side=="r" else 6},0)" opacity="0.7"/>')
     # marca de pneu da Kombi, entrando pelo canto
     for off in (0, 64):
-        d = f"M {1120} {1460+off} C {900} {1380+off} {760} {1520+off} {560} {1500+off*0.4}"
+        d = f"M {1120} {fb-180+off} C {900} {fb-260+off} {760} {fb-120+off} {560} {fb-140+off*0.4}"
         o.append(f'<path d="{d}" stroke="#7a3414" stroke-width="26" fill="none" opacity="0.35"/>'
                  f'<path d="{d}" stroke="#5a240c" stroke-width="20" fill="none" opacity="0.35" stroke-dasharray="6 10"/>')
     # pegadas
@@ -200,7 +201,7 @@ def plate(x, y, ch, rot, seed, w=96, h=128):
     return "".join(o)
 
 
-def placar_plaquinhas(x=24, y=40, w=1032, h=232):
+def placar_plaquinhas(x=24, y=40, w=1032, h=232, demo=True):
     o = []
     # cordas segurando a tábua
     for px in (x + 120, x + w - 120):
@@ -220,32 +221,23 @@ def placar_plaquinhas(x=24, y=40, w=1032, h=232):
     digits = "48.720"
     px = x + 140
     rots = [-3, 2, 0, -2, 3, -1]
-    for i, ch in enumerate(digits):
+    for i, ch in enumerate(digits if demo else ""):
         if ch == ".":
             o.append(f'<circle cx="{px+10}" cy="{y+196}" r="9" fill="{CREAM}" stroke="{INK}" stroke-width="3"/>')
             px += 26
             continue
         o.append(plate(px, y + 82, ch, rots[i], seed=i))
         px += 104
-    # lata da vaquinha, numa prateleirinha
-    cx, cb = x + w - 140, y + h - 22
-    o.append(f'<rect x="{cx-110}" y="{cb}" width="220" height="16" fill="#8a5a2b" stroke="{INK}" stroke-width="4"/>')
-    o.append(text(cx - 10, y + 52, "VAQUINHA", 30, "Permanent Marker", "#ffd23f", "middle", INK, 3))
-    can_w, can_h = 160, 140
-    top = cb - can_h
-    o.append(f'<rect x="{cx-can_w/2}" y="{top}" width="{can_w}" height="{can_h}" fill="#c3c9d0" stroke="{INK}" stroke-width="5"/>')
-    for k in range(1, 6):
-        o.append(f'<path d="M {cx-can_w/2} {top+k*can_h/6} L {cx+can_w/2} {top+k*can_h/6}" stroke="#9aa1aa" stroke-width="3"/>')
-    o.append(f'<rect x="{cx-can_w/2+10}" y="{top}" width="16" height="{can_h}" fill="#fff" opacity="0.4"/>')
-    o.append(f'<ellipse cx="{cx}" cy="{top}" rx="{can_w/2}" ry="12" fill="#8e959d" stroke="{INK}" stroke-width="5"/>')
-    o.append(f'<rect x="{cx-30}" y="{top-4}" width="60" height="8" rx="4" fill="{INK}"/>')
-    # fita crepe escrita a caneta
-    o.append(f'<g transform="rotate(-4 {cx} {top+70})"><path d="M {cx-92} {top+40} L {cx+92} {top+36} L {cx+88} {top+104} L {cx-90} {top+108} Z" fill="#efd9a0" stroke="{INK}" stroke-width="3"/>'
-             + text(cx, top + 84, "+1.240", 52, "Permanent Marker", "#1a6b2a", "middle")
-             + text(cx, top + 102, "por segundo", 18, "Kalam", INK, "middle", weight=700) + '</g>')
-    # moeda caindo na lata
-    o.append(coin(cx + 104, top + 6, 20, 4, 0.5))
-    o.append(f'<path d="M {cx+104} {top-26} l 0 -14 M {cx+84} {top-18} l -8 -10 M {cx+124} {top-18} l 8 -10" stroke="#ffe14d" stroke-width="5" stroke-linecap="round"/>')
+    # vaquinha: cofrinho de vaca de cerâmica numa prateleirinha, com a fita do valor por segundo
+    cx, cb = x + w - 156, y + h - 22
+    o.append(f'<rect x="{cx-118}" y="{cb}" width="270" height="16" fill="#8a5a2b" stroke="{INK}" stroke-width="4"/>')
+    o.append(f'<path d="M {cx-100} {cb+16} l 10 18 l 8 -18 M {cx+124} {cb+16} l 10 18 l 8 -18" stroke="{INK}" stroke-width="4" fill="#6a4020"/>')
+    o.append(text(cx - 30, y + 44, "VAQUINHA", 28, "Permanent Marker", "#ffd23f", "end", INK, 3))
+    o.append(f'<g transform="translate({2*cx},0) scale(-1,1)">' + kombi.cofre_vaca(cx, cb) + '</g>')
+    # fita crepe escrita a caneta, colada na barriga da vaca
+    o.append(f'<g transform="rotate(-4 {cx-4} {cb-80})"><path d="M {cx-84} {cb-110} L {cx+76} {cb-114} L {cx+72} {cb-52} L {cx-82} {cb-48} Z" fill="#efd9a0" stroke="{INK}" stroke-width="3"/>'
+             + (text(cx - 4, cb - 72, "+1.240", 46, "Permanent Marker", "#1a6b2a", "middle") if demo else "")
+             + text(cx - 4, cb - 55, "por segundo", 16, "Kalam", INK, "middle", weight=700) + '</g>')
     return "".join(o)
 
 
@@ -434,7 +426,7 @@ def main_screen():
     b.append(f'<path d="M 270 790 Q 330 600 430 330" stroke="#ffe14d" stroke-width="5" fill="none" stroke-dasharray="4 16" stroke-linecap="round" opacity="0.8"/>')
     # Kombi do olheiro, com a próxima bola saindo pela porta
     kx, ky = 806, 1508
-    b.append(kombi_v3(kx, ky, 0.8))
+    b.append(kombi.kombi_v4(kx, ky, 0.8))
     b.append(f'<path d="M {kx+30} {ky+22} q 24 -12 50 -2" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.8"/>'
              f'<path d="M {kx+26} {ky+40} q 26 -4 46 8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.6"/>')
     b.append(shadow(kx - 4, ky + 52, 22, 0.35))
