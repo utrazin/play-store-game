@@ -18,6 +18,8 @@ const BOTAO_SIM := Rect2(20, 150, 320, 112)
 
 var area_tela := Rect2(0, 0, 1080, 1920)
 var ativo := false
+## Como a última resposta veio: "sim", "nao" (botão da esquerda) ou "fora" (tocou fora da plaquinha).
+var ultimo := ""
 
 var _escuro := 0.0
 var _placa: Node2D
@@ -75,9 +77,9 @@ func perguntar_dispensa(tier: int, nome: String, valor: float, resposta: Callabl
 
 ## Plaquinha dos Ajustes: por enquanto só o relatório da jogatina.
 func perguntar_relatorio(resposta: Callable) -> void:
-	_abrir("AJUSTES", "Relatório", "Jogou um tempo? Toca em COPIAR", "e cola no chat do Claude.",
-		"Vai tudo o que você fez no jogo.", "FECHAR", "COPIAR", false, resposta)
-	_cor_nao = Color("#7d6a5c")
+	_abrir("AJUSTES", "Time e relatório", "MEU TIME: nome, escudo e cores.",
+		"COPIAR: o relatório da jogatina,", "pra colar no chat do Claude.", "MEU TIME", "COPIAR", false, resposta)
+	_cor_nao = Color("#d8861f")
 	_cor_sim = COR_NAO
 
 
@@ -120,6 +122,7 @@ func _abrir(titulo: String, nome: String, l1: String, l2: String, l3: String,
 func tocar(p: Vector2) -> void:
 	_apertado = _botao_em(p)
 	if _apertado == "":
+		ultimo = "fora"
 		_responder(false)
 		return
 	_placa.queue_redraw()
@@ -133,6 +136,7 @@ func soltar(p: Vector2) -> void:
 	_apertado = ""
 	_placa.queue_redraw()
 	if b == era:
+		ultimo = era
 		_responder(era == "sim")
 
 

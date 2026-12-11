@@ -7,6 +7,7 @@ signal moedas_mudaram(valor: float)
 signal upgrades_mudaram
 signal descoberta(tier: int)
 signal poderes_mudaram
+signal time_mudou
 
 const VERSAO_SAVE := 2
 const ARQ_SAVE := "user://save.json"
@@ -31,6 +32,9 @@ var poderes: Dictionary = {}
 var saco_poder: Array[String] = []
 var ultimo_poder: String = ""
 var salvo_em: int = 0
+## O time de várzea do jogador (MeuTime). `time_criado` fica false até ele passar pela tela do time.
+var meu_time: Dictionary = MeuTime.padrao()
+var time_criado := false
 ## Segundos fora do jogo no último carregamento (para o aviso de ganhos offline).
 var segundos_fora: float = 0.0
 ## O save era de uma versão antiga e o jogo recomeçou (para avisar uma vez).
@@ -324,6 +328,8 @@ func serializar() -> Dictionary:
 		"poderes": poderes.duplicate(),
 		"saco_poder": saco_poder.duplicate(),
 		"ultimo_poder": ultimo_poder,
+		"meu_time": meu_time.duplicate(),
+		"time_criado": time_criado,
 		"relatorio": {"tempo": tempo_jogado, "sessoes": sessoes, "contagem": contagem.duplicate(), "eventos": eventos.duplicate(true)},
 	}
 
@@ -365,6 +371,9 @@ func desserializar(d: Dictionary) -> void:
 		saco_poder.append(String(s))
 	ultimo_poder = String(d.get("ultimo_poder", ""))
 	salvo_em = int(d.get("salvo_em", 0))
+	var mt: Variant = d.get("meu_time", {})
+	meu_time = MeuTime.limpar(mt if mt is Dictionary else {})
+	time_criado = bool(d.get("time_criado", false))
 	var rel: Dictionary = d.get("relatorio", {})
 	tempo_jogado = float(rel.get("tempo", 0.0))
 	sessoes = int(rel.get("sessoes", 0))
@@ -386,6 +395,15 @@ static func migrar(d: Dictionary) -> Dictionary:
 	if v < 2:
 		return {}
 	return d
+
+
+## Troca o time (nome, escudo, cores, camisa) e veste de novo os boleiros.
+func definir_time(t: Dictionary) -> void:
+	meu_time = MeuTime.limpar(t)
+	time_criado = true
+	registrar_evento("time", {"nome": meu_time["nome"], "padrao": meu_time["padrao"], "cores": "%s/%s" % [meu_time["cor1"], meu_time["cor2"]]})
+	GameData.revestir()
+	time_mudou.emit()
 
 
 func salvar() -> void:
@@ -436,6 +454,8 @@ func novo_jogo() -> void:
 	saco_poder = []
 	ultimo_poder = ""
 	salvo_em = 0
+	meu_time = MeuTime.padrao()
+	time_criado = false
 	tempo_jogado = 0.0
 	sessoes = 0
 	contagem = {}

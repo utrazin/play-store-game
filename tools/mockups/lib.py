@@ -372,6 +372,11 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
         elif kind == "hoops":
             for i, yy in enumerate(range(int(sh_y - 10), int(hip + 12), 13)):
                 out.append(f'<rect x="-80" y="{yy}" width="160" height="13" fill="{cols[i % 2]}"/>')
+        elif kind == "sash":
+            # faixa diagonal do ombro esquerdo até o quadril direito
+            out.append(f'<path d="M {-hw-20} {sh_y-14} L {-hw+10} {sh_y-14} L {ww+30} {hip+14} L {ww} {hip+14} Z" fill="{cols[1]}"/>')
+        elif kind == "halves":
+            out.append(f'<rect x="0" y="{sh_y-20}" width="90" height="140" fill="{cols[1]}"/>')
         # sombra lateral do tronco
         out.append(f'<rect x="{hw*0.35}" y="{sh_y-20}" width="60" height="120" fill="#000" opacity="0.18"/>')
         # gola
@@ -382,7 +387,7 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
         out.append(f'<path d="M {-hw*0.5-7} {sh_y+12} L {-hw*0.5+7} {sh_y+12} L {-hw*0.5+7} {sh_y+20} Q {-hw*0.5} {sh_y+27} {-hw*0.5-7} {sh_y+20} Z" fill="{trim}" stroke="{INK}" stroke-width="2"/>')
         # número no peito
         if not number_back:
-            nc = "#ffffff" if p["shirt"] not in ("#ffffff",) else INK
+            nc = p.get("num_color", "#ffffff" if p["shirt"] not in ("#ffffff",) else INK)
             out.append(f'<g transform="translate({hw*0.38},0) scale({fx},1)"><text x="0" y="{sh_y+34}" font-family="Anton" font-size="24" fill="{nc}" text-anchor="middle" stroke="{INK}" stroke-width="4" paint-order="stroke">{p["num"]}</text></g>')
         out.append('</g>')
     out.append(f'<path d="{torso}" fill="none" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>')

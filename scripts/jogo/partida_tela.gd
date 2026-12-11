@@ -42,6 +42,8 @@ var fase := Fase.FECHADO
 ## Os nossos que foram para a placa: [{"tier", "id", "nome"}].
 var nossos: Array[Dictionary] = []
 var rival_nome := "Rua de Cima FC"
+## Uniforme do adversário (sorteado pelo nome dele quando a tela abre).
+var _kit_rival: Dictionary = {}
 var rival_forca := 4
 var chance := 0.5
 var premio_vitoria := 0.0
@@ -206,6 +208,7 @@ func abrir(resposta: Callable) -> void:
 	_modo = ""
 	_t = 0.0
 	_escuro = 0.0
+	_kit_rival = MeuTime.kit(MeuTime.time_rival(rival_nome, Estado.meu_time))
 	var tw := create_tween()
 	tw.tween_property(self, "_escuro", 1.0, 0.25)
 	_limpar_lance()
@@ -257,7 +260,7 @@ func _mostrar_vs() -> void:
 	_mostrar_hud(false)
 	var cx := _cx()
 	_rot(_textos_tela, "RACHA VALENDO", Texto.LUCKIEST, 76, COR_NOS, Vector2(cx, _y(0.1)), Texto.Ancora.MEIO, 14, 1000.0)
-	_rot(_textos_tela, "VÁRZEA", Texto.BOWLBY, 46, Texto.CREME, Vector2(cx - 250, _y(0.2)), Texto.Ancora.MEIO, 10, 470.0)
+	_rot(_textos_tela, _nosso_nome().to_upper(), Texto.BOWLBY, 46, Texto.CREME, Vector2(cx - 250, _y(0.2)), Texto.Ancora.MEIO, 10, 470.0)
 	_rot(_textos_tela, rival_nome.to_upper(), Texto.BOWLBY, 46, Texto.CREME, Vector2(cx + 250, _y(0.2)), Texto.Ancora.MEIO, 10, 470.0)
 	_rot(_textos_tela, "VS", Texto.LUCKIEST, 120, Texto.CREME, Vector2(cx, _y(0.42)), Texto.Ancora.MEIO, 16, 300.0)
 	# os nossos à esquerda, os deles à direita
@@ -272,16 +275,19 @@ func _mostrar_vs() -> void:
 		_rot(_textos_tela, "nível %d" % int(n["tier"]), Texto.BOWLBY, 28, COR_NOS, Vector2(cx - 320, y - 20), Texto.Ancora.INICIO, 6, 250.0)
 	for i in 3:
 		var y := _y(0.33 + i * 0.13)
-		var sp := GameData.sprite("jogadores/%s_parado_e" % _id_rival(i))
+		var sp := GameData.sprite("jogadores/%s_parado_e" % _id_rival(i), _kit_rival)
 		sp.position = Vector2(cx + 400, y)
 		sp.scale = Vector2.ONE * 0.62
-		sp.modulate = Color(0.55, 0.5, 0.55)
 		_textos_tela.add_child(sp)
 	_rot(_textos_tela, "força do time deles: %d" % rival_forca, Texto.KALAM, 32, Texto.CREME, Vector2(cx + 250, _y(0.255)), Texto.Ancora.MEIO, 8, 460.0)
 	_rot(_textos_tela, "Chance de ganhar: " + Economia.porcento(chance), Texto.BOWLBY, 44, Texto.CREME, Vector2(cx, _y(0.71)), Texto.Ancora.MEIO, 10, 900.0)
 	_rot(_textos_tela, "Vale R$ %s + troféu" % Economia.curto(premio_vitoria), Texto.KALAM, 38, COR_NOS, Vector2(cx, _y(0.75)), Texto.Ancora.MEIO, 8, 900.0)
 	_botao("jogar", Rect2(cx - 330, _y(0.785), 660, 140), COR_VERDE, "JOGAR", "3 ou 4 lances, você bate")
 	_botao("simular", Rect2(cx - 250, _y(0.885), 500, 96), Color("#7d6a5c"), "SIMULAR", "")
+
+
+func _nosso_nome() -> String:
+	return String(MeuTime.limpar(Estado.meu_time)["nome"])
 
 
 func _id_rival(i: int) -> String:
@@ -435,7 +441,7 @@ func _textos_simulado() -> void:
 	_limpar_textos_tela()
 	var cx := _cx()
 	_rot(_textos_tela, "TELÃO DA VÁRZEA", Texto.BOWLBY, 40, COR_NOS, Vector2(cx, _y(0.16)), Texto.Ancora.MEIO, 8, 900.0)
-	_rot(_textos_tela, "VÁRZEA", Texto.BOWLBY, 38, Texto.CREME, Vector2(cx - 230, _y(0.26)), Texto.Ancora.MEIO, 8, 420.0)
+	_rot(_textos_tela, _nosso_nome().to_upper(), Texto.BOWLBY, 38, Texto.CREME, Vector2(cx - 230, _y(0.26)), Texto.Ancora.MEIO, 8, 420.0)
 	_rot(_textos_tela, rival_nome.to_upper(), Texto.BOWLBY, 30, Texto.CREME, Vector2(cx + 230, _y(0.26)), Texto.Ancora.MEIO, 8, 420.0)
 	_rot(_textos_tela, "%d  x  %d" % [_nos, _eles], Texto.ANTON, 150, COR_NOS, Vector2(cx, _y(0.37)), Texto.Ancora.MEIO, 14, 700.0)
 	var fim := _minuto >= 90
@@ -455,13 +461,13 @@ func _textos_simulado() -> void:
 
 
 func _texto_evento(e: Dictionary) -> String:
-	var time := "Várzea" if e["lado"] == "nos" else rival_nome
+	var time := _nosso_nome() if e["lado"] == "nos" else rival_nome
 	var quem := String(e.get("quem", ""))
 	match String(e["tipo"]):
 		"gol":
 			return ("GOL! %s" % quem) if quem != "" else "GOL do %s" % time
 		"gol_contra":
-			return "Gol contra! Ponto pra Várzea" if e["lado"] == "nos" else "Gol contra da Várzea..."
+			return ("Gol contra! Ponto pro %s" % _nosso_nome()) if e["lado"] == "nos" else ("Gol contra do %s..." % _nosso_nome())
 		"amarelo":
 			return "Amarelo pra %s" % (quem if quem != "" else "zaga do " + time)
 		"vermelho":
@@ -469,7 +475,7 @@ func _texto_evento(e: Dictionary) -> String:
 		"trave":
 			return "Na trave! %s" % (quem if quem != "" else time)
 		"defesa":
-			return "Defesaça do goleiro do %s" % ("Várzea" if e["lado"] == "eles" else rival_nome)
+			return "Defesaça do goleiro do %s" % (_nosso_nome() if e["lado"] == "eles" else rival_nome)
 	return String(e["tipo"])
 
 
@@ -607,9 +613,7 @@ func _limpar_lance() -> void:
 
 func _ator(lado: String, papel: String, pos: Vector3, tier: int, id: String, nome: String) -> int:
 	var olhar := "e" if pos.x > 0.5 else "d"
-	var sp := GameData.sprite("jogadores/%s_parado_%s" % [id, olhar])
-	if lado == "eles":
-		sp.modulate = Color(0.62, 0.58, 0.62)
+	var sp := GameData.sprite("jogadores/%s_parado_%s" % [id, olhar], _kit_rival if lado == "eles" else {})
 	_atores_no.add_child(sp)
 	_atores.append({"lado": lado, "papel": papel, "pos": pos, "sp": sp, "tier": tier, "id": id, "nome": nome, "de": pos})
 	return _atores.size() - 1
@@ -1031,7 +1035,7 @@ func _mostrar_resultado() -> void:
 	if _pen_texto != "":
 		titulo = "GANHAMOS NOS PÊNALTIS!" if _venceu else "PERDEMOS NOS PÊNALTIS"
 	_rot(_textos_tela, titulo, Texto.LUCKIEST, 84 if titulo.length() < 14 else 60, COR_NOS if _venceu else COR_ELES, Vector2(cx, _y(0.3)), Texto.Ancora.MEIO, 14, 1000.0)
-	_rot(_textos_tela, "VÁRZEA  %d  x  %d  %s" % [_nos, _eles, rival_nome.to_upper()], Texto.BOWLBY, 40, Texto.CREME, Vector2(cx, _y(0.4)), Texto.Ancora.MEIO, 10, 1000.0)
+	_rot(_textos_tela, "%s  %d  x  %d  %s" % [MeuTime.sigla(_nosso_nome()), _nos, _eles, rival_nome.to_upper()], Texto.BOWLBY, 40, Texto.CREME, Vector2(cx, _y(0.4)), Texto.Ancora.MEIO, 10, 1000.0)
 	if _pen_texto != "":
 		_rot(_textos_tela, "pênaltis %s" % _pen_texto, Texto.KALAM, 40, Texto.CREME, Vector2(cx, _y(0.45)), Texto.Ancora.MEIO, 8, 900.0)
 	var premio := premio_vitoria if _venceu else premio_consolo
@@ -1045,7 +1049,7 @@ func _mostrar_hud(sim: bool) -> void:
 	for l in [_l_nome_nos, _l_nome_eles, _l_placar, _l_minuto, _l_dica1, _l_dica2, _l_msg, _l_sub]:
 		(l as Label).visible = sim
 	if sim:
-		_l_nome_nos.text = "VÁRZEA"
+		_l_nome_nos.text = MeuTime.sigla(_nosso_nome())
 		_l_nome_eles.text = rival_nome.to_upper()
 		_encaixar(_l_nome_eles, 30)
 		_l_msg.text = ""

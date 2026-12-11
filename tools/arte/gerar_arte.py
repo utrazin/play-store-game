@@ -49,6 +49,7 @@ POSE_PARADO = {"leo": "stand", "obina": "stand", "walter": "hips", "deyverson": 
                "cassio": "gk", "felipe": "point", "fred": "stand", "gabigol": "hips", "hulk": "flex"}
 
 manifesto = {}
+cortes = {}  # nome -> caixa de corte usada (para a máscara do uniforme cair no mesmo lugar)
 
 
 def render(nome, corpo, w, h, ancora=(0, 0), cortar=True, defs=DEFS):
@@ -67,6 +68,7 @@ def render(nome, corpo, w, h, ancora=(0, 0), cortar=True, defs=DEFS):
             pad = 2
             bb = (max(0, bb[0] - pad), max(0, bb[1] - pad), min(w, bb[2] + pad), min(h, bb[3] + pad))
             im.crop(bb).save(png, optimize=True)
+            cortes[nome] = bb
             ax, ay = ax - bb[0], ay - bb[1]
             w, h = bb[2] - bb[0], bb[3] - bb[1]
     manifesto[nome] = {"w": w, "h": h, "ax": round(ax, 1), "ay": round(ay, 1)}
@@ -85,16 +87,85 @@ def fundos():
 
 
 # ------------------------------------------------------------------ jogadores
+# O uniforme é o do time do jogador, escolhido no jogo. Por isso cada boleiro sai com o
+# uniforme BRANCO (com as sombras) e o número = nível, e cada padrão de camisa ganha uma
+# máscara: vermelho = cor 1, verde = cor 2, azul = número. O shader do Godot pinta por cima.
+PADROES = {"lisa": "solid", "listras": "stripes", "aros": "hoops", "faixa": "sash", "metade": "halves"}
+VERM, VERDE, AZUL = "#ff0000", "#00ff00", "#0000ff"
+
+
+def _tiers():
+    with open(os.path.join(RAIZ, "data", "players.json")) as f:
+        return {j["id"]: j["tier"] for j in json.load(f)["jogadores"]}
+
+
+def _kit_branco(chave, tier):
+    p = dict(PLAYERS[chave])
+    p.update(shirt="#ffffff", pattern=("solid", []), shorts="#ffffff", socks="#ffffff", trim="#ffffff",
+             shorts_stripe="#ffffff", sock_band="#ffffff", num_color="#ffffff", num=str(tier))
+    return p
+
+
+def _kit_mascara(chave, tier, padrao):
+    p = dict(PLAYERS[chave])
+    cols = [] if padrao == "solid" else [VERM, VERDE]
+    p.update(shirt=VERM, pattern=(padrao, cols), shorts=VERDE, socks=VERM, trim=VERDE,
+             shorts_stripe=VERM, sock_band=VERDE, num_color=AZUL, num=str(tier), boots=INK)
+    return p
+
+
+def _classificar(im):
+    """Fica só o que é uniforme: cor bem saturada (vermelho, verde, azul e misturas na borda).
+    Pele, cabelo, tinta e branco saem. Cada canal vira o peso da cor correspondente."""
+    im = im.convert("RGBA")
+    px = im.load()
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    po = out.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a < 128:
+                continue
+            mn, mx = min(r, g, b), max(r, g, b)
+            if mn >= 50 or mx - mn <= 100:
+                continue
+            dr, dg, db = r - mn, g - mn, b - mn
+            t = dr + dg + db
+            po[x, y] = (round(255 * dr / t), round(255 * dg / t), round(255 * db / t), 255)
+    return out
+
+
+def _mascaras(nome, corpo_por_padrao, w, h):
+    bb = cortes.get(nome, (0, 0, w, h))
+    for pid, corpo in corpo_por_padrao.items():
+        svg = os.path.join(TMP, "m_" + nome.replace("/", "_") + pid + ".svg")
+        tmp_png = svg[:-4] + ".png"
+        with open(svg, "w") as f:
+            f.write(svg_doc(corpo, DEFS, w, h))
+        subprocess.run(["node", os.path.join(MOCK, "render.js"), svg, tmp_png], check=True)
+        dest = os.path.join(SAIDA, "jogadores_kit", pid, nome.split("/", 1)[1] + ".png")
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        _classificar(Image.open(tmp_png).crop(bb)).save(dest, optimize=True)
+
+
 def jogadores():
     poses = ["parado", "stand", "run", "run2", "juggle", "celebrate"]
+    tiers = _tiers()
     for gid, chave in CHAVES.items():
+        tier = tiers[gid]
+        base = _kit_branco(chave, tier)
+        mascs = {pid: _kit_mascara(chave, tier, k) for pid, k in PADROES.items()}
+        trabalhos = []
         for pose in poses:
             real = POSE_PARADO[chave] if pose == "parado" else pose
             for lado, flip in (("d", False), ("e", True)):
-                corpo = player(chave, 300, 440, 1.0, real, flip, sw=6, look=0.5)
-                render(f"jogadores/{gid}_{pose}_{lado}", corpo, 600, 520, ancora=(300, 440))
-        corpo = player(chave, 300, 440, 1.0, "lifted", False, sw=6, look=-0.6)
-        render(f"jogadores/{gid}_lifted_d", corpo, 600, 520, ancora=(300, 440))
+                trabalhos.append((f"jogadores/{gid}_{pose}_{lado}", dict(pose=real, flip=flip, look=0.5)))
+        trabalhos.append((f"jogadores/{gid}_lifted_d", dict(pose="lifted", flip=False, look=-0.6)))
+        for nome, kw in trabalhos:
+            corpo = player(base, 300, 440, 1.0, kw["pose"], kw["flip"], sw=6, look=kw["look"])
+            render(nome, corpo, 600, 520, ancora=(300, 440))
+            _mascaras(nome, {pid: player(mp, 300, 440, 1.0, kw["pose"], kw["flip"], sw=6, look=kw["look"])
+                             for pid, mp in mascs.items()}, 600, 520)
 
 
 # ------------------------------------------------------------------ objetos do campo
@@ -469,7 +540,19 @@ def rodada5():
     render("trofeu", trofeu(), 72, 80, ancora=(36, 40))
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and sys.argv[1:] == ["jogadores"]:
+    # só os boleiros (e as máscaras do uniforme), sem apagar o resto da arte
+    with open(os.path.join(SAIDA, "sprites.json")) as f:
+        manifesto.update(json.load(f))
+    pasta = os.path.join(SAIDA, "jogadores_kit")
+    if os.path.isdir(pasta):
+        shutil.rmtree(pasta)
+    print("Jogadores"); jogadores()
+    with open(os.path.join(SAIDA, "sprites.json"), "w") as f:
+        json.dump(manifesto, f, ensure_ascii=False, indent=1, sort_keys=True)
+    shutil.rmtree(TMP)
+    print(f"{len(manifesto)} peças em {SAIDA}")
+elif __name__ == "__main__":
     if os.path.isdir(SAIDA):
         shutil.rmtree(SAIDA)
     os.makedirs(SAIDA)

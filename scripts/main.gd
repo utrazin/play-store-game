@@ -41,6 +41,7 @@ var _avisos: Node2D
 var _aviso: Aviso
 var _descoberta: Descoberta
 var _confirmar: Confirmar
+var _time_tela: TimeTela
 var _peneira_teste: PeneiraTeste
 var _partida: PartidaTela
 var _ultima_partida: Dictionary = {}
@@ -99,6 +100,8 @@ func _ready() -> void:
 	_atualizar_trofeus()
 	if _captura != "":
 		_rodar_captura.call_deferred()
+	elif not Estado.time_criado:
+		_abrir_time.call_deferred(true)
 	elif Estado.recomecou:
 		Estado.recomecou = false
 		_aviso.mostrar("O jogo mudou bastante, então a pelada recomeçou do zero.", 4.0)
@@ -169,6 +172,8 @@ func _montar() -> void:
 	_tela.add_child(_confirmar)
 	_partida = PartidaTela.new()
 	_tela.add_child(_partida)
+	_time_tela = TimeTela.new()
+	_tela.add_child(_time_tela)
 
 	_kombi = Kombi.new()
 	_kombi.progresso = clampf(Estado.spawn_progresso, 0.0, 0.99)
@@ -213,6 +218,9 @@ func _relayout() -> void:
 	_confirmar.area_tela = _descoberta.area_tela
 	_peneira_teste.area_tela = _descoberta.area_tela
 	_partida.area_tela = _descoberta.area_tela
+	_time_tela.area_tela = _descoberta.area_tela
+	if _time_tela.ativo:
+		_time_tela._posicionar()
 	_atualizar_evitar()
 	for b in _boleiros:
 		b.position = _prender(b.position)
@@ -453,6 +461,9 @@ func _ao_tocar(p: Vector2) -> void:
 	_dedo_pos = p
 	_alvo_toque = null
 	_botao = ""
+	if _time_tela.ativo:
+		_time_tela.tocar(p)
+		return
 	if _partida.ativo:
 		_partida.tocar(p)
 		return
@@ -513,6 +524,8 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
+	if _time_tela.ativo:
+		return
 	if _partida.ativo:
 		_partida.arrastar(p)
 		return
@@ -524,6 +537,9 @@ func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 
 
 func _ao_soltar(p: Vector2) -> void:
+	if _time_tela.ativo:
+		_time_tela.soltar(p)
+		return
 	if _partida.ativo:
 		_partida.soltar(p)
 		return
@@ -616,7 +632,17 @@ func _apertar_botao(id: String) -> void:
 		"ajustes":
 			_confirmar.perguntar_relatorio(func(sim: bool) -> void:
 				if sim:
-					_copiar_relatorio())
+					_copiar_relatorio()
+				elif _confirmar.ultimo == "nao":
+					_abrir_time(false))
+
+
+## Tela do time (primeira vez ou pelos Ajustes).
+func _abrir_time(primeira: bool) -> void:
+	_time_tela.abrir(primeira, func(salvou: bool) -> void:
+		if salvou:
+			Estado.salvar()
+			_aviso.mostrar("%s em campo!" % String(Estado.meu_time["nome"]), 2.6))
 
 
 # ------------------------------------------------------------------ arrastar, juntar, dispensar
@@ -1231,6 +1257,24 @@ func _rodar_captura() -> void:
 	_atualizar_hud()
 	await _esperar(1.6)
 	await _print("01_campo")
+	# monte seu time: abre como na primeira vez, sorteia e confirma
+	_abrir_time(true)
+	await _esperar(0.4)
+	await _print("00_time")
+	print("captura: tela do time abriu = ", _time_tela.ativo)
+	_time_tela._apertar("sortear")
+	_time_tela._apertar("simbolo:1")
+	await _esperar(0.2)
+	await _print("00b_time_sorteado")
+	var escolhido: Dictionary = _time_tela._t.duplicate()
+	_toque_falso(_time_tela._rotulos.position + TimeTela.BOTAO_PRONTO.get_center())
+	await _esperar(0.5)
+	print("captura: time criado = ", Estado.time_criado and not _time_tela.ativo, " | ", Estado.meu_time)
+	print("captura: time é o escolhido = ", String(Estado.meu_time["cor1"]) == String(escolhido["cor1"]) and String(Estado.meu_time["padrao"]) == String(escolhido["padrao"]))
+	var mat := _boleiros[0]._corpo.material as ShaderMaterial
+	print("captura: boleiro vestido = ", mat != null and mat.get_shader_parameter("mascara") != null,
+		" | cor1 = ", Color(mat.get_shader_parameter("cor1")).to_html(false) if mat else "-")
+	await _print("01b_campo_com_time")
 	# arrastando um Walter perto do outro
 	var a := _boleiros[2]
 	_comecar_arrasto(a, a.position + Vector2(0, -120))

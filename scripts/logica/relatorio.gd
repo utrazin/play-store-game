@@ -13,6 +13,11 @@ static func gerar(extras: Dictionary) -> String:
 	l.append("Gerado em %s (hora do aparelho), %s" % [Time.get_datetime_string_from_system(false, true), OS.get_name()])
 	l.append("Tempo jogado: %s em %d sessões" % [_tempo(Estado.tempo_jogado), maxi(1, Estado.sessoes)])
 	l.append("Cachê agora: R$ %s | rendendo R$ %s por segundo" % [Economia.milhar(Estado.moedas), Economia.curto(float(extras.get("por_segundo", 0.0)))])
+	var mt := Estado.meu_time
+	l.append("Time: %s (%s) | escudo %s com %s | camisa %s | cores %s e %s%s" % [String(mt.get("nome", "")),
+		MeuTime.sigla(String(mt.get("nome", ""))), String(mt.get("forma", "")), String(mt.get("simbolo", "")),
+		String(mt.get("padrao", "")), String(mt.get("cor1", "")), String(mt.get("cor2", "")),
+		"" if Estado.time_criado else " (ainda não montou)"])
 	var maior := Estado.maior_descoberto()
 	l.append("Maior boleiro: %s (nível %d) | descobertos: %s" % [_nome(maior), maior, _lista(Estado.descobertos)])
 	var em_campo: Array = extras.get("em_campo", [])
@@ -88,6 +93,8 @@ static func _evento(nome: String, d: Dictionary) -> String:
 				if not lances.is_empty():
 					txt += " | lances " + ", ".join(PackedStringArray(lances))
 			return txt
+		"time":
+			return "montou o time: %s (camisa %s, %s)" % [String(d.get("nome", "")), String(d.get("padrao", "")), String(d.get("cores", ""))]
 		"poder":
 			return "pegou o poder %s" % String(GameData.poder(String(d.get("tipo", ""))).get("nome", d.get("tipo", "")))
 		"peneira":

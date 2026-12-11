@@ -22,6 +22,9 @@ var sprites: Dictionary = {}
 var cache_por_tier: Dictionary = {}
 
 var _texturas: Dictionary = {}
+const SHADER_UNIFORME := preload("res://scripts/jogo/uniforme.gdshader")
+## Sprites de boleiro já vestidos com o uniforme do time (para trocar quando o time muda).
+var _vestidos: Array[WeakRef] = []
 
 
 func _ready() -> void:
@@ -123,9 +126,12 @@ func ancora(nome: String) -> Vector2:
 
 
 ## Cria um Sprite2D com a arte e o ponto de apoio certos (a posição do nó é o ponto de apoio).
-func sprite(nome: String) -> Sprite2D:
+## Boleiro sai com o uniforme do seu time; `kit` (de MeuTime.kit) veste outro time, como o rival.
+func sprite(nome: String, kit: Dictionary = {}) -> Sprite2D:
 	var sp := Sprite2D.new()
 	sp.centered = false
+	if not kit.is_empty():
+		sp.set_meta("kit", kit)
 	aplicar(sp, nome)
 	return sp
 
@@ -133,6 +139,38 @@ func sprite(nome: String) -> Sprite2D:
 func aplicar(sp: Sprite2D, nome: String) -> void:
 	sp.texture = textura(nome)
 	sp.offset = -ancora(nome)
+	if nome.begins_with("jogadores/"):
+		_vestir(sp, nome)
+
+
+## Põe o shader do uniforme no boleiro, com a máscara da pose e do padrão da camisa.
+func _vestir(sp: Sprite2D, nome: String) -> void:
+	var kit: Dictionary = sp.get_meta("kit") if sp.has_meta("kit") else MeuTime.kit(Estado.meu_time)
+	var mat := sp.material as ShaderMaterial
+	if mat == null or mat.shader != SHADER_UNIFORME:
+		mat = ShaderMaterial.new()
+		mat.shader = SHADER_UNIFORME
+		sp.material = mat
+		_vestidos.append(weakref(sp))
+	var masc := "jogadores_kit/%s/%s" % [String(kit["padrao"]), nome.trim_prefix("jogadores/")]
+	mat.set_shader_parameter("mascara", textura(masc))
+	mat.set_shader_parameter("cor1", kit["cor1"])
+	mat.set_shader_parameter("cor2", kit["cor2"])
+	mat.set_shader_parameter("cor_num", kit["num"])
+	sp.set_meta("arte", nome)
+
+
+## O time mudou: veste de novo todo boleiro que usa o uniforme da casa.
+func revestir() -> void:
+	var vivos: Array[WeakRef] = []
+	for w in _vestidos:
+		var sp := w.get_ref() as Sprite2D
+		if sp == null or not is_instance_valid(sp):
+			continue
+		vivos.append(w)
+		if not sp.has_meta("kit"):
+			_vestir(sp, String(sp.get_meta("arte", "")))
+	_vestidos = vivos
 
 
 func _ler_json(caminho: String) -> Dictionary:

@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_testar_rumo()
 	_testar_peneira()
 	_testar_partida()
+	_testar_time()
 	if _falhas == 0:
 		print("OK: todos os testes passaram")
 	else:
@@ -398,3 +399,45 @@ func _testar_partida() -> void:
 		if pen != "" and nos != eles:
 			ok_sim = false
 	_checar(ok_sim, "racha simulado: placar bate com os gols do telão e com quem ganhou")
+
+
+func _testar_time() -> void:
+	var MT: GDScript = load("res://scripts/logica/meu_time.gd")
+	_checar(MT.sigla("Unidos da Laje") == "ULA", "sigla de Unidos da Laje: %s" % MT.sigla("Unidos da Laje"))
+	_checar(MT.sigla("Grêmio Recreativo Beira-Rio") == "GRB", "sigla de 3 palavras: %s" % MT.sigla("Grêmio Recreativo Beira-Rio"))
+	_checar(MT.sigla("Zé") == "ZEC", "sigla curta completa até 3: %s" % MT.sigla("Zé"))
+	_checar(MT.sigla("Unidos da Várzea") == "UVA", "sigla sem acento: %s" % MT.sigla("Unidos da Várzea"))
+	_checar(MT.sigla("  ") == "VAR", "sigla de nome vazio")
+	_checar(MT.limpar_nome("  Real   da   Vila  ") == "Real da Vila", "nome sem espaço sobrando")
+	_checar(MT.limpar_nome("x".repeat(40)).length() == MT.MAX_NOME, "nome cortado no máximo")
+	var l: Dictionary = MT.limpar({"nome": "", "forma": "foguete", "cor1": "#FFFFFF", "cor2": "#ffffff", "padrao": "listras"})
+	_checar(String(l["nome"]) != "" and String(l["forma"]) == "classico", "time limpo ganha nome e forma válidos")
+	_checar(String(l["cor1"]) == "#ffffff" and String(l["cor2"]) != "#ffffff", "cores iguais viram diferentes")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for _i in 60:
+		var t: Dictionary = MT.sortear(rng)
+		_checar(String(t["cor1"]) != String(t["cor2"]), "time sorteado com cores diferentes")
+		_checar(String(t["nome"]).length() <= MT.MAX_NOME, "nome sorteado cabe: %s" % t["nome"])
+		_checar(MT.limpar(t) == t, "time sorteado já é válido")
+	_checar(MT.girar(MT.PADROES, "metade", 1) == "lisa", "girar dá a volta")
+	_checar(MT.girar(MT.PADROES, "lisa", -1) == "metade", "girar para trás dá a volta")
+	var nosso := {"cor1": "#c8102e", "cor2": "#ffffff"}
+	for n in ["Rua de Cima FC", "Beco do Sapo", "Vila Esperança", "Morro Azul", "Ladeira EC"]:
+		var r: Dictionary = MT.time_rival(n, nosso)
+		_checar(String(r["cor1"]) != "#c8102e" and String(r["cor2"]) != "#c8102e", "rival %s não usa a sua cor" % n)
+		_checar(MT.time_rival(n, nosso) == r, "rival %s sempre com o mesmo uniforme" % n)
+	var k: Dictionary = MT.kit({"cor1": "#ffffff", "cor2": "#0a2a66", "padrao": "faixa"})
+	_checar(k["num"] == Color("#ffffff"), "número branco quando a cor 2 é escura")
+	k = MT.kit({"cor1": "#1f6b3a", "cor2": "#ffd23f"})
+	_checar(k["num"] == Color("#ffd23f"), "número na cor 2 quando ela aparece")
+	# toda pose de boleiro tem máscara em todo padrão de camisa, do mesmo tamanho
+	for j: Dictionary in _ler("res://data/players.json").get("jogadores", []):
+		if int(j["estagio"]) != 1:
+			continue
+		for pose: String in ["parado_d", "run_e", "celebrate_d", "lifted_d"]:
+			var nome := "%s_%s" % [String(j["id"]), pose]
+			var base := load("res://art/varzea/jogadores/%s.png" % nome) as Texture2D
+			for pad: String in MT.PADROES:
+				var m := load("res://art/varzea/jogadores_kit/%s/%s.png" % [pad, nome]) as Texture2D
+				_checar(m != null and base != null and m.get_size() == base.get_size(), "máscara %s/%s do tamanho do boleiro" % [pad, nome])
