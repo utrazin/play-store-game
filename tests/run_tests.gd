@@ -421,8 +421,9 @@ func _testar_time() -> void:
 		_checar(String(t["cor1"]) != String(t["cor2"]), "time sorteado com cores diferentes")
 		_checar(String(t["nome"]).length() <= MT.MAX_NOME, "nome sorteado cabe: %s" % t["nome"])
 		_checar(MT.limpar(t) == t, "time sorteado já é válido")
-	_checar(MT.girar(MT.PADROES, "metade", 1) == "lisa", "girar dá a volta")
-	_checar(MT.girar(MT.PADROES, "lisa", -1) == "metade", "girar para trás dá a volta")
+	var ultimo: String = MT.PADROES[MT.PADROES.size() - 1]
+	_checar(MT.girar(MT.PADROES, ultimo, 1) == MT.PADROES[0], "girar dá a volta")
+	_checar(MT.girar(MT.PADROES, MT.PADROES[0], -1) == ultimo, "girar para trás dá a volta")
 	var nosso := {"cor1": "#c8102e", "cor2": "#ffffff"}
 	for n in ["Rua de Cima FC", "Beco do Sapo", "Vila Esperança", "Morro Azul", "Ladeira EC"]:
 		var r: Dictionary = MT.time_rival(n, nosso)
