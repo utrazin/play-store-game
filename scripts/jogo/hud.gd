@@ -12,6 +12,10 @@ const PLACAR_LIMITE_X := 760.0   # não invadir a vaquinha
 const ROTS: Array[float] = [-3.0, 2.0, 0.0, -2.0, 3.0, -1.0]
 const ROTS_COLETE: Array[float] = [-6.0, 4.0, -2.0, 5.0, -4.0, 2.0]
 const TABUA := Vector2(636, 296)
+const QUADRO := Rect2(18, 18, 150, 126)       # quadrinho do número, em coordenadas da tábua
+const NUM_BASE := 124.0
+const CABIDE_X := Vector2(204, 394)          # onde ficam os coletes
+const CABIDE_Y: Array[float] = [40.0, 94.0]
 const FITA_CENTRO := Vector2(896, 170)
 const VACA := Vector2(900, 200)
 const BOTOES: Array[Dictionary] = [
@@ -31,6 +35,7 @@ var _fita: Node2D
 var _valor_fita: Label
 var _ultimo_valor_fita := ""
 var _tabua: Node2D
+var _quadro: Node2D
 var _num_campo: Label
 var _de_max: Label
 var _coletes: Node2D
@@ -58,14 +63,17 @@ func _ready() -> void:
 
 	_tabua = Node2D.new()
 	_tabua.position = TABUA
-	_tabua.draw.connect(_desenhar_pregos)
 	add_child(_tabua)
-	var tb := GameData.sprite("tabua")
-	_tabua.add_child(tb)
-	_num_campo = Texto.rotulo("1", Texto.BOWLBY, 78, Color("#ffd23f"), Vector2(92, 92), Texto.Ancora.MEIO, 10, Texto.TINTA, 200.0)
+	_tabua.add_child(GameData.sprite("tabua"))
+	# quadrinho escuro com "EM CAMPO" e o 7/12 na mesma linha (o Enzo achou o "7 / DE 12" ruim)
+	_quadro = Node2D.new()
+	_quadro.draw.connect(_desenhar_quadro)
+	_tabua.add_child(_quadro)
+	_tabua.add_child(Texto.rotulo("EM CAMPO", Texto.ANTON, 26, Texto.CREME, Vector2(QUADRO.get_center().x, QUADRO.position.y + 34),
+		Texto.Ancora.MEIO, 0, Texto.TINTA, QUADRO.size.x))
+	_num_campo = Texto.rotulo("1", Texto.BOWLBY, 66, Color("#ffd23f"), Vector2.ZERO, Texto.Ancora.INICIO, 10, Texto.TINTA, 140.0)
 	_tabua.add_child(_num_campo)
-	# "DE 12" grande e em caixa alta: no teste do Enzo o "de 12" a caneta sumia na madeira
-	_de_max = Texto.rotulo("DE 12", Texto.BOWLBY, 40, Texto.CREME, Vector2(92, 146), Texto.Ancora.MEIO, 9, Texto.TINTA, 200.0)
+	_de_max = Texto.rotulo("/12", Texto.BOWLBY, 36, Texto.CREME, Vector2.ZERO, Texto.Ancora.INICIO, 8, Texto.TINTA, 120.0)
 	_tabua.add_child(_de_max)
 	_coletes = Node2D.new()
 	_tabua.add_child(_coletes)
@@ -213,49 +221,73 @@ func atualizar_campo(em_campo: int, vagas: int) -> void:
 	_vagas = vagas
 	_num_campo.text = str(em_campo)
 	_num_campo.add_theme_color_override("font_color", Color("#ff5a3c") if em_campo >= vagas else Color("#ffd23f"))
-	_de_max.text = "DE %d" % vagas
+	_de_max.text = "/%d" % vagas
+	_alinhar_fracao()
 	for c in _coletes.get_children():
 		c.queue_free()
+	var esc := _escala_cabide(vagas)
 	for i in vagas:
-		if i >= em_campo:
-			continue
 		var p := _prego(i, vagas)
-		var col := GameData.sprite("coletes/colete_%d" % mini(i + 1, 20))
+		var cheio := i < em_campo
+		var col := GameData.sprite("coletes/colete_%d" % mini(i + 1, 20) if cheio else "coletes/colete_vazio")
 		col.position = p + Vector2(0, 2)
-		col.rotation = deg_to_rad(ROTS_COLETE[_coluna(i, vagas) % 6])
+		col.scale = Vector2.ONE * esc
+		if cheio:
+			col.rotation = deg_to_rad(ROTS_COLETE[i % 6] * 0.5)
 		_coletes.add_child(col)
-	_tabua.queue_redraw()
+	_quadro.queue_redraw()
 	if mudou_vagas:
 		var tw := _tabua.create_tween()
 		tw.tween_property(_tabua, "scale", Vector2(1.06, 1.06), 0.08)
 		tw.tween_property(_tabua, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## "7" grande e "/12" menor, na mesma linha de base, centrados no quadrinho.
+func _alinhar_fracao() -> void:
+	var t1 := _num_campo.get_theme_font_size("font_size")
+	var t2 := _de_max.get_theme_font_size("font_size")
+	var w1 := Texto.BOWLBY.get_string_size(_num_campo.text, HORIZONTAL_ALIGNMENT_LEFT, -1, t1).x
+	var w2 := Texto.BOWLBY.get_string_size(_de_max.text, HORIZONTAL_ALIGNMENT_LEFT, -1, t2).x
+	var k := minf(1.0, (QUADRO.size.x - 14.0) / (w1 + 4.0 + w2))
+	_num_campo.scale = Vector2.ONE * k
+	_de_max.scale = Vector2.ONE * k
+	var x := QUADRO.get_center().x - (w1 + 4.0 + w2) * k * 0.5
+	# o pivô dos rótulos fica na linha de base, então a escala não tira o número do lugar
+	_num_campo.position = Vector2(x, NUM_BASE - Texto.BOWLBY.get_ascent(t1))
+	_de_max.position = Vector2(x + (w1 + 4.0) * k, NUM_BASE - Texto.BOWLBY.get_ascent(t2))
+
+
+## Até 6 vagas numa fileira só; depois em duas, sempre com o mesmo espaço entre os pregos.
 func _por_fileira(n: int) -> int:
-	return int(ceil(n / 2.0))
+	return n if n <= 6 else int(ceil(n / 2.0))
 
 
-func _coluna(i: int, n: int) -> int:
-	return i % _por_fileira(n)
+func _escala_cabide(n: int) -> float:
+	return 0.85 if _por_fileira(n) > 8 else 1.0
 
 
 func _prego(i: int, n: int) -> Vector2:
 	var pf := _por_fileira(n)
-	var esp := 38.0 if pf <= 1 else minf(38.0, 214.0 / float(pf - 1))
-	var r := i / pf
-	var c := i % pf
-	return Vector2(186.0 + c * esp, 52.0 + r * 50.0)
+	var larg := CABIDE_X.y - CABIDE_X.x
+	var esp := minf(44.0, larg / float(maxi(1, pf - 1)))
+	var x0 := CABIDE_X.x + (larg - esp * (pf - 1)) * 0.5
+	var y: float = (CABIDE_Y[0] + CABIDE_Y[1]) * 0.5 if n <= 6 else CABIDE_Y[i / pf]
+	return Vector2(x0 + (i % pf) * esp, y)
 
 
-func _desenhar_pregos() -> void:
+func _desenhar_quadro() -> void:
+	var caixa := StyleBoxFlat.new()
+	caixa.set_corner_radius_all(12)
+	caixa.bg_color = Color(0, 0, 0, 0.35)
+	_quadro.draw_style_box(caixa, Rect2(QUADRO.position + Vector2(3, 4), QUADRO.size))
+	caixa.bg_color = Color("#241509")
+	caixa.border_color = Texto.TINTA
+	caixa.set_border_width_all(4)
+	_quadro.draw_style_box(caixa, QUADRO)
 	for i in _vagas:
 		var p := _prego(i, _vagas)
-		_tabua.draw_circle(p, 6.0, Texto.TINTA)
-		_tabua.draw_circle(p, 4.0, Color("#cfd3d8"))
-		if i >= _em_campo:
-			var c := Color(Texto.CREME, 0.6)
-			_tabua.draw_line(p + Vector2(-10, 10), p + Vector2(10, 30), c, 3.0, true)
-			_tabua.draw_line(p + Vector2(10, 10), p + Vector2(-10, 30), c, 3.0, true)
+		_quadro.draw_circle(p, 5.0, Texto.TINTA)
+		_quadro.draw_circle(p, 3.0, Color("#cfd3d8"))
 
 
 # ------------------------------------------------------------------ prancheta

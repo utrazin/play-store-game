@@ -128,6 +128,7 @@ def hud():
         i = n - 1
         render(f"coletes/colete_{n}", main_v3.colete(30, 12, cols[0] if i % 3 else cols[1], n, 0), 60, 64,
                ancora=(30, 12))
+    colete_vazio()
     # prancheta de baixo, sem o cartão de contador (o jogo põe o número)
     render("prancheta", dir_a.clipboard(40, novo=False, contador=None), 1080, 470, cortar=False)
     render("cartao_amarelo", dir_a.card_badge(50, 60, "", "#ffd23f", 0, 44), 100, 120, ancora=(50, 60))
@@ -145,8 +146,33 @@ def tabua_fixa(x=10, y=10):
     o.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" filter="url(#woodgrain)"/>')
     for (sx, sy) in ((x + 14, y + 14), (x + w - 14, y + 14), (x + 14, y + h - 14), (x + w - 14, y + h - 14)):
         o.append(f'<circle cx="{sx}" cy="{sy}" r="5" fill="#cfd3d8" stroke="{INK}" stroke-width="2"/>')
-    o.append(text(x + 290, y + 34, "EM CAMPO", 26, "Anton", CREAM, "middle", INK, 4, ls=2))
+    # sem texto: o jogo escreve "EM CAMPO" e o "7/12" no quadrinho escuro (etapa 5)
     return "".join(o)
+
+
+def colete_vazio():
+    """Vaga livre na tábua: contorno tracejado de giz do colete, com o miolo escurinho."""
+    from PIL import ImageChops, ImageFilter
+    im = Image.open(os.path.join(SAIDA, "coletes", "colete_1.png")).convert("RGBA")
+    a = im.split()[3].point(lambda v: 255 if v > 60 else 0)
+    pad = 4
+    alfa = Image.new("L", (im.width + pad * 2, im.height + pad * 2), 0)
+    alfa.paste(a, (pad, pad))
+    miolo = alfa.filter(ImageFilter.MinFilter(7))
+    borda = ImageChops.subtract(alfa, miolo)
+    bp = borda.load()
+    for y in range(borda.height):
+        for x in range(borda.width):
+            if ((x + y) // 5) % 2 == 1:
+                bp[x, y] = 0
+    out = Image.new("RGBA", alfa.size, (0x1d, 0x0f, 0x07, 0))
+    out.putalpha(miolo.point(lambda v: int(v * 0.18)))
+    giz = Image.new("RGBA", alfa.size, (0xff, 0xf3, 0xdc, 0))
+    giz.putalpha(borda.point(lambda v: int(v * 0.75)))
+    out.alpha_composite(giz)
+    out = out.filter(ImageFilter.SMOOTH)
+    out.save(os.path.join(SAIDA, "coletes", "colete_vazio.png"))
+    manifesto["coletes/colete_vazio"] = {"ax": 24, "ay": 12, "w": out.width, "h": out.height}
 
 
 # ------------------------------------------------------------------ prancheta de upgrades
