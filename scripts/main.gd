@@ -1562,12 +1562,23 @@ func _rodar_captura() -> void:
 	_toque_falso(_kombi.position + Vector2(-60, -120))
 	await _esperar(0.1)
 	print("captura: toque na Kombi contou = ", Estado.toques_kombi == antes + 1)
-	var caixa := _criar_caixote({"tier": 2, "sorte": 1}, Vector2(500, 1000))
+	# o caixote vai num canto sem boleiro em cima, para o toque não pegar outra coisa
+	var onde := Vector2(500, 1000)
+	var melhor := -1.0
+	for cx in [300.0, 420.0, 540.0, 660.0, 780.0]:
+		for cy in [900.0, 1000.0, 1100.0, 1200.0]:
+			var perto := INF
+			for b: Node2D in _boleiros:
+				perto = minf(perto, b.position.distance_to(Vector2(cx, cy)))
+			if perto > melhor:
+				melhor = perto
+				onde = Vector2(cx, cy)
+	var caixa := _criar_caixote({"tier": 2, "sorte": 1}, onde)
 	caixa.ja_no_chao()
 	var antes_b := _boleiros.size()
-	_toque_falso(Vector2(500, 950))
+	_toque_falso(onde - Vector2(0, 50))
 	await _esperar(0.3)
-	print("captura: toque abriu o caixote = ", _boleiros.size() == antes_b + 1)
+	print("captura: toque abriu o caixote = ", _boleiros.size() == antes_b + 1, " | campo ", antes_b, " de ", Estado.capacidade())
 	print("captura: textos vazando = ", _vazamentos)
 	get_tree().quit()
 
