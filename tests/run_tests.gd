@@ -319,6 +319,8 @@ func _testar_partida() -> void:
 	var ok_teto := true
 	var ok_lances := true
 	var ok_minutos := true
+	var ok_pen := true
+	var viu_pen := {"nenhum": false, "a favor": false, "contra": false}
 	for i in 300:
 		var chance := float(i % 10) / 10.0
 		var pl: Dictionary = P.plano(chance, rng)
@@ -326,50 +328,121 @@ func _testar_partida() -> void:
 		var minutos: Array = pl["minutos"]
 		if int(P.gols_deles_total(pl)) > lances.size():
 			ok_teto = false
-		if lances.size() < 3 or lances.size() > 4 or (pl["gols_deles"] as Array).size() != lances.size() + 1:
+		if lances.size() < 3 or lances.size() > 4 or (pl["gols_deles"] as Array).size() != lances.size() + 1 or minutos.size() != lances.size():
 			ok_lances = false
 		var vistos := {}
+		var ataques := 0
 		for t in lances:
 			vistos[t] = true
+			if t != "penalti":
+				ataques += 1
 		if vistos.size() != lances.size():
 			ok_lances = false
+		var pens := lances.count("penalti") + (1 if int(pl["penalti_deles"]) >= 0 else 0)
+		if pens > 1:
+			ok_pen = false
+		if pens == 1 and ataques != 3:
+			ok_pen = false
+		if int(pl["penalti_deles"]) >= 0 and int((pl["gols_deles"] as Array)[int(pl["penalti_deles"])]) != 1:
+			ok_pen = false
+		viu_pen["nenhum" if pens == 0 else ("a favor" if lances.has("penalti") else "contra")] = true
 		for k in range(1, minutos.size()):
 			if int(minutos[k]) <= int(minutos[k - 1]):
 				ok_minutos = false
 	_checar(ok_teto, "racha: o adversário nunca faz mais gols que o número de lances")
 	_checar(ok_lances, "racha: 3 ou 4 lances, sem repetir o tipo")
 	_checar(ok_minutos, "racha: os lances vêm em minutos crescentes")
-	# pênaltis: 3 cada, alternados, depois morte súbita
-	_checar(P.penaltis([true, true, true], [false, false]) == 1, "pênaltis: 3 x 0 com uma cobrança deles sobrando já acaba")
-	_checar(P.penaltis([true], [true]) == 0, "pênaltis: 1 x 1 segue")
-	_checar(P.penaltis([false, false, false], [true, true]) == -1, "pênaltis: perdeu quando não dá mais pra alcançar")
-	_checar(P.penaltis([true, true, true], [true, true, true]) == 0, "pênaltis: 3 x 3 vai pra morte súbita")
-	_checar(P.penaltis([true, true, true, true], [true, true, true, false]) == 1, "pênaltis: morte súbita decide")
-	_checar(P.penaltis([true, true, true, false], [true, true, true]) == 0, "pênaltis: morte súbita espera a cobrança deles")
+	_checar(ok_pen, "racha: no máximo um pênalti, e com ele são 3 lances de ataque")
+	_checar(viu_pen["nenhum"] and viu_pen["a favor"] and viu_pen["contra"], "racha: sai racha sem pênalti, com pênalti a favor e contra")
+	# pênalti contra: uns 20% de defesa no chute de canto, mais com a melhoria do goleiro
+	var defesas := 0
+	var defesas_bom := 0
+	for i in 4000:
+		var canto: int = P.canto_do_adversario(rng)
+		var pulo := rng.randi_range(-1, 1)
+		if P.penalti_deles(canto, pulo, rng, P.pega_do_goleiro(0)) == "defendeu":
+			defesas += 1
+		if P.penalti_deles(canto, pulo, rng, P.pega_do_goleiro(5)) == "defendeu":
+			defesas_bom += 1
+	_checar(defesas > 4000 * 0.14 and defesas < 4000 * 0.27, "pênalti contra: uns 20%% de defesa (%d em 4000)" % defesas)
+	_checar(defesas_bom > defesas + 150, "pênalti contra: a melhoria do goleiro pega mais (%d)" % defesas_bom)
+	# câmeras: ida e volta entre a tela e o mundo, mesmo virada
+	var area := Rect2(0, 0, 1080, 1920)
+	var bola := Vector3(0, 0.11, 24)
+	var gol := PackedVector3Array([Vector3(-3.66, 2.44, 35), Vector3(3.66, 2.44, 35), Vector3(-3.66, 0, 35), Vector3(3.66, 0, 35)])
+	var ok_volta := true
+	for estilo in ["tv", "tv2", "alta", "canto", "chute", "goleiro"]:
+		var pts := gol.duplicate()
+		pts.append(bola)
+		pts.append(Vector3(-5, 0, 28))
+		var cam: Dictionary = P.camera_do_lance(estilo, bola, pts)
+		cam = P.enquadrar(cam, pts, Rect2(60, 460, 960, 1150), area)
+		var hz := area.size.y * float(cam["hz"])
+		for p in pts:
+			var s: Vector2 = P.projetar(p, cam, 540.0, hz)
+			if s.x < 40 or s.x > 1040 or s.y < 400 or s.y > 1680:
+				ok_volta = false
+		var chao := Vector3(2.0, 0, 27.0)
+		var v: Vector3 = P.no_chao(P.projetar(chao, cam, 540.0, hz), cam, 540.0, hz)
+		if v.distance_to(chao) > 0.05:
+			ok_volta = false
+		var no_gol := Vector3(-1.5, 1.7, 35.0)
+		var w: Vector3 = P.no_gol(P.projetar(no_gol, cam, 540.0, hz), cam, 540.0, hz)
+		if estilo != "goleiro" and w.distance_to(no_gol) > 0.05:
+			ok_volta = false
+	_checar(ok_volta, "câmeras do racha: tudo cabe na tela e a volta da tela pro campo bate")
 	# onde a bola para
 	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(0, 1.0, 35)])) == "dentro", "chute no meio do gol entra")
 	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(0, 3.5, 35)])) == "por_cima", "chute alto vai por cima")
 	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(6, 1.0, 35)])) == "fora", "chute aberto vai pra fora")
 	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(3.66, 1.0, 35)])) == "trave", "chute na trave")
 	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 20), Vector3(0, 0.1, 28)])) == "curto", "chute fraco não chega")
-	# risco reto pra cima, da marca do pênalti, entra no meio e embaixo do travessão
-	var pts := PackedVector2Array()
-	for k in 11:
-		pts.append(Vector2(540, 1500 - 40.0 * k))
-	var c: Dictionary = P.chute_do_risco(pts, 0.25, 11.0)
-	_checar(not c.is_empty(), "risco pra cima vira chute")
-	if not c.is_empty():
-		var cam: PackedVector3Array = P.trajetoria(Vector3(0, 0.11, 24), c["v"], float(c["curva"]))
-		_checar(P.onde_parou(cam) == "dentro", "chute reto da marca entra (%s)" % P.onde_parou(cam))
-	var pra_baixo := PackedVector2Array([Vector2(540, 1000), Vector2(540, 1300)])
-	_checar(P.chute_do_risco(pra_baixo, 0.2, 11.0).is_empty(), "risco pra baixo não chuta")
-	# curva: dedo curvo pra direita faz a bola andar pro outro lado no fim
+	# o chute segue o risco: a bola vai onde o risco termina no gol
+	var cam_c: Dictionary = P.camera_do_lance("chute", bola, gol)
+	var pts_c := gol.duplicate()
+	pts_c.append(bola)
+	cam_c = P.enquadrar(cam_c, pts_c, Rect2(60, 560, 960, 1000), area)
+	var hzc := area.size.y * float(cam_c["hz"])
+	var b: Vector2 = P.projetar(bola, cam_c, 540.0, hzc)
+	var ok_mira := true
+	for alvo: Vector3 in [Vector3(0, 1.0, 35), Vector3(-2.5, 1.5, 35), Vector3(2.8, 0.4, 35), Vector3(0, 3.6, 35), Vector3(5.5, 1.0, 35)]:
+		var fim: Vector2 = P.projetar(alvo, cam_c, 540.0, hzc)
+		var r: Dictionary = P.chute_do_desenho(_reta(b, fim, 12), 0.25, bola, cam_c, 540.0, hzc)
+		if r.is_empty():
+			ok_mira = false
+			continue
+		var cam_b: PackedVector3Array = r["caminho"]
+		if cam_b[cam_b.size() - 1].distance_to(alvo) > 0.08:
+			ok_mira = false
+	_checar(ok_mira, "chute: a bola chega onde o risco termina no gol")
+	var g_meio: Vector2 = P.projetar(Vector3(0, 1.0, 35), cam_c, 540.0, hzc)
+	var r_dentro: Dictionary = P.chute_do_desenho(_reta(b, g_meio, 12), 0.25, bola, cam_c, 540.0, hzc)
+	_checar(not r_dentro.is_empty() and P.onde_parou(r_dentro["caminho"]) == "dentro", "chute no meio do gol entra")
+	var r_alto: Dictionary = P.chute_do_desenho(_reta(b, P.projetar(Vector3(0, 3.6, 35), cam_c, 540.0, hzc), 12), 0.25, bola, cam_c, 540.0, hzc)
+	_checar(not r_alto.is_empty() and P.onde_parou(r_alto["caminho"]) == "por_cima", "risco acima do travessão vai por cima")
+	_checar(P.chute_do_desenho(_reta(b, b + Vector2(0, 300), 8), 0.2, bola, cam_c, 540.0, hzc).is_empty(), "risco pra trás não chuta")
+	# risco curto: bola rasteira na direção do risco, chega no gol
+	var r_curto: Dictionary = P.chute_do_desenho(_reta(b, b.lerp(g_meio, 0.5), 8), 0.2, bola, cam_c, 540.0, hzc)
+	var cc: PackedVector3Array = r_curto.get("caminho", PackedVector3Array())
+	_checar(not r_curto.is_empty() and bool(r_curto["rasteiro"]) and cc[cc.size() - 1].y < 0.7 and cc[cc.size() - 1].z >= 34.99,
+		"risco curto vira chute rasteiro que chega no gol")
+	# cavadinha: o risco sobe por cima do gol e desce; a bola faz o arco
+	var topo := g_meio + Vector2(0, -260)
+	var arco := _reta(b, topo, 10)
+	arco.append_array(_reta(topo, g_meio + Vector2(0, -60), 5).slice(1))
+	var r_lob: Dictionary = P.chute_do_desenho(arco, 0.4, bola, cam_c, 540.0, hzc)
+	var maior := 0.0
+	for p: Vector3 in r_lob.get("caminho", PackedVector3Array()):
+		maior = maxf(maior, p.y)
+	_checar(not r_lob.is_empty() and float(r_lob["cavadinha"]) > 0.5 and maior > 2.6, "risco em arco vira cavadinha (sobe %.1f m)" % maior)
+	# curva: risco curvo pra direita, a bola sai pra direita e volta
 	var curvo := PackedVector2Array()
-	for k in 11:
-		var t := k / 10.0
-		curvo.append(Vector2(540 + 120.0 * 4.0 * t * (1.0 - t), 1500 - 45.0 * k))
-	var cc: Dictionary = P.chute_do_risco(curvo, 0.25, 11.0)
-	_checar(not cc.is_empty() and absf(float(cc["curva"])) > 0.5, "dedo curvo dá curva na bola")
+	for k in 13:
+		var t := k / 12.0
+		curvo.append(b.lerp(g_meio, t) + Vector2(220.0 * 4.0 * t * (1.0 - t), 0))
+	var r_curva: Dictionary = P.chute_do_desenho(curvo, 0.3, bola, cam_c, 540.0, hzc)
+	var cv: PackedVector3Array = r_curva.get("caminho", PackedVector3Array())
+	_checar(not r_curva.is_empty() and cv[cv.size() / 2].x > 0.5 and absf(cv[cv.size() - 1].x) < 0.3, "risco curvo faz a bola curvar pro mesmo lado")
 	# barreira
 	var bar := {"z": 21.15, "x_min": -1.0, "x_max": 1.0, "altura": 2.05}
 	_checar(P.barreira_bloqueia(PackedVector3Array([Vector3(0, 0.5, 20), Vector3(0, 1.0, 22)]), bar), "bola baixa bate na barreira")
@@ -392,14 +465,20 @@ func _testar_partida() -> void:
 					eles += 1
 		if nos != int(sim["nos"]) or eles != int(sim["eles"]):
 			ok_sim = false
-		var pen := String(sim["penaltis"])
-		if bool(sim["venceu"]) and pen == "" and nos <= eles:
+		if bool(sim["venceu"]) and nos <= eles:
 			ok_sim = false
-		if not bool(sim["venceu"]) and pen == "" and nos >= eles:
+		if not bool(sim["venceu"]) and nos > eles:
 			ok_sim = false
-		if pen != "" and nos != eles:
+		if String(sim["penaltis"]) != "":
 			ok_sim = false
 	_checar(ok_sim, "racha simulado: placar bate com os gols do telão e com quem ganhou")
+
+
+func _reta(a: Vector2, b: Vector2, n: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for k in n + 1:
+		out.append(a.lerp(b, float(k) / n))
+	return out
 
 
 func _testar_time() -> void:

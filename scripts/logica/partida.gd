@@ -3,12 +3,13 @@ extends RefCounted
 ## Regras do racha jogado (e do simulado). Sem nó nem desenho, para dar para testar.
 ##
 ## O mundo do lance é em metros: x para o lado (0 é o meio do gol), y a altura e
-## z a distância andando para o gol (o gol fica em z = GOL_Z). A câmera fica atrás
-## de quem ataca, um pouco alta, e o desenho projeta o mundo na tela com perspectiva.
+## z a distância andando para o gol (o gol fica em z = GOL_Z). A câmera muda conforme
+## o lance (de lado e alta, atrás de quem chuta...) e projeta o mundo na tela com perspectiva.
 ##
-## Regra do Enzo: o racha tem 3 ou 4 lances de ataque. O adversário marca entre um
-## lance e outro, mas nunca mais gols do que lances: quem converte tudo no mínimo empata.
-## Empate vai para os pênaltis (3 cobranças cada, alternadas, depois morte súbita).
+## Regra do Enzo: o racha mostra os melhores momentos, 3 ou 4 lances. Quando tem
+## pênalti (no máximo um), são 3 de ataque e o pênalti, a favor ou contra. O adversário
+## marca entre um lance e outro, mas nunca mais gols do que lances: quem converte tudo
+## no mínimo empata. Empate fica empate (não ganha o troféu).
 
 const TIPOS: Array[String] = ["falta", "tabela", "escanteio", "contra"]
 const GOL_Z := 35.0
@@ -19,37 +20,155 @@ const RAIO_BOLA := 0.11
 
 # ------------------------------------------------------------------ câmera
 
-## Câmera padrão: `x` é para onde ela olha (no mundo), `foco` é o zoom.
+## Câmera: fica em (x, h, z) e olha para frente girada `yaw` (radianos, positivo vira
+## para a direita). `foco` é o zoom e `hz` é onde fica a linha do horizonte na tela
+## (fração da altura): horizonte alto = câmera olhando mais para baixo.
 static func camera(x: float = 0.0, foco: float = 2400.0) -> Dictionary:
-	return {"x": x, "z": -14.0, "h": 6.0, "foco": foco}
+	return {"x": x, "z": -14.0, "h": 6.0, "foco": foco, "yaw": 0.0, "hz": 0.2}
+
+
+## Câmera parada em `pos` olhando para `olha` (no chão).
+static func camera_em(pos: Vector3, olha: Vector3, foco: float, hz: float = 0.2) -> Dictionary:
+	var d := olha - pos
+	return {"x": pos.x, "z": pos.z, "h": pos.y, "foco": foco, "yaw": atan2(d.x, d.z), "hz": hz}
+
+
+## As câmeras do racha mudam conforme o lance, como na TV:
+## - "tv": alta e na diagonal, do lado esquerdo (ou "tv2", do direito);
+## - "alta": bem alta atrás do ataque (contra-ataque);
+## - "canto": do lado de onde sai o escanteio;
+## - "chute": atrás de quem vai bater, baixa, com o gol grande na tela;
+## - "goleiro": atrás do nosso gol, no pênalti deles.
+## `pontos` é o que tem que aparecer (bola, boleiros, gol). Depois chame `enquadrar`.
+static func camera_do_lance(estilo: String, bola: Vector3, pontos: PackedVector3Array) -> Dictionary:
+	var cx := 0.0
+	for p in pontos:
+		cx += p.x
+	cx /= maxf(1.0, pontos.size())
+	var meio := Vector3(cx, 0.0, (bola.z + GOL_Z) * 0.5)
+	match estilo:
+		"tv":
+			return camera_em(Vector3(cx - 16.0, 14.0, bola.z - 6.0), meio, 1500.0)
+		"tv2":
+			return camera_em(Vector3(cx + 16.0, 14.0, bola.z - 6.0), meio, 1500.0)
+		"alta":
+			return camera_em(Vector3(cx, 18.0, bola.z - 10.0), meio, 1500.0)
+		"canto":
+			var lado := -1.0 if bola.x < 0.0 else 1.0
+			return camera_em(Vector3(bola.x + lado * 6.0, 8.0, bola.z - 4.0), Vector3(0.0, 0.0, GOL_Z - 2.0), 1500.0)
+		"chute":
+			var dir := Vector2(-bola.x, GOL_Z - bola.z)
+			var dist := maxf(1.0, dir.length())
+			var u := dir / dist
+			var atras := minf(9.0, 3.0 + dist * 0.25)
+			return camera_em(Vector3(bola.x - u.x * atras, 2.2 + dist * 0.06, bola.z - u.y * atras), Vector3(0.0, 0.0, GOL_Z), 2400.0)
+		"goleiro":
+			return camera_em(Vector3(0.0, 2.6, GOL_Z + 8.0), Vector3(0.0, 0.0, bola.z), 1800.0)
+	return camera()
+
+
+## Ajusta o zoom e o horizonte para que todos os `pontos` caibam em `caixa` (na tela),
+## com a câmera centrada no meio de `area` (a tela toda, para guardar o horizonte como fração).
+static func enquadrar(cam: Dictionary, pontos: PackedVector3Array, caixa: Rect2, area: Rect2, foco_max: float = 2600.0) -> Dictionary:
+	var amax := 0.001
+	var bmin := INF
+	var bmax := -INF
+	for p in pontos:
+		var r := _rel(p, cam)
+		var d := maxf(0.6, r.y)
+		amax = maxf(amax, absf(r.x / d))
+		var b := (float(cam["h"]) - p.y) / d
+		bmin = minf(bmin, b)
+		bmax = maxf(bmax, b)
+	if bmin == INF:
+		return cam
+	var f := minf(foco_max, (caixa.size.x * 0.5) / amax)
+	f = minf(f, caixa.size.y / maxf(0.001, bmax - bmin))
+	var hz := caixa.get_center().y - f * (bmin + bmax) * 0.5
+	var c := cam.duplicate()
+	c["foco"] = f
+	c["hz"] = (hz - area.position.y) / maxf(1.0, area.size.y)
+	return c
+
+
+## Meio caminho entre duas câmeras (para a câmera andar suave de uma para outra).
+static func camera_misturar(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
+	if a.is_empty():
+		return b
+	var c := b.duplicate()
+	for chave in ["x", "z", "h", "foco", "hz"]:
+		c[chave] = lerpf(float(a.get(chave, 0.0)), float(b.get(chave, 0.0)), k)
+	c["yaw"] = lerp_angle(float(a.get("yaw", 0.0)), float(b.get("yaw", 0.0)), k)
+	return c
+
+
+## Posição do ponto em relação à câmera: (para o lado, para frente).
+static func _rel(p: Vector3, cam: Dictionary) -> Vector2:
+	var yaw := float(cam.get("yaw", 0.0))
+	var rx := p.x - float(cam["x"])
+	var rz := p.z - float(cam["z"])
+	var s := sin(yaw)
+	var c := cos(yaw)
+	return Vector2(rx * c - rz * s, rx * s + rz * c)
 
 
 ## Mundo -> tela. `centro` é o x da tela onde fica o meio da câmera; `horizonte` é o y da linha do horizonte.
 static func projetar(p: Vector3, cam: Dictionary, centro: float, horizonte: float) -> Vector2:
-	var d := maxf(0.6, p.z - float(cam["z"]))
+	var r := _rel(p, cam)
+	var d := maxf(0.6, r.y)
 	var f := float(cam["foco"])
-	return Vector2(centro + f * (p.x - float(cam["x"])) / d, horizonte + f * (float(cam["h"]) - p.y) / d)
+	return Vector2(centro + f * r.x / d, horizonte + f * (float(cam["h"]) - p.y) / d)
 
 
-## Quantos pixels vale um metro a essa distância.
-static func escala(z: float, cam: Dictionary) -> float:
-	return float(cam["foco"]) / maxf(0.6, z - float(cam["z"]))
+## Distância do ponto à câmera, para a frente (para ordenar o desenho e saber se aparece).
+static func profundidade(p: Vector3, cam: Dictionary) -> float:
+	return _rel(p, cam).y
+
+
+## Quantos pixels vale um metro nesse ponto.
+static func escala(p: Vector3, cam: Dictionary) -> float:
+	return float(cam["foco"]) / maxf(0.6, profundidade(p, cam))
 
 
 ## Tela -> chão (y = 0). Para saber onde o dedo está apontando no gramado.
 static func no_chao(s: Vector2, cam: Dictionary, centro: float, horizonte: float) -> Vector3:
+	var f := float(cam["foco"])
 	var dy := maxf(1.0, s.y - horizonte)
-	var d := float(cam["foco"]) * float(cam["h"]) / dy
-	return Vector3((s.x - centro) * d / float(cam["foco"]) + float(cam["x"]), 0.0, d + float(cam["z"]))
+	var d := f * float(cam["h"]) / dy
+	var lat := (s.x - centro) * d / f
+	var yaw := float(cam.get("yaw", 0.0))
+	return Vector3(float(cam["x"]) + lat * cos(yaw) + d * sin(yaw), 0.0, float(cam["z"]) - lat * sin(yaw) + d * cos(yaw))
+
+
+## Tela -> ponto na linha do gol (z = GOL_Z): para onde o risco do dedo aponta no gol.
+static func no_gol(s: Vector2, cam: Dictionary, centro: float, horizonte: float) -> Vector3:
+	var f := float(cam["foco"])
+	var yaw := float(cam.get("yaw", 0.0))
+	var sn := sin(yaw)
+	var cs := cos(yaw)
+	var rz := GOL_Z - float(cam["z"])
+	var u := s.x - centro
+	var den := u * sn - f * cs
+	var rx := -rz * (f * sn + u * cs) / (den if absf(den) > 0.001 else -0.001)
+	var d := maxf(0.6, rx * sn + rz * cs)
+	return Vector3(float(cam["x"]) + rx, float(cam["h"]) - (s.y - horizonte) * d / f, GOL_Z)
 
 
 # ------------------------------------------------------------------ plano do racha
 
-## Monta o racha: quais lances, em que minuto, e quantos gols o adversário faz antes
-## de cada lance (o último item é depois do último lance). `chance` é a chance de ganhar
-## que a placa mostrava: quanto menor, mais o adversário marca.
-static func plano(chance: float, rng: RandomNumberGenerator, n_lances: int = 0) -> Dictionary:
-	var n := n_lances if n_lances > 0 else (3 if rng.randf() < 0.5 else 4)
+## Monta o racha: os melhores momentos. São 3 ou 4 lances de ataque; quando tem
+## pênalti (no máximo um por racha), são 3 de ataque e mais o pênalti, a favor
+## ("penalti" entra na lista de lances) ou contra ("penalti_deles" diz antes de qual
+## lance ele acontece; o último índice é depois do último lance).
+## "gols_deles" diz quantos gols o adversário faz antes de cada lance. `chance` é a
+## chance de ganhar que a placa mostrava: quanto menor, mais o adversário marca.
+## Regra do Enzo: o adversário nunca faz mais gols que o número de lances nossos.
+## `penalti`: -1 sorteia, 0 sem pênalti, 1 a favor, 2 contra.
+static func plano(chance: float, rng: RandomNumberGenerator, n_lances: int = 0, penalti: int = -1) -> Dictionary:
+	var pen := penalti
+	if pen < 0:
+		pen = 0 if rng.randf() < 0.5 else (1 if rng.randf() < 0.5 else 2)
+	var n := n_lances if n_lances > 0 else (3 if pen > 0 or rng.randf() < 0.5 else 4)
 	n = clampi(n, 1, TIPOS.size())
 	var tipos: Array[String] = TIPOS.duplicate()
 	for i in range(tipos.size() - 1, 0, -1):
@@ -60,22 +179,37 @@ static func plano(chance: float, rng: RandomNumberGenerator, n_lances: int = 0) 
 	var lances: Array[String] = []
 	for i in n:
 		lances.append(tipos[i])
+	if pen == 1:
+		lances.insert(rng.randi_range(1, lances.size()), "penalti")
+	var total_lances := lances.size()
 	var minutos: Array[int] = []
-	for i in n:
-		var ini := 6 + int(82.0 * i / n)
-		var fim := 6 + int(82.0 * (i + 1) / n) - 4
+	for i in total_lances:
+		var ini := 6 + int(82.0 * i / total_lances)
+		var fim := 6 + int(82.0 * (i + 1) / total_lances) - 4
 		minutos.append(rng.randi_range(ini, maxi(ini, fim)))
 	# gols do adversário em cada intervalo, nunca mais que o número de lances
 	var p_gol := clampf((1.0 - chance) * 0.62, 0.08, 0.7)
 	var deles: Array[int] = []
 	var total := 0
-	for i in n + 1:
+	for i in total_lances + 1:
 		var g := 0
-		if total < n and rng.randf() < p_gol:
+		if total < total_lances and rng.randf() < p_gol:
 			g = 1
 		total += g
 		deles.append(g)
-	return {"lances": lances, "minutos": minutos, "gols_deles": deles}
+	var pen_deles := -1
+	if pen == 2:
+		# o pênalti contra é uma das chances deles: se já ia sair gol num intervalo, é ali
+		var com_gol: Array[int] = []
+		for i in deles.size():
+			if deles[i] > 0:
+				com_gol.append(i)
+		if com_gol.is_empty():
+			pen_deles = rng.randi_range(0, total_lances)
+			deles[pen_deles] = 1
+		else:
+			pen_deles = com_gol[rng.randi() % com_gol.size()]
+	return {"lances": lances, "minutos": minutos, "gols_deles": deles, "penalti_deles": pen_deles}
 
 
 static func gols_deles_total(p: Dictionary) -> int:
@@ -87,70 +221,103 @@ static func gols_deles_total(p: Dictionary) -> int:
 
 # ------------------------------------------------------------------ chute
 
-## Transforma o risco do dedo num chute. `pontos` é o caminho do dedo na tela,
-## `duracao` quanto tempo ele levou e `distancia` quantos metros faltam até o gol.
-## Devolve {} se não foi um chute (risco curto ou para baixo). Senão
-## {"v": Vector3, "curva": float (aceleração de lado, m/s²), "altura": float}.
-## - risco reto para cima vai no meio do gol (`base_ang` aponta para lá);
-## - a direção do risco aponta o chute (risco para a esquerda, bola na esquerda);
-## - o tamanho do risco dá a altura em que a bola chega no gol (risco longo, bola alta);
-## - a velocidade do risco dá a força (bola rápida chega antes do goleiro);
-## - risco curvo faz a bola sair para o lado da barriga e voltar (efeito).
-static func chute_do_risco(pontos: PackedVector2Array, duracao: float, distancia: float, forca_extra: float = 0.0,
-		base_ang: float = 0.0) -> Dictionary:
+## Suaviza o risco do dedo: média móvel (tira a tremida) e `n` pontos espaçados por igual.
+static func suavizar(pontos: PackedVector2Array, n: int = 24) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if pontos.size() < 2:
+		return pontos
+	var m := PackedVector2Array()
+	for i in pontos.size():
+		var a := maxi(0, i - 2)
+		var b := mini(pontos.size(), i + 3)
+		var soma := Vector2.ZERO
+		for j in range(a, b):
+			soma += pontos[j]
+		m.append(soma / float(b - a))
+	m[0] = pontos[0]
+	m[m.size() - 1] = pontos[pontos.size() - 1]
+	var acum := PackedFloat32Array([0.0])
+	for i in range(1, m.size()):
+		acum.append(acum[i - 1] + m[i - 1].distance_to(m[i]))
+	var total := acum[acum.size() - 1]
+	var j := 0
+	for k in n:
+		var t := total * k / float(n - 1)
+		while j < m.size() - 2 and acum[j + 1] < t:
+			j += 1
+		var seg := maxf(0.000001, acum[j + 1] - acum[j])
+		out.append(m[j].lerp(m[j + 1], clampf((t - acum[j]) / seg, 0.0, 1.0)))
+	return out
+
+
+## O chute que segue o risco do dedo. O risco começa na bola e a bola vai para onde
+## ele termina no gol (terminou antes do gol: bola rasteira na direção do risco).
+## - risco que sobe por cima do gol e desce de volta: cavadinha (a bola faz o arco);
+## - risco curvo para o lado: a bola faz a mesma curva;
+## - risco rápido: bola forte (chega antes do goleiro).
+## `erro` (metros) desvia o alvo, para o chute não ser perfeito.
+## Devolve {} se não foi chute (risco curto ou para trás). Senão {"caminho", "alvo",
+## "cavadinha" (metros a mais de altura), "curva" (-0.45 a 0.45), "rasteiro", "vel"}.
+static func chute_do_desenho(pontos: PackedVector2Array, duracao: float, origem: Vector3, cam: Dictionary,
+		centro: float, horizonte: float, forca_extra: float = 0.0, erro: Vector2 = Vector2.ZERO) -> Dictionary:
 	if pontos.size() < 2:
 		return {}
-	var a := pontos[0]
-	var b := pontos[pontos.size() - 1]
-	var corda := b - a
-	if corda.y > -50.0 or corda.length() < 80.0:
-		return {}
-	var direita := Vector2(-corda.y, corda.x).normalized()
-	var barriga := 0.0
+	var b := projetar(origem, cam, centro, horizonte)
+	var desloca := b - pontos[0]
+	var p2 := PackedVector2Array()
 	for p in pontos:
-		var dv := (p - a).dot(direita)
-		if absf(dv) > absf(barriga):
-			barriga = dv
-	var s := clampf(barriga / corda.length(), -0.45, 0.45)
-	if absf(s) < 0.04:
-		s = 0.0
-	var ang := clampf(base_ang + atan2(corda.x, -corda.y) * 0.8 + s * 0.9, -1.2, 1.2)
-	var vel_px := corda.length() / maxf(0.06, duracao)
-	var v := clampf(vel_px / 110.0, 14.0, 30.0) + forca_extra
-	var altura := clampf(lerpf(0.2, 3.2, (corda.length() - 130.0) / 520.0), 0.1, 4.0)
-	var vz := maxf(4.0, v * cos(ang))
-	var t := maxf(0.25, distancia / vz)
-	var vy := (altura - RAIO_BOLA + 0.5 * GRAVIDADE * t * t) / t
-	return {"v": Vector3(sin(ang) * v, vy, cos(ang) * v), "curva": -s * 22.0, "altura": altura}
-
-
-## Caminho da bola até cruzar a linha do gol (ou parar). Passo fixo, para ser igual
-## no teste e no jogo. O último ponto é onde ela cruza z = GOL_Z, se cruzou.
-static func trajetoria(origem: Vector3, v: Vector3, curva: float, dt: float = 1.0 / 60.0, max_t: float = 3.0) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	var p := origem
-	var vel := v
-	var t := 0.0
-	out.append(p)
-	while t < max_t:
-		var antes := p
-		vel.x += curva * dt
-		vel.y -= GRAVIDADE * dt
-		p += vel * dt
-		if p.y < RAIO_BOLA:
-			p.y = RAIO_BOLA
-			vel.y = absf(vel.y) * 0.45
-			vel.x *= 0.85
-			vel.z *= 0.85
-		t += dt
-		if p.z >= GOL_Z and antes.z < GOL_Z:
-			var k := (GOL_Z - antes.z) / maxf(0.0001, p.z - antes.z)
-			out.append(antes.lerp(p, k))
-			return out
-		out.append(p)
-		if vel.length() < 0.5:
-			break
-	return out
+		p2.append(p + desloca)
+	var sp := suavizar(p2)
+	var e := sp[sp.size() - 1]
+	var corda := e - b
+	var cl := corda.length()
+	var g := projetar(Vector3(0.0, 1.2, GOL_Z), cam, centro, horizonte)
+	if cl < 80.0 or corda.dot(g - b) <= 0.0:
+		return {}
+	var alvo := no_gol(e, cam, centro, horizonte)
+	var rasteiro := false
+	if alvo.y < 0.2:
+		rasteiro = true
+		var k := 1.0
+		while k < 8.0:
+			alvo = no_gol(b + corda * k, cam, centro, horizonte)
+			if alvo.y >= 0.25:
+				break
+			k += 0.05
+		alvo.y = minf(alvo.y, 0.6)
+	alvo.x += erro.x
+	alvo.y = maxf(RAIO_BOLA, alvo.y + erro.y)
+	# a barriga do risco: para o lado vira curva, para cima vira cavadinha
+	var perp := Vector2(-corda.y, corda.x) / cl
+	var lado := 0.0
+	var topo := 0.0
+	for p in sp:
+		var v := (p - b).dot(perp)
+		if absf(v) > absf(lado):
+			lado = v
+		topo = maxf(topo, e.y - p.y)
+	var sl := clampf(lado / cl, -0.45, 0.45)
+	if absf(sl) < 0.05:
+		sl = 0.0
+	var esc := escala(Vector3(0.0, 0.0, GOL_Z), cam)
+	var cavadinha := minf(7.0, topo / esc * 2.0) if topo > 30.0 else 0.0
+	var plano := Vector2(alvo.x - origem.x, alvo.z - origem.z)
+	var dist := maxf(1.0, plano.length())
+	var direita := Vector2(plano.y, -plano.x) / dist
+	var lat := sl * dist * 0.3
+	var meio := (origem + alvo) * 0.5
+	var ctrl := Vector3(meio.x + direita.x * lat * 2.0, meio.y + cavadinha * 2.0 + dist * 0.012, meio.z + direita.y * lat * 2.0)
+	var vel := clampf(cl / maxf(0.06, duracao) / 110.0, 12.0, 28.0) + forca_extra
+	if cavadinha > 0.0:
+		vel *= maxf(0.55, 1.0 - cavadinha * 0.07)
+	if rasteiro:
+		vel *= 0.85
+	var n := maxi(6, int(dist / vel * 60.0))
+	var caminho := PackedVector3Array()
+	for i in n + 1:
+		var t := float(i) / n
+		caminho.append(origem * (1.0 - t) * (1.0 - t) + ctrl * 2.0 * (1.0 - t) * t + alvo * t * t)
+	return {"caminho": caminho, "alvo": alvo, "cavadinha": cavadinha, "curva": sl, "rasteiro": rasteiro, "vel": vel}
 
 
 ## Onde o chute terminou: "dentro" (entre as traves, embaixo do travessão),
@@ -219,27 +386,6 @@ static func distancia_ao_passe(p: Vector3, de: Vector3, ate: Vector3) -> float:
 
 # ------------------------------------------------------------------ pênaltis
 
-## 1 ganhamos, -1 perdemos, 0 segue. `nos` e `eles` são as cobranças (true = gol).
-## Cobramos primeiro; `serie` cobranças cada, depois morte súbita.
-static func penaltis(nos: Array, eles: Array, serie: int = 3) -> int:
-	var gn := nos.count(true)
-	var ge := eles.count(true)
-	var kn := nos.size()
-	var ke := eles.size()
-	if kn <= serie and ke <= serie:
-		if gn > ge + (serie - ke):
-			return 1
-		if ge > gn + (serie - kn):
-			return -1
-		return 0
-	if kn == ke:
-		if gn > ge:
-			return 1
-		if ge > gn:
-			return -1
-	return 0
-
-
 ## Para onde o adversário bate o pênalti: -1 esquerda, 0 meio, 1 direita (de quem defende olhando a tela).
 static func canto_do_adversario(rng: RandomNumberGenerator) -> int:
 	var r := rng.randf()
@@ -251,31 +397,35 @@ static func canto_do_adversario(rng: RandomNumberGenerator) -> int:
 
 
 ## O pênalti deles: o goleiro (você) pulou para `pulo`. Devolve "gol", "defendeu" ou "fora".
-static func penalti_deles(canto: int, pulo: int, rng: RandomNumberGenerator) -> String:
-	if rng.randf() < 0.1:
+## Pular no canto certo não garante: a chance de pegar é `pega` (sobe com a melhoria do
+## goleiro). No geral dá uns 20% de defesa, como o Enzo pediu.
+static func penalti_deles(canto: int, pulo: int, rng: RandomNumberGenerator, pega: float = 0.5) -> String:
+	if rng.randf() < 0.06:
 		return "fora"
 	if canto == pulo:
-		return "defendeu" if rng.randf() < (0.82 if canto != 0 else 0.95) else "gol"
-	return "gol"
+		return "defendeu" if rng.randf() < clampf(pega + (0.1 if canto == 0 else 0.0), 0.0, 0.95) else "gol"
+	return "defendeu" if rng.randf() < 0.03 else "gol"
+
+
+## Chance de pegar quando pula no canto certo, com `nivel` da melhoria do goleiro.
+static func pega_do_goleiro(nivel: int) -> float:
+	return clampf(0.5 + 0.06 * nivel, 0.5, 0.85)
 
 
 # ------------------------------------------------------------------ simulado
 
 ## O racha simulado: placar e os lances que passam no telão, coerentes com `chance`.
-## Devolve {"venceu", "nos", "eles", "penaltis": "" ou "3 x 2", "eventos": [{min, lado, tipo, quem}]}.
+## Devolve {"venceu", "nos", "eles", "penaltis": "", "eventos": [{min, lado, tipo, quem}]}.
+## Empate não vai para os pênaltis (no máximo um pênalti por racha): empate não é vitória.
 ## lado: "nos" ou "eles". tipo: gol, gol_contra, amarelo, vermelho, trave, defesa.
 static func simular(chance: float, nossos: Array[String], rng: RandomNumberGenerator) -> Dictionary:
 	var venceu := rng.randf() < chance
-	var empate := rng.randf() < 0.18
+	var empate := not venceu and rng.randf() < 0.25
 	var nos := 0
 	var eles := 0
-	var pen := ""
 	if empate:
 		nos = rng.randi_range(0, 3)
 		eles = nos
-		var a := rng.randi_range(2, 3)
-		var b := rng.randi_range(maxi(0, a - 2), a - 1)
-		pen = ("%d x %d" % [a, b]) if venceu else ("%d x %d" % [b, a])
 	elif venceu:
 		nos = rng.randi_range(1, 4)
 		eles = rng.randi_range(0, nos - 1)
@@ -298,4 +448,4 @@ static func simular(chance: float, nossos: Array[String], rng: RandomNumberGener
 			quem = nossos[rng.randi() % nossos.size()]
 		ev.append({"min": rng.randi_range(2, 89), "lado": lado, "tipo": tipo, "quem": quem})
 	ev.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["min"]) < int(y["min"]))
-	return {"venceu": venceu, "nos": nos, "eles": eles, "penaltis": pen, "eventos": ev}
+	return {"venceu": venceu, "nos": nos, "eles": eles, "penaltis": "", "eventos": ev}

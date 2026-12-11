@@ -308,7 +308,8 @@ func _atualizar_textos() -> void:
 			_bora.visible = false
 		Fase.RESULTADO, Fase.SAINDO:
 			var pl := _placar_em(_jogo)
-			_linha1.text = ("Ganhamos %d x %d!" if _venceu else "Perdemos %d x %d") % [pl.x, pl.y]
+			var titulo := "Ganhamos %d x %d!" if _venceu else ("Empatamos %d x %d" if pl.x == pl.y else "Perdemos %d x %d")
+			_linha1.text = titulo % [pl.x, pl.y]
 			_linha2.text = ("+R$ %s e um troféu" if _venceu else "+R$ %s de consolo") % Economia.curto(_premio)
 			_linha3.text = "os boleiros voltam pro campo"
 			_bora.visible = false

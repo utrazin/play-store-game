@@ -184,6 +184,8 @@ func _montar() -> void:
 	_tela.add_child(_time_tela)
 	_tutorial = Tutorial.new()
 	_tela.add_child(_tutorial)
+	_partida.abrir_tutorial = func(paginas: Array, resposta: Callable) -> void:
+		_tutorial.abrir(paginas, resposta)
 
 	_kombi = Kombi.new()
 	_kombi.progresso = clampf(Estado.spawn_progresso, 0.0, 0.99)
@@ -1376,49 +1378,92 @@ func _rodar_captura() -> void:
 	_partida._comecar_simulado()
 	await _esperar(3.5)
 	await _print("09_racha_simulando")
-	_partida._comecar_jogo({"lances": ["falta", "tabela"], "minutos": [20, 60], "gols_deles": [1, 0, 0]})
-	await _ate(func() -> bool: return _partida.fase == PartidaTela.Fase.LANCE, 8.0)
-	await _print("09b_racha_falta")
-	# chute com o dedo: risca da bola pra cima, curvando um pouco
+	# primeira vez no JOGAR: o como funciona abre antes
+	_partida._comecar_jogo()
+	await _esperar(0.6)
+	print("captura: tutorial do racha abriu = ", _tutorial.ativo)
+	await _print("09a_tutorial_racha")
+	for i in 3:
+		_tecla_acao()
+		await _esperar(0.3)
+	await _esperar(1.2)
+	await _print("09a2_tutorial_racha_corrida")
+	for i in 3:
+		_tecla_acao()
+		await _esperar(0.3)
+	print("captura: tutorial do racha fechou = ", not _tutorial.ativo, " | viu = ", Estado.viu_tutorial("racha"))
+	# racha com roteiro: pênalti contra logo no começo, depois falta e tabela
+	_partida._comecar_jogo({"lances": ["falta", "tabela"], "minutos": [20, 60], "gols_deles": [0, 0, 0], "penalti_deles": 0})
+	await _ate(func() -> bool: return _partida.fase == PartidaTela.Fase.PEN_ELES, 8.0)
+	await _esperar(0.7)
+	print("captura: pênalti contra = ", _partida.fase == PartidaTela.Fase.PEN_ELES)
+	await _print("09b_racha_penalti_contra")
+	var canto := _partida._tela(Vector3(-2.4, 1.2, Partida.GOL_Z))
+	_partida.tocar(canto)
+	_partida.soltar(canto)
+	await _esperar(0.5)
+	await _print("09c_racha_mergulho")
+	await _ate(func() -> bool: return _partida.fase == PartidaTela.Fase.LANCE, 10.0)
+	print("captura: depois do pênalti = ", _partida._lances_log)
+	await _esperar(0.8)
+	await _print("09d_racha_falta")
+	# chute riscando: da bola até o ângulo, com uma curvinha
 	var bola := _partida._tela(_partida._bola)
+	var angulo := _partida._tela(Vector3(-2.6, 1.9, Partida.GOL_Z))
+	var dobra := (bola + angulo) * 0.5 + Vector2(-90, 0)
 	_partida.tocar(bola)
-	for k in range(1, 9):
-		_partida.arrastar(bola + Vector2(-5.0 * k + 0.6 * k * k, -58.0 * k))
-	_partida._risco_ms -= 220
-	_partida.soltar(bola + Vector2(-2, -470))
+	for k in range(1, 12):
+		var f := k / 12.0
+		_partida.arrastar(bola.lerp(dobra, f).lerp(dobra.lerp(angulo, f), f))
+	_partida._risco_ms -= 260
+	_partida._apertou_ms -= 260
+	_partida.soltar(angulo)
 	print("captura: chute saiu = ", _partida.fase == PartidaTela.Fase.CHUTE)
-	await _esperar(0.45)
-	await _print("09c_racha_chute")
+	await _esperar(0.4)
+	await _print("09e_racha_chute")
 	await _ate(func() -> bool: return _partida.fase == PartidaTela.Fase.LANCE, 8.0)
 	print("captura: lances = ", _partida._lances_log, " | placar ", _partida._nos, " x ", _partida._eles)
-	await _print("09d_racha_tabela")
-	# passe: arrasta do carregador até o colega livre
-	var de := _partida._tela(_partida._atores[_partida._com_bola]["pos"]) + Vector2(0, -60)
+	await _esperar(0.8)
+	await _print("09f_racha_tabela")
+	# tabela: toca num colega, depois no lugar para ele correr
 	var livre := -1
 	for i in _partida._atores.size():
 		var ator: Dictionary = _partida._atores[i]
 		if ator["lado"] == "nos" and ator["papel"] == "jogador" and i != _partida._com_bola:
 			livre = i
 			break
-	var ate := _partida._tela(_partida._atores[livre]["pos"]) + Vector2(0, -60)
+	var pos_livre: Vector3 = _partida._atores[livre]["pos"]
+	var corpo := _partida._tela(pos_livre + Vector3(0, PartidaTela.ALTURA_BOLEIRO * 0.45, 0))
+	_partida.tocar(corpo)
+	_partida.soltar(corpo)
+	print("captura: escolheu o colega = ", _partida._escolhido == livre)
+	var lugar := _partida._tela(Vector3(pos_livre.x * 0.4, 0, 28.0))
+	_partida.tocar(lugar)
+	_partida.soltar(lugar)
+	var alvo_livre: Vector3 = _partida._atores[livre]["alvo"]
+	print("captura: colega vai correr = ", alvo_livre.distance_to(pos_livre) > 1.0)
+	await _esperar(0.6)
+	await _print("09g_racha_corrida")
+	# passe: arrasta de quem tem a bola até o colega
+	var de := _partida._tela(_partida._bola)
+	var ate := _partida._tela(_partida._atores[livre]["pos"] + Vector3(0, PartidaTela.ALTURA_BOLEIRO * 0.45, 0))
 	_partida.tocar(de)
 	_partida.arrastar(de.lerp(ate, 0.5))
+	_partida._apertou_ms -= 300
 	_partida.soltar(ate)
 	print("captura: passe saiu = ", _partida.fase == PartidaTela.Fase.PASSE)
-	await _esperar(1.6)
+	await _esperar(0.5)
+	await _print("09h_racha_passe")
+	await _esperar(1.2)
 	print("captura: depois do passe = ", PartidaTela.Fase.keys()[_partida.fase], " | com bola ", _partida._com_bola)
-	# empate no fim vai pros pênaltis
+	# empate fica empate (no máximo um pênalti por racha, sem disputa)
 	_partida._nos = 1
 	_partida._eles = 1
 	_partida._limpar_lance()
 	_partida._fim_do_tempo()
-	await _ate(func() -> bool: return _partida.fase == PartidaTela.Fase.PEN_NOS, 4.0)
-	await _print("09e_racha_penalti")
-	_partida._venceu = true
-	_partida._pen_texto = "3 x 2"
-	_partida._mostrar_resultado()
 	await _esperar(0.4)
-	await _print("09f_racha_resultado")
+	print("captura: empate = ", _partida.fase == PartidaTela.Fase.RESULTADO and not _partida._venceu)
+	await _print("09i_racha_resultado")
 	var voltar: Rect2 = _partida._botoes["voltar"]["r"]
 	_toque_falso(voltar.get_center())
 	await _esperar(0.6)
@@ -1478,8 +1523,8 @@ func _rodar_captura() -> void:
 	print("captura: peneira acertou = ", _peneira_teste.acertos == 1)
 	await _esperar(0.6)
 	for i in 400:
-		if _peneira_teste.fase == PeneiraTeste.Fase.GIRANDO and _peneira_teste._ponteiro >= _peneira_teste._zona_ini - 35.0 \
-				and _peneira_teste._ponteiro < _peneira_teste._zona_ini - 10.0:
+		if _peneira_teste.fase == PeneiraTeste.Fase.GIRANDO and _peneira_teste._ponteiro > 5.0 \
+				and not Peneira.acertou(_peneira_teste._ponteiro, _peneira_teste._zona_ini - 25.0, _peneira_teste._zona_tam + 50.0, 0.0):
 			break
 		await get_tree().process_frame
 	await _print("15_peneira_girando")

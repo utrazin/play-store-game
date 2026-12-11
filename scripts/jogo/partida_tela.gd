@@ -2,15 +2,19 @@ class_name PartidaTela
 extends Node2D
 ## O racha de verdade. Depois do BORA! abre esta tela por cima do campo (o campo
 ## continua rendendo atrás). Primeiro o "vs" com os dois times; aí você escolhe:
-## - JOGAR: 3 ou 4 lances de ataque (falta, tabela, cruzamento, contra-ataque).
-##   Arrasta da bola até um colega para passar; risca para cima para chutar, com o
-##   dedo curvo para a bola fazer a curva. O adversário marca entre os lances, mas
-##   nunca mais que o número de lances: quem faz todos no mínimo empata.
-##   Empate vai para os pênaltis (3 cada, alternados, depois morte súbita).
+## - JOGAR: os melhores momentos, 3 ou 4 lances (falta, tabela, escanteio, contra-ataque
+##   e, às vezes, um pênalti a favor ou contra; no máximo um por racha).
+##   Risca da bola até o gol para chutar: a bola segue o risco (curva, cavadinha).
+##   Arrasta da bola até um colega para tocar. Toca num colega e depois num lugar do
+##   campo para ele correr pra lá (a tabela). No pênalti contra, toca no canto para pular.
+##   O adversário marca entre os lances, mas nunca mais que o número de lances: quem faz
+##   todos no mínimo empata. Empate fica empate.
 ## - SIMULAR: o telão corre os 90 minutos com os lances do jogo.
+## A câmera muda conforme o lance, como na TV: de lado e alta para tocar, atrás de quem
+## chuta na hora do chute, atrás do nosso gol no pênalti contra.
 ## No fim, `resposta` recebe {"venceu", "nos", "eles", "penaltis", "modo", "lances"}.
 
-enum Fase { FECHADO, VS, SIMULANDO, ENTRE, INTRO, LANCE, PASSE, CHUTE, POS_LANCE, PEN_INTRO, PEN_NOS, PEN_ELES, PEN_BOLA, RESULTADO }
+enum Fase { FECHADO, VS, SIMULANDO, ENTRE, INTRO, LANCE, PASSE, CHUTE, POS_LANCE, PEN_ELES, RESULTADO }
 
 const COR_NOS := Color("#ffd23f")
 const COR_ELES := Color("#ff5a3c")
@@ -23,26 +27,28 @@ const COR_MADEIRA := Color("#8a5a2b")
 const NOMES_LANCE := {
 	"falta": "FALTA NA ENTRADA DA ÁREA",
 	"tabela": "TABELA PELO MEIO",
-	"escanteio": "CRUZAMENTO NA ÁREA",
+	"escanteio": "ESCANTEIO",
 	"contra": "CONTRA-ATAQUE",
-}
-const DICAS_LANCE := {
-	"falta": ["Risca pra cima pra chutar.", "Curva o dedo e a bola faz a curva."],
-	"tabela": ["Arrasta até um colega pra tocar.", "Depois risca pra cima pra chutar."],
-	"escanteio": ["Arrasta até o colega na área pra cruzar.", "Aí risca rápido pra cabecear."],
-	"contra": ["Toca pro colega livre antes da zaga chegar.", "Depois risca pra cima pra chutar."],
+	"penalti": "PÊNALTI PRA NÓS!",
 }
 const ALTURA_BOLEIRO := 1.8
 const RAIO_TOQUE := 95.0
+## Quanto o dedo pode andar e ainda contar como um toque (e não um risco).
+const TOQUE_CURTO := 28.0
+const CORRIDA := 6.5
+const CORRIDA_ZAGA := 4.3
 
 var area_tela := Rect2(0, 0, 1080, 1920)
 var ativo := false
 var fase := Fase.FECHADO
+## Quem mostra o "como funciona" (o main liga): func(paginas: Array, resposta: Callable).
+var abrir_tutorial: Callable
 
 ## Os nossos que foram para a placa: [{"tier", "id", "nome"}].
 var nossos: Array[Dictionary] = []
 var rival_nome := "Rua de Cima FC"
-## Uniforme do adversário (sorteado pelo nome dele quando a tela abre).
+## Uniforme e escudo do adversário (sorteados pelo nome dele quando a tela abre).
+var _time_rival: Dictionary = {}
 var _kit_rival: Dictionary = {}
 var rival_forca := 4
 var chance := 0.5
@@ -52,6 +58,7 @@ var premio_consolo := 0.0
 var _resposta: Callable
 var _rng := RandomNumberGenerator.new()
 var _t := 0.0
+var _relogio := 0.0
 var _escuro := 0.0
 var _plano: Dictionary = {}
 var _i := 0
@@ -61,10 +68,9 @@ var _minuto := 0
 var _min_de := 0
 var _min_ate := 0
 var _gol_entre := false
+var _pen_entre := false
 var _modo := ""
 var _lances_log: Array = []
-var _pen_nos: Array = []
-var _pen_eles: Array = []
 var _pen_texto := ""
 var _sim: Dictionary = {}
 var _sim_mostrados := 0
@@ -74,16 +80,20 @@ var _venceu := false
 # lance
 var _tipo := ""
 var _cam: Dictionary = {}
+var _cam_de: Dictionary = {}
+var _cam_para: Dictionary = {}
+var _cam_t := 1.0
 var _atores: Array[Dictionary] = []
 var _com_bola := -1
 var _goleiro := -1
+var _chutador := -1
 var _bola := Vector3.ZERO
 var _caminho := PackedVector3Array()
-var _caminho_t := 0.0
 var _resultado := ""
 var _barreira: Dictionary = {}
 var _goleiro_de := 0.0
 var _goleiro_alvo := 0.0
+var _goleiro_lado := 0.0
 var _limite := 0.0
 var _passe_de := Vector3.ZERO
 var _passe_ate := Vector3.ZERO
@@ -94,10 +104,14 @@ var _passe_dur := 0.5
 var _pen_canto := 0
 var _pen_pulo := 0
 var _pen_pulou := false
-var _pen_hora := 2.2
+var _pen_hora := 2.4
+var _escolhido := -1
+var _depois_pen := false
 
 # toque
 var _tocando := false
+var _apertou_em := Vector2.ZERO
+var _apertou_ms := 0
 var _risco := PackedVector2Array()
 var _risco_ms := 0
 var _dedo := Vector2.ZERO
@@ -202,13 +216,12 @@ func abrir(resposta: Callable) -> void:
 	_minuto = 0
 	_i = 0
 	_lances_log = []
-	_pen_nos = []
-	_pen_eles = []
 	_pen_texto = ""
 	_modo = ""
 	_t = 0.0
 	_escuro = 0.0
-	_kit_rival = MeuTime.kit(MeuTime.time_rival(rival_nome, Estado.meu_time))
+	_time_rival = MeuTime.time_rival(rival_nome, Estado.meu_time)
+	_kit_rival = MeuTime.kit(_time_rival)
 	var tw := create_tween()
 	tw.tween_property(self, "_escuro", 1.0, 0.25)
 	_limpar_lance()
@@ -248,7 +261,7 @@ func _y(f: float) -> float:
 
 
 func _horizonte() -> float:
-	return _y(0.2)
+	return _y(float(_cam.get("hz", 0.2)))
 
 
 # ------------------------------------------------------------------ VS
@@ -259,31 +272,34 @@ func _mostrar_vs() -> void:
 	_limpar_textos_tela()
 	_mostrar_hud(false)
 	var cx := _cx()
-	_rot(_textos_tela, "RACHA VALENDO", Texto.LUCKIEST, 76, COR_NOS, Vector2(cx, _y(0.1)), Texto.Ancora.MEIO, 14, 1000.0)
-	_rot(_textos_tela, _nosso_nome().to_upper(), Texto.BOWLBY, 46, Texto.CREME, Vector2(cx - 250, _y(0.2)), Texto.Ancora.MEIO, 10, 470.0)
-	_rot(_textos_tela, rival_nome.to_upper(), Texto.BOWLBY, 46, Texto.CREME, Vector2(cx + 250, _y(0.2)), Texto.Ancora.MEIO, 10, 470.0)
-	_rot(_textos_tela, "VS", Texto.LUCKIEST, 120, Texto.CREME, Vector2(cx, _y(0.42)), Texto.Ancora.MEIO, 16, 300.0)
-	# os nossos à esquerda, os deles à direita
-	for i in nossos.size():
-		var n: Dictionary = nossos[i]
-		var y := _y(0.33 + i * 0.13)
-		var sp := GameData.sprite("racha/%s_parado_d" % String(n["id"]))
-		sp.position = Vector2(cx - 400, y)
-		sp.scale = Vector2.ONE * 0.88
+	_rot(_textos_tela, "RACHA VALENDO", Texto.LUCKIEST, 70, Texto.CREME, Vector2(cx, _y(0.075)), Texto.Ancora.MEIO, 14, 1000.0)
+	_rot(_textos_tela, "VS", Texto.LUCKIEST, 150, COR_NOS, Vector2(cx, _y(0.215)), Texto.Ancora.MEIO, 18, 300.0)
+	_rot(_textos_tela, _nosso_nome().to_upper(), Texto.BOWLBY, 40, Texto.CREME, Vector2(cx - 250, _y(0.315)), Texto.Ancora.MEIO, 10, 440.0)
+	_rot(_textos_tela, rival_nome.to_upper(), Texto.BOWLBY, 40, Texto.CREME, Vector2(cx + 250, _y(0.315)), Texto.Ancora.MEIO, 10, 440.0)
+	# os nossos à esquerda olhando pro meio, os deles à direita
+	var piso := _y(0.5)
+	var n := mini(3, nossos.size())
+	for i in n:
+		var nd: Dictionary = nossos[i]
+		var x := cx - 430.0 + i * 135.0
+		var sp := GameData.sprite("racha/%s_parado_d" % String(nd["id"]))
+		sp.position = Vector2(x, piso - i * 10.0)
+		sp.scale = Vector2.ONE * 1.05
 		_textos_tela.add_child(sp)
-		_rot(_textos_tela, String(n["nome"]), Texto.KALAM, 34, Texto.CREME, Vector2(cx - 320, y - 60), Texto.Ancora.INICIO, 8, 250.0)
-		_rot(_textos_tela, "nível %d" % int(n["tier"]), Texto.BOWLBY, 28, COR_NOS, Vector2(cx - 320, y - 20), Texto.Ancora.INICIO, 6, 250.0)
+		_rot(_textos_tela, String(nd["nome"]), Texto.KALAM, 26, Texto.CREME, Vector2(x, piso + 48), Texto.Ancora.MEIO, 6, 150.0)
+		_rot(_textos_tela, "nível %d" % int(nd["tier"]), Texto.BOWLBY, 22, COR_NOS, Vector2(x, piso + 78), Texto.Ancora.MEIO, 5, 150.0)
 	for i in 3:
-		var y := _y(0.33 + i * 0.13)
+		var x := cx + 430.0 - i * 135.0
 		var sp := GameData.sprite("racha/%s_parado_e" % _id_rival(i), _kit_rival)
-		sp.position = Vector2(cx + 400, y)
-		sp.scale = Vector2.ONE * 0.88
+		sp.position = Vector2(x, piso - i * 10.0)
+		sp.scale = Vector2.ONE * 1.05
 		_textos_tela.add_child(sp)
-	_rot(_textos_tela, "força do time deles: %d" % rival_forca, Texto.KALAM, 32, Texto.CREME, Vector2(cx + 250, _y(0.255)), Texto.Ancora.MEIO, 8, 460.0)
-	_rot(_textos_tela, "Chance de ganhar: " + Economia.porcento(chance), Texto.BOWLBY, 44, Texto.CREME, Vector2(cx, _y(0.71)), Texto.Ancora.MEIO, 10, 900.0)
-	_rot(_textos_tela, "Vale R$ %s + troféu" % Economia.curto(premio_vitoria), Texto.KALAM, 38, COR_NOS, Vector2(cx, _y(0.75)), Texto.Ancora.MEIO, 8, 900.0)
-	_botao("jogar", Rect2(cx - 330, _y(0.785), 660, 140), COR_VERDE, "JOGAR", "3 ou 4 lances, você bate")
-	_botao("simular", Rect2(cx - 250, _y(0.885), 500, 96), Color("#7d6a5c"), "SIMULAR", "")
+	_rot(_textos_tela, "força %d" % _forca_nossa(), Texto.BOWLBY, 34, COR_NOS, Vector2(cx - 250, _y(0.585)), Texto.Ancora.MEIO, 8, 400.0)
+	_rot(_textos_tela, "força %d" % rival_forca, Texto.BOWLBY, 34, COR_ELES, Vector2(cx + 250, _y(0.585)), Texto.Ancora.MEIO, 8, 400.0)
+	_rot(_textos_tela, "Chance de ganhar: " + Economia.porcento(chance), Texto.BOWLBY, 40, Texto.CREME, Vector2(cx, _y(0.625)), Texto.Ancora.MEIO, 10, 900.0)
+	_rot(_textos_tela, "Vale R$ %s + troféu" % Economia.curto(premio_vitoria), Texto.KALAM, 38, COR_NOS, Vector2(cx, _y(0.695)), Texto.Ancora.MEIO, 8, 900.0)
+	_botao("jogar", Rect2(cx - 330, _y(0.72), 660, 150), COR_VERDE, "JOGAR", "você risca os lances")
+	_botao("simular", Rect2(cx - 260, _y(0.815), 520, 110), COR_MADEIRA, "SIMULAR", "")
 
 
 func _nosso_nome() -> String:
@@ -314,33 +330,50 @@ func _botao_em(p: Vector2) -> String:
 	return ""
 
 
+func _forca_nossa() -> int:
+	var s := 0
+	for n in nossos:
+		s += int(n["tier"])
+	return s
+
+
 # ------------------------------------------------------------------ toque (vem do main)
 
 func tocar(p: Vector2) -> void:
 	_dedo = p
+	_apertou_em = p
+	_apertou_ms = Time.get_ticks_msec()
 	match fase:
 		Fase.VS, Fase.RESULTADO:
 			_apertado = _botao_em(p)
 			_telas.queue_redraw()
 		Fase.SIMULANDO:
 			_t = maxf(_t, 99.0)      # um toque pula para o fim do telão
-		Fase.LANCE, Fase.PEN_NOS:
-			if _com_bola >= 0:
-				var pe := _tela(_atores[_com_bola]["pos"])
-				if p.distance_to(pe + Vector2(0, -40)) < RAIO_TOQUE * 1.6 or fase == Fase.PEN_NOS or _tipo == "falta":
-					_tocando = true
-					_risco = PackedVector2Array([p])
-					_risco_ms = Time.get_ticks_msec()
+		Fase.INTRO:
+			_t = maxf(_t, 1.4)
+		Fase.LANCE:
+			if _com_bola >= 0 and _perto_da_bola(p):
+				_tocando = true
+				_risco = PackedVector2Array([p])
+				_risco_ms = Time.get_ticks_msec()
 		Fase.PEN_ELES:
 			if not _pen_pulou:
 				_pen_pulo = _zona_do_pulo(p)
 				_pen_pulou = true
-				_pen_hora = minf(_pen_hora, _t + 0.3)
+				_pen_hora = minf(_pen_hora, _t + 0.35)
 
 
-## Espaço ou Enter no computador.
+## Espaço ou Enter no computador: o botão principal de cada tela.
 func tecla_acao() -> void:
-	pass
+	match fase:
+		Fase.VS:
+			_comecar_jogo()
+		Fase.RESULTADO:
+			_fechar()
+		Fase.SIMULANDO:
+			_t = maxf(_t, 99.0)
+		Fase.INTRO:
+			_t = maxf(_t, 1.4)
 
 
 func arrastar(p: Vector2) -> void:
@@ -365,37 +398,86 @@ func soltar(p: Vector2) -> void:
 			if b == "voltar" and _apertado == "voltar":
 				_fechar()
 			_apertado = ""
-		Fase.LANCE, Fase.PEN_NOS:
+		Fase.LANCE:
+			var curto := p.distance_to(_apertou_em) < TOQUE_CURTO and Time.get_ticks_msec() - _apertou_ms < 450
 			if _tocando:
 				_tocando = false
 				_risco.append(p)
-				_soltou_risco()
+				if not curto:
+					_soltou_risco()
+					return
+			if curto:
+				_toque_no_campo(p)
+
+
+## O dedo começou na bola (ou em quem está com ela)? Na falta e no pênalti vale em qualquer lugar.
+func _perto_da_bola(p: Vector2) -> bool:
+	if _tipo == "falta" or _tipo == "penalti":
+		return true
+	var pe := _tela(_atores[_com_bola]["pos"])
+	return p.distance_to(_tela(_bola)) < RAIO_TOQUE * 1.5 or p.distance_to(pe + Vector2(0, -60)) < RAIO_TOQUE * 1.5
+
+
+## Um toque (sem risco): escolhe um colega e depois o lugar para onde ele corre.
+func _toque_no_campo(p: Vector2) -> void:
+	if _tipo == "falta" or _tipo == "penalti":
+		return
+	var c := _colega_em(p)
+	if c >= 0 and c != _com_bola:
+		_escolhido = -1 if _escolhido == c else c
+		return
+	if _escolhido >= 0:
+		var q := Partida.no_chao(p, _cam, _cx(), _horizonte())
+		var carregador: Vector3 = _atores[_com_bola]["pos"] if _com_bola >= 0 else Vector3.ZERO
+		q.x = clampf(q.x, -19.0, 19.0)
+		q.z = clampf(q.z, carregador.z - 3.0, Partida.GOL_Z - 2.5)
+		_atores[_escolhido]["alvo"] = q
+		_atores[_escolhido]["marca"] = q
+		_atores[_escolhido]["marca_t"] = 0.6
+		_escolhido = -1
 
 
 func _soltou_risco() -> void:
 	if _com_bola < 0:
 		return
 	var fim := _risco[_risco.size() - 1]
-	# soltou em cima de um colega: passe
-	if fase == Fase.LANCE and _tipo != "falta":
+	# soltou em cima de um colega: passe (risco em arco: passe pelo alto)
+	if _tipo != "falta" and _tipo != "penalti":
 		var alvo := _colega_em(fim)
 		if alvo >= 0 and alvo != _com_bola:
-			_passar(alvo)
+			_passar(alvo, _risco_em_arco(_risco))
 			return
 	var dur := float(Time.get_ticks_msec() - _risco_ms) / 1000.0
 	_chutar(_risco, dur)
 
 
+## O risco sobe bem acima da reta entre o começo e o fim? (para o passe pelo alto)
+func _risco_em_arco(r: PackedVector2Array) -> bool:
+	if r.size() < 3:
+		return false
+	var a := r[0]
+	var b := r[r.size() - 1]
+	var corda := b - a
+	if corda.length() < 40.0:
+		return false
+	var maior := 0.0
+	for p in Partida.suavizar(r, 16):
+		var t := clampf((p - a).dot(corda) / corda.length_squared(), 0.0, 1.0)
+		maior = maxf(maior, (a + corda * t).y - p.y)
+	return maior > maxf(60.0, corda.length() * 0.18)
+
+
 func _colega_em(p: Vector2) -> int:
 	var melhor := -1
-	var dist := RAIO_TOQUE
+	var dist := INF
 	for i in _atores.size():
 		var a := _atores[i]
 		if a["lado"] != "nos" or a["papel"] != "jogador":
 			continue
-		var c := _tela(a["pos"]) + Vector2(0, -60)
+		var e := Partida.escala(a["pos"], _cam)
+		var c := _tela(a["pos"]) + Vector2(0, -0.45 * ALTURA_BOLEIRO * e)
 		var d := p.distance_to(c)
-		if d < dist:
+		if d < maxf(RAIO_TOQUE, 0.6 * ALTURA_BOLEIRO * e) and d < dist:
 			dist = d
 			melhor = i
 	return melhor
@@ -484,23 +566,37 @@ func _texto_evento(e: Dictionary) -> String:
 	return String(e["tipo"])
 
 
+
 # ------------------------------------------------------------------ jogo
 
 func _comecar_jogo(plano: Dictionary = {}) -> void:
+	if not Estado.viu_tutorial("racha") and abrir_tutorial.is_valid() and plano.is_empty():
+		abrir_tutorial.call(PartidaTela.paginas_tutorial(), func() -> void:
+			Estado.marcar_tutorial("racha")
+			_comecar_jogo_de_fato(plano))
+		return
+	_comecar_jogo_de_fato(plano)
+
+
+func _comecar_jogo_de_fato(plano: Dictionary) -> void:
 	_modo = "jogou"
+	fase = Fase.ENTRE
 	_limpar_textos_tela()
 	_plano = plano if not plano.is_empty() else Partida.plano(chance, _rng)
+	if not _plano.has("penalti_deles"):
+		_plano["penalti_deles"] = -1
 	_i = 0
 	_minuto = 0
 	_nos = 0
 	_eles = 0
 	_lances_log = []
 	_cam = Partida.camera()
+	_cam_t = 1.0
 	_mostrar_hud(true)
 	_entre(0)
 
 
-## Entre um lance e outro: o relógio corre e o adversário pode marcar.
+## Entre um lance e outro: o relógio corre e o adversário pode marcar (ou ganhar um pênalti).
 func _entre(i: int) -> void:
 	fase = Fase.ENTRE
 	_t = 0.0
@@ -509,7 +605,8 @@ func _entre(i: int) -> void:
 	var minutos: Array = _plano["minutos"]
 	_min_de = _minuto
 	_min_ate = int(minutos[i]) if i < lances.size() else 90
-	_gol_entre = int((_plano["gols_deles"] as Array)[i]) > 0
+	_pen_entre = int(_plano.get("penalti_deles", -1)) == i
+	_gol_entre = int((_plano["gols_deles"] as Array)[i]) > 0 and not _pen_entre
 	_limpar_lance()
 	_l_msg.text = ""
 	_l_sub.text = ""
@@ -518,17 +615,27 @@ func _entre(i: int) -> void:
 
 
 func _passo_entre() -> void:
-	var dur := 2.2 if _gol_entre else 1.1
+	var dur := 2.2 if _gol_entre or _pen_entre else 1.1
 	_minuto = int(lerpf(_min_de, _min_ate, clampf(_t / dur, 0.0, 1.0)))
 	if _gol_entre and _t >= dur * 0.45 and _l_msg.text == "":
 		_eles += 1
 		_mensagem("GOL DELES", COR_ELES, "%d' %s marcou" % [_minuto, rival_nome])
-	if _t >= dur + (0.6 if _gol_entre else 0.0):
-		var lances: Array = _plano["lances"]
-		if _i < lances.size():
-			_intro_lance()
-		else:
-			_fim_do_tempo()
+	if _pen_entre and _t >= dur * 0.45 and _l_msg.text == "":
+		_mensagem("PÊNALTI PRA ELES", COR_ELES, "%d' agora é com o goleiro" % _minuto)
+	if _t >= dur + (0.6 if _gol_entre or _pen_entre else 0.0):
+		if _pen_entre:
+			_pen_entre = false
+			_montar_penalti_deles()
+			return
+		_seguir_depois_do_entre()
+
+
+func _seguir_depois_do_entre() -> void:
+	var lances: Array = _plano["lances"]
+	if _i < lances.size():
+		_intro_lance()
+	else:
+		_fim_do_tempo()
 
 
 func _intro_lance() -> void:
@@ -537,11 +644,27 @@ func _intro_lance() -> void:
 	_montar_lance(_tipo)
 	fase = Fase.INTRO
 	_t = 0.0
-	_mensagem(NOMES_LANCE[_tipo], Texto.CREME, "lance %d de %d" % [_i + 1, lances.size()])
+	_mensagem(NOMES_LANCE.get(_tipo, "LANCE"), Texto.CREME, "lance %d de %d" % [_i + 1, lances.size()])
 	_encaixar(_l_msg, 64)
-	var d: Array = DICAS_LANCE[_tipo]
-	_l_dica1.text = String(d[0])
-	_l_dica2.text = String(d[1])
+	_dicas()
+
+
+## As duas linhas de ajuda embaixo, conforme o lance e o que já aconteceu nele.
+func _dicas() -> void:
+	var toque := Tutorial.no_toque()
+	var risca := "Risca" if toque else "Arrasta"
+	match _tipo:
+		"falta", "penalti":
+			_l_dica1.text = "%s da bola até o gol: ela vai onde o risco terminar." % risca
+			_l_dica2.text = "Curva o risco pra curvar a bola. Arco por cima: cavadinha."
+		"escanteio":
+			_l_dica1.text = "%s da bola até um colega na área pra cruzar." % risca
+			_l_dica2.text = "Toca num colega e depois num lugar: ele corre pra lá."
+		_:
+			_l_dica1.text = "%s até um colega pra tocar, ou até o gol pra chutar." % risca
+			_l_dica2.text = "Toca num colega e depois num lugar: ele corre pra lá."
+	_encaixar(_l_dica1, 36)
+	_encaixar(_l_dica2, 34)
 
 
 func _mensagem(txt: String, cor: Color, sub: String = "") -> void:
@@ -558,23 +681,30 @@ func _mensagem(txt: String, cor: Color, sub: String = "") -> void:
 func _fim_do_lance(res: String) -> void:
 	fase = Fase.POS_LANCE
 	_t = 0.0
+	_tocando = false
+	_escolhido = -1
 	_lances_log.append({"tipo": _tipo, "res": res})
+	_l_dica1.text = ""
+	_l_dica2.text = ""
 	match res:
 		"gol":
 			_nos += 1
-			_mensagem("GOOOL!", COR_NOS, String(_atores[_com_bola]["nome"]) if _com_bola >= 0 else "")
+			var quem := _chutador if _chutador >= 0 else _com_bola
+			_mensagem("GOOOL!", COR_NOS, String(_atores[quem]["nome"]) if quem >= 0 else "")
+			if quem >= 0:
+				_pose(_atores[quem], "comemora", 9.0)
 		"defendeu":
 			_mensagem("DEFENDEU!", COR_ELES, "o goleiro deles pegou")
 		"trave":
 			_mensagem("NA TRAVE!", COR_ELES, "por pouco")
 		"por_cima":
-			_mensagem("POR CIMA!", COR_ELES, "risca mais curto pra bola ir baixa")
+			_mensagem("POR CIMA!", COR_ELES, "termina o risco dentro do gol")
 		"fora":
-			_mensagem("PRA FORA!", COR_ELES, "")
+			_mensagem("PRA FORA!", COR_ELES, "termina o risco dentro do gol")
 		"barreira":
-			_mensagem("NA BARREIRA!", COR_ELES, "curva o dedo pra passar por cima")
+			_mensagem("NA BARREIRA!", COR_ELES, "curva o risco ou faz um arco por cima")
 		"curto":
-			_mensagem("FRACO!", COR_ELES, "risca mais longo")
+			_mensagem("FRACO!", COR_ELES, "risca até o gol")
 		"cortou":
 			_mensagem("CORTOU!", COR_ELES, "a zaga leu o passe")
 		"desarme":
@@ -587,16 +717,8 @@ func _fim_do_lance(res: String) -> void:
 
 func _fim_do_tempo() -> void:
 	_minuto = 90
-	if _nos > _eles:
-		_venceu = true
-		_mostrar_resultado()
-	elif _nos < _eles:
-		_venceu = false
-		_mostrar_resultado()
-	else:
-		fase = Fase.PEN_INTRO
-		_t = 0.0
-		_mensagem("PÊNALTIS!", COR_NOS, "3 cobranças cada, você bate primeiro")
+	_venceu = _nos > _eles
+	_mostrar_resultado()
 
 
 # ------------------------------------------------------------------ montar um lance
@@ -609,18 +731,23 @@ func _limpar_lance() -> void:
 	_atores = []
 	_com_bola = -1
 	_goleiro = -1
+	_chutador = -1
 	_barreira = {}
 	_caminho = PackedVector3Array()
 	_tocando = false
+	_escolhido = -1
 	_limite = 0.0
+	_goleiro_lado = 0.0
 	_bola_no.visible = false
 
 
 func _ator(lado: String, papel: String, pos: Vector3, tier: int, id: String, nome: String) -> int:
-	var olhar := "e" if pos.x > 0.5 else "d"
-	var sp := GameData.sprite("racha/%s_parado_%s" % [id, olhar], _kit_rival if lado == "eles" else {})
+	var kit: Dictionary = _kit_rival if lado == "eles" else {}
+	var sp := GameData.sprite("racha/%s_parado_d" % id, kit)
 	_atores_no.add_child(sp)
-	_atores.append({"lado": lado, "papel": papel, "pos": pos, "sp": sp, "tier": tier, "id": id, "nome": nome, "de": pos})
+	var h0 := float(sp.texture.get_height()) if sp.texture else 160.0
+	_atores.append({"lado": lado, "papel": papel, "pos": pos, "sp": sp, "tier": tier, "id": id, "nome": nome,
+		"de": pos, "alvo": pos, "pose": "", "pose_ate": 0.0, "arte": "", "h0": h0, "andou": 0.0, "marca": Vector3.ZERO, "marca_t": 0.0})
 	return _atores.size() - 1
 
 
@@ -630,36 +757,48 @@ func _nosso(i: int) -> Dictionary:
 	return nossos[i % nossos.size()]
 
 
-## Arruma o lance: câmera, nossos, zaga, goleiro e a bola.
+func _nossos_por_tier() -> Array[Dictionary]:
+	var ordem: Array[Dictionary] = []
+	for n in nossos:
+		ordem.append(n)
+	ordem.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["tier"]) > int(b["tier"]))
+	while ordem.size() < 3:
+		ordem.append(ordem[ordem.size() - 1] if not ordem.is_empty() else _nosso(0))
+	return ordem
+
+
+## Arruma o lance: posições, zaga, goleiro, a bola e a câmera de abertura.
 func _montar_lance(tipo: String) -> void:
 	_limpar_lance()
-	# quem bate é o melhor nosso; os outros ajudam
-	var ordem := nossos.duplicate()
-	ordem.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["tier"]) > int(b["tier"]))
-	var n0: Dictionary = ordem[0] if ordem.size() > 0 else _nosso(0)
-	var n1: Dictionary = ordem[1] if ordem.size() > 1 else n0
-	var n2: Dictionary = ordem[2] if ordem.size() > 2 else n1
+	var ordem := _nossos_por_tier()
+	var n0: Dictionary = ordem[0]
+	var n1: Dictionary = ordem[1]
+	var n2: Dictionary = ordem[2]
+	var estilo := "tv"
 	match tipo:
 		"falta":
 			var lado := -1.0 if _rng.randf() < 0.5 else 1.0
 			var bx := lado * _rng.randf_range(2.0, 6.5)
-			_cam = Partida.camera(bx * 0.45, 2400.0)
 			_bola = Vector3(bx, Partida.RAIO_BOLA, 12.0)
-			_com_bola = _ator("nos", "jogador", Vector3(bx - 0.9, 0, 11.0), int(n0["tier"]), String(n0["id"]), String(n0["nome"]))
+			_com_bola = _ator("nos", "jogador", Vector3(bx - 0.6, 0, 11.0), int(n0["tier"]), String(n0["id"]), String(n0["nome"]))
 			_ator("nos", "enfeite", Vector3(bx + lado * 7.0, 0, 19.0), int(n1["tier"]), String(n1["id"]), String(n1["nome"]))
 			_ator("nos", "enfeite", Vector3(-lado * 5.0, 0, 25.0), int(n2["tier"]), String(n2["id"]), String(n2["nome"]))
 			# barreira tapando o canto do lado da bola, goleiro no outro
 			var z_bar := 12.0 + 9.15
 			var k := 9.15 / (Partida.GOL_Z - 12.0)
-			var x_trave := lado * 2.6
-			var x_meio := lerpf(bx, x_trave, k)
+			var x_meio := lerpf(bx, lado * 2.6, k)
 			var larg := 4 * 0.55
 			for i in 4:
 				_ator("eles", "barreira", Vector3(x_meio - larg * 0.5 + 0.275 + i * 0.55, 0, z_bar), 3, _id_rival(i % 3), "")
 			_barreira = {"z": z_bar, "x_min": x_meio - larg * 0.5 - 0.15, "x_max": x_meio + larg * 0.5 + 0.15, "altura": 2.05}
 			_goleiro = _ator("eles", "goleiro", Vector3(-lado * 0.9, 0, 34.6), 3, _id_rival(1), "")
+			estilo = "tv2" if lado < 0.0 else "tv"
+		"penalti":
+			_bola = Vector3(0, Partida.RAIO_BOLA, 24.0)
+			_com_bola = _ator("nos", "jogador", Vector3(-0.7, 0, 22.9), int(n0["tier"]), String(n0["id"]), String(n0["nome"]))
+			_goleiro = _ator("eles", "goleiro", Vector3(0, 0, 34.6), 3, _id_rival(1), "")
+			estilo = "tv"
 		"tabela":
-			_cam = Partida.camera(0.0, 2400.0)
 			_bola = Vector3(-4.6, Partida.RAIO_BOLA, 11.7)
 			_com_bola = _ator("nos", "jogador", Vector3(-5.0, 0, 11.0), int(n1["tier"]), String(n1["id"]), String(n1["nome"]))
 			_ator("nos", "jogador", Vector3(5.5, 0, 18.0), int(n0["tier"]), String(n0["id"]), String(n0["nome"]))
@@ -667,17 +806,18 @@ func _montar_lance(tipo: String) -> void:
 			_ator("eles", "zaga", Vector3(-3.3, 0, 18.5), 3, _id_rival(0), "")
 			_ator("eles", "zaga", Vector3(2.0, 0, 26.0), 3, _id_rival(2), "")
 			_goleiro = _ator("eles", "goleiro", Vector3(0, 0, 34.6), 3, _id_rival(1), "")
+			estilo = "tv" if _rng.randf() < 0.5 else "tv2"
 		"escanteio":
-			_cam = Partida.camera(-5.0, 2100.0)
-			_bola = Vector3(-16.6, Partida.RAIO_BOLA, 31.3)
-			_com_bola = _ator("nos", "jogador", Vector3(-17.2, 0, 30.6), int(n2["tier"]), String(n2["id"]), String(n2["nome"]))
-			_ator("nos", "jogador", Vector3(-1.5, 0, 27.0), int(n0["tier"]), String(n0["id"]), String(n0["nome"]))
-			_ator("nos", "jogador", Vector3(4.0, 0, 29.5), int(n1["tier"]), String(n1["id"]), String(n1["nome"]))
-			_ator("eles", "zaga", Vector3(3.2, 0, 30.6), 3, _id_rival(0), "")
-			_ator("eles", "zaga", Vector3(-4.5, 0, 29.0), 3, _id_rival(2), "")
-			_goleiro = _ator("eles", "goleiro", Vector3(-0.8, 0, 34.6), 3, _id_rival(1), "")
+			var lado2 := -1.0 if _rng.randf() < 0.5 else 1.0
+			_bola = Vector3(lado2 * 16.6, Partida.RAIO_BOLA, 31.3)
+			_com_bola = _ator("nos", "jogador", Vector3(lado2 * 17.2, 0, 30.6), int(n2["tier"]), String(n2["id"]), String(n2["nome"]))
+			_ator("nos", "jogador", Vector3(lado2 * 1.5, 0, 27.0), int(n0["tier"]), String(n0["id"]), String(n0["nome"]))
+			_ator("nos", "jogador", Vector3(-lado2 * 4.0, 0, 29.5), int(n1["tier"]), String(n1["id"]), String(n1["nome"]))
+			_ator("eles", "zaga", Vector3(-lado2 * 3.2, 0, 30.6), 3, _id_rival(0), "")
+			_ator("eles", "zaga", Vector3(lado2 * 4.5, 0, 29.0), 3, _id_rival(2), "")
+			_goleiro = _ator("eles", "goleiro", Vector3(lado2 * 0.8, 0, 34.6), 3, _id_rival(1), "")
+			estilo = "canto"
 		_:
-			_cam = Partida.camera(0.0, 2400.0)
 			_bola = Vector3(0.4, Partida.RAIO_BOLA, 5.6)
 			_com_bola = _ator("nos", "jogador", Vector3(0, 0, 5.0), int(n2["tier"]), String(n2["id"]), String(n2["nome"]))
 			_ator("nos", "jogador", Vector3(-8.0, 0, 13.0), int(n1["tier"]), String(n1["id"]), String(n1["nome"]))
@@ -685,63 +825,119 @@ func _montar_lance(tipo: String) -> void:
 			_ator("eles", "zaga", Vector3(-3.0, 0, 15.5), 3, _id_rival(0), "")
 			_ator("eles", "zaga", Vector3(4.5, 0, 20.0), 3, _id_rival(2), "")
 			_goleiro = _ator("eles", "goleiro", Vector3(0, 0, 34.6), 3, _id_rival(1), "")
+			estilo = "alta"
 	_goleiro_de = float((_atores[_goleiro]["pos"] as Vector3).x)
+	if tipo == "penalti":
+		_goleiro_de = [-1.3, 0.0, 1.3][_rng.randi() % 3]       # ele já sai adiantado pra um lado
 	_goleiro_alvo = _goleiro_de
 	_bola_no.visible = true
 	_limite = 0.0
+	_cam = {}
+	_mudar_camera(estilo, true)
 
 
-func _montar_penalti(nosso: bool) -> void:
+## O pênalti contra: o batedor deles na marca e o nosso goleiro (o melhor da placa) no gol.
+func _montar_penalti_deles() -> void:
 	_limpar_lance()
-	_cam = Partida.camera(0.0, 2600.0)
+	_tipo = "penalti_deles"
 	_bola = Vector3(0, Partida.RAIO_BOLA, 24.0)
-	var k := _pen_nos.size() if nosso else _pen_eles.size()
-	if nosso:
-		var n := _nosso(k)
-		_com_bola = _ator("nos", "jogador", Vector3(-0.8, 0, 22.8), int(n["tier"]), String(n["id"]), String(n["nome"]))
-		_goleiro = _ator("eles", "goleiro", Vector3(0, 0, 34.6), 3, _id_rival(1), "")
-		_goleiro_de = [-1.4, 0.0, 1.4][_rng.randi() % 3]       # ele já sai adiantado pra um lado
-	else:
-		_com_bola = _ator("eles", "jogador", Vector3(-0.8, 0, 22.8), 3, _id_rival(k % 3), "")
-		var g := _nosso(0)
-		_goleiro = _ator("nos", "goleiro", Vector3(0, 0, 34.6), int(g["tier"]), String(g["id"]), String(g["nome"]))
-		_goleiro_de = 0.0
-		_pen_canto = Partida.canto_do_adversario(_rng)
-		_pen_pulo = 0
-		_pen_pulou = false
-		_pen_hora = 2.2
-	_goleiro_alvo = _goleiro_de
+	_com_bola = _ator("eles", "jogador", Vector3(0.7, 0, 22.6), 3, _id_rival(_rng.randi() % 3), "")
+	var g := _nossos_por_tier()[0]
+	_goleiro = _ator("nos", "goleiro", Vector3(0, 0, 34.6), int(g["tier"]), String(g["id"]), String(g["nome"]))
+	_goleiro_de = 0.0
+	_goleiro_alvo = 0.0
+	_pen_canto = Partida.canto_do_adversario(_rng)
+	_pen_pulo = 0
+	_pen_pulou = false
+	_pen_hora = 2.4
+	_resultado = ""
 	_bola_no.visible = true
+	_cam = {}
+	_mudar_camera("goleiro", true)
+	fase = Fase.PEN_ELES
+	_t = 0.0
+	_l_msg.text = ""
+	_l_sub.text = ""
+	_l_dica1.text = "DEFENDE! Toca no canto pra pular." if Tutorial.no_toque() else "DEFENDE! Clica no canto pra pular."
+	_l_dica2.text = "esquerda, meio ou direita, antes do chute"
+
+
+# ------------------------------------------------------------------ câmera
+
+## Troca a câmera do lance (suave, ou de uma vez no corte de cena).
+func _mudar_camera(estilo: String, corte: bool = false) -> void:
+	var pts := PackedVector3Array([_bola])
+	for a in _atores:
+		if a["papel"] == "enfeite" and estilo != "tv" and estilo != "tv2":
+			continue
+		var p: Vector3 = a["pos"]
+		pts.append(p)
+		pts.append(p + Vector3(0, ALTURA_BOLEIRO, 0))
+	for x in [-Partida.TRAVE_X, Partida.TRAVE_X]:
+		pts.append(Vector3(x, 0, Partida.GOL_Z))
+		pts.append(Vector3(x, Partida.TRAVESSAO, Partida.GOL_Z))
+	if estilo == "chute":
+		pts = PackedVector3Array([_bola, Vector3(_bola.x, 0, _bola.z)])
+		for x in [-Partida.TRAVE_X, Partida.TRAVE_X]:
+			pts.append(Vector3(x, 0, Partida.GOL_Z))
+			pts.append(Vector3(x, Partida.TRAVESSAO + 0.6, Partida.GOL_Z))
+	var bola_chao := Vector3(_bola.x, 0, _bola.z)
+	var cam := Partida.camera_do_lance(estilo, bola_chao, pts)
+	var topo := 0.3 if estilo == "chute" else 0.24
+	var caixa := Rect2(area_tela.position.x + 60, _y(topo), area_tela.size.x - 120, _y(0.82) - _y(topo))
+	cam = Partida.enquadrar(cam, pts, caixa, area_tela, 2400.0)
+	if corte or _cam.is_empty():
+		_cam = cam
+		_cam_t = 1.0
+	else:
+		_cam_de = _cam.duplicate()
+		_cam_para = cam
+		_cam_t = 0.0
+
+
+func _atualizar_camera(delta: float) -> void:
+	if _cam_t >= 1.0:
+		return
+	_cam_t = minf(1.0, _cam_t + delta / 0.55)
+	_cam = Partida.camera_misturar(_cam_de, _cam_para, smoothstep(0.0, 1.0, _cam_t))
 
 
 # ------------------------------------------------------------------ passe e chute
 
-func _passar(alvo: int) -> void:
+func _passar(alvo: int, alto: bool) -> void:
 	var de := _atores[_com_bola]
 	var para := _atores[alvo]
 	_passe_de = _bola
+	_passe_alto = alto or _tipo == "escanteio"
 	var pos_alvo: Vector3 = para["pos"]
+	var dist0 := _passe_de.distance_to(pos_alvo)
+	_passe_dur = clampf(dist0 / (13.0 if _passe_alto else 17.0), 0.35, 1.5)
+	# quem está correndo recebe lá na frente
+	var indo: Vector3 = para["alvo"]
+	var falta := indo - pos_alvo
+	falta.y = 0.0
+	if falta.length() > 0.1:
+		pos_alvo += falta.normalized() * minf(falta.length(), CORRIDA * _passe_dur)
 	_passe_ate = Vector3(pos_alvo.x + 0.3, Partida.RAIO_BOLA, pos_alvo.z - 0.3)
 	_passe_para = alvo
-	_passe_alto = _tipo == "escanteio"
-	_passe_dur = clampf(_passe_de.distance_to(_passe_ate) / (13.0 if _passe_alto else 17.0), 0.35, 1.4)
 	_passe_cortou = -1
-	# a zaga corta se estiver no caminho (no cruzamento, só quem marca de perto o colega)
+	var entrosa := float(Estado.nivel("treino_passe")) * 0.12
+	# a zaga corta se estiver no caminho (pelo alto, só quem marca de perto quem recebe)
 	for i in _atores.size():
 		var a := _atores[i]
 		if a["lado"] != "eles" or a["papel"] != "zaga":
 			continue
 		var p: Vector3 = a["pos"]
 		if _passe_alto:
-			if Vector2(p.x, p.z).distance_to(Vector2(pos_alvo.x, pos_alvo.z)) < 1.6 and _rng.randf() < 0.6:
+			if Vector2(p.x, p.z).distance_to(Vector2(pos_alvo.x, pos_alvo.z)) < 1.6 and _rng.randf() < 0.6 - entrosa:
 				_passe_cortou = i
-		elif Partida.distancia_ao_passe(p, _passe_de, _passe_ate) < 1.15:
+		elif Partida.distancia_ao_passe(p, _passe_de, _passe_ate) < 1.15 - entrosa:
 			_passe_cortou = i
 	if _passe_cortou >= 0:
 		var pc: Vector3 = _atores[_passe_cortou]["pos"]
 		_passe_ate = Vector3(pc.x, Partida.RAIO_BOLA, pc.z - 0.3)
 		_passe_dur *= 0.7
-	de["tem_bola"] = false
+	_pose(de, "passe", 0.45)
 	_com_bola = -1
 	fase = Fase.PASSE
 	_t = 0.0
@@ -749,16 +945,16 @@ func _passar(alvo: int) -> void:
 
 func _chutar(pontos: PackedVector2Array, dur: float) -> void:
 	var chutador := _atores[_com_bola]
-	var origem := _bola
-	var dist := Partida.GOL_Z - origem.z
-	var base_ang := atan2(-origem.x, dist)
-	var extra := clampf((int(chutador["tier"]) - 1) * 0.25, 0.0, 3.0)
-	var c := Partida.chute_do_risco(pontos, dur, dist, extra, base_ang)
+	var tier := int(chutador["tier"])
+	var nivel := Estado.nivel("treino_chute")
+	var forca := clampf((tier - 1) * 0.25, 0.0, 3.0) + nivel * 0.6
+	var mira := maxf(0.04, 0.42 - tier * 0.025 - nivel * 0.05)
+	var erro := Vector2(_rng.randfn(0.0, mira), _rng.randfn(0.0, mira * 0.6))
+	var c := Partida.chute_do_desenho(pontos, dur, _bola, _cam, _cx(), _horizonte(), forca, erro)
 	if c.is_empty():
 		return
-	_caminho = Partida.trajetoria(origem, c["v"], float(c["curva"]))
+	_caminho = c["caminho"]
 	_resultado = Partida.onde_parou(_caminho)
-	# barreira (na falta) e zagueiro no caminho
 	if Partida.barreira_bloqueia(_caminho, _barreira):
 		_resultado = "barreira"
 		_cortar_caminho_em(float(_barreira["z"]))
@@ -766,7 +962,10 @@ func _chutar(pontos: PackedVector2Array, dur: float) -> void:
 		var cruza := _caminho[_caminho.size() - 1]
 		var tempo := Partida.tempo_ate_gol(_caminho)
 		var vel := 4.8 + clampf((rival_forca - _forca_nossa()) * 0.06, -0.7, 0.9)
-		var reacao := 0.12 if fase == Fase.PEN_NOS else 0.28
+		var reacao := 0.12 if _tipo == "penalti" else 0.28
+		# cavadinha: o goleiro sai do gol e fica vendido
+		if float(c["cavadinha"]) > 1.0:
+			reacao += 0.25
 		if _resultado == "dentro" and Partida.goleiro_pega(cruza, tempo, _goleiro_de, vel, reacao):
 			_resultado = "defendeu"
 			_goleiro_alvo = cruza.x
@@ -778,16 +977,13 @@ func _chutar(pontos: PackedVector2Array, dur: float) -> void:
 		_goleiro_alvo = clampf(cruza2.x, -2.0, 2.0) * 0.5
 	if _resultado == "dentro":
 		_resultado = "gol"
-	_caminho_t = 0.0
-	fase = Fase.PEN_BOLA if fase == Fase.PEN_NOS else Fase.CHUTE
+	_goleiro_lado = signf(_goleiro_alvo - _goleiro_de)
+	var alto := _bola.y > 0.8
+	_pose(chutador, "cabeceio" if alto else "chute", 0.6)
+	_chutador = _com_bola
+	_com_bola = -1
+	fase = Fase.CHUTE
 	_t = 0.0
-
-
-func _forca_nossa() -> int:
-	var s := 0
-	for n in nossos:
-		s += int(n["tier"])
-	return s
 
 
 func _cortar_caminho_em(z: float) -> void:
@@ -805,12 +1001,77 @@ func _cortar_caminho_em(z: float) -> void:
 	_caminho = novo
 
 
+# ------------------------------------------------------------------ pênalti contra
+
+func _zona_do_pulo(p: Vector2) -> int:
+	var q := Partida.no_gol(p, _cam, _cx(), _horizonte())
+	if q.x < -Partida.TRAVE_X / 3.0:
+		return -1
+	if q.x > Partida.TRAVE_X / 3.0:
+		return 1
+	return 0
+
+
+func _passo_penalti_deles() -> void:
+	# ele corre e bate depois de 2,4 s (ou logo depois de você escolher o canto)
+	var batedor: Dictionary = _atores[_com_bola] if _com_bola >= 0 else {}
+	if not batedor.is_empty() and _t > _pen_hora - 0.6 and _caminho.is_empty():
+		var p: Vector3 = batedor["pos"]
+		var ate := Vector3(0.35, 0, 23.6)
+		p = p.move_toward(ate, 3.0 * get_process_delta_time())
+		batedor["pos"] = p
+	if _t < _pen_hora or not _caminho.is_empty():
+		return
+	var pega := Partida.pega_do_goleiro(Estado.nivel("treino_goleiro"))
+	_resultado = Partida.penalti_deles(_pen_canto, _pen_pulo, _rng, pega)
+	var x := float(_pen_canto) * 2.6
+	var y := _rng.randf_range(0.3, 1.7)
+	if _resultado == "fora":
+		x = float(_pen_canto if _pen_canto != 0 else 1) * 4.6
+		y = 1.0
+	_caminho = PackedVector3Array()
+	var n := 26
+	for i in n + 1:
+		var k := float(i) / n
+		_caminho.append(Vector3(lerpf(0.0, x, k), lerpf(Partida.RAIO_BOLA, y, k) + sin(k * PI) * 0.3, lerpf(24.0, Partida.GOL_Z, k)))
+	_goleiro_alvo = float(_pen_pulo) * 2.1
+	if _resultado == "defendeu":
+		_goleiro_alvo = x
+	_goleiro_lado = signf(_goleiro_alvo)
+	if not batedor.is_empty():
+		_pose(batedor, "chute", 0.6)
+	_chutador = -1
+	_com_bola = -1
+	fase = Fase.CHUTE
+	_t = 0.0
+
+
+func _fim_do_penalti_deles() -> void:
+	var gol := _resultado == "gol"
+	if gol:
+		_eles += 1
+		_mensagem("GOL DELES", COR_ELES, "%d' de pênalti" % _minuto)
+	elif _resultado == "defendeu":
+		_mensagem("PEGOU!", COR_NOS, "que defesa!")
+		if _goleiro >= 0:
+			_pose(_atores[_goleiro], "comemora", 9.0)
+	else:
+		_mensagem("PRA FORA!", COR_NOS, "ele isolou")
+	_lances_log.append({"tipo": "penalti_deles", "res": "gol_deles" if gol else _resultado})
+	_tipo = ""
+	_depois_pen = true
+	fase = Fase.POS_LANCE
+	_t = 0.0
+
+
 # ------------------------------------------------------------------ laço
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
 	_t += delta
+	_relogio += delta
+	_atualizar_camera(delta)
 	match fase:
 		Fase.SIMULANDO:
 			_passo_simulado()
@@ -822,23 +1083,24 @@ func _process(delta: float) -> void:
 				_l_sub.text = ""
 				fase = Fase.LANCE
 				_t = 0.0
+				if _tipo == "falta" or _tipo == "penalti":
+					_mudar_camera("chute")
 		Fase.LANCE:
 			_passo_lance(delta)
 		Fase.PASSE:
 			_passo_passe()
-		Fase.CHUTE, Fase.PEN_BOLA:
-			_passo_chute(delta)
+		Fase.CHUTE:
+			_passo_chute()
 		Fase.POS_LANCE:
-			if _t >= 1.5:
-				_entre(_i + 1)
-		Fase.PEN_INTRO:
-			if _t >= 1.6:
-				_proximo_penalti()
-		Fase.PEN_NOS:
-			if _t >= 12.0:
-				_tocando = false
-				_resultado = "curto"
-				_fim_do_penalti()
+			if _t >= 1.7:
+				if _depois_pen:
+					_depois_pen = false
+					_limpar_lance()
+					_l_msg.text = ""
+					_l_sub.text = ""
+					_seguir_depois_do_entre()
+				else:
+					_entre(_i + 1)
 		Fase.PEN_ELES:
 			_passo_penalti_deles()
 		Fase.RESULTADO:
@@ -856,25 +1118,57 @@ func _passo_lance(delta: float) -> void:
 	if _com_bola < 0:
 		return
 	var carregador: Vector3 = _atores[_com_bola]["pos"]
-	# a zaga aperta quem está com a bola (na falta não tem pressão)
-	if _tipo != "falta" and _t > 0.7 and _limite <= 0.0:
+	if _tipo != "falta" and _tipo != "penalti" and _t > 0.7 and _limite <= 0.0:
+		var primeiro := true
 		for a in _atores:
 			if a["lado"] != "eles" or a["papel"] != "zaga":
 				continue
 			var p: Vector3 = a["pos"]
-			var para := Vector3(carregador.x, 0, carregador.z) - p
-			if para.length() > 0.05:
-				p += para.normalized() * minf(para.length(), 2.1 * delta)
-				a["pos"] = p
-			if Vector2(p.x, p.z).distance_to(Vector2(carregador.x, carregador.z)) < 1.15 and not _tocando:
-				_fim_do_lance("desarme")
-				return
+			if primeiro:
+				# o primeiro zagueiro aperta quem está com a bola
+				primeiro = false
+				a["alvo"] = Vector3(carregador.x, 0, carregador.z)
+				if Vector2(p.x, p.z).distance_to(Vector2(carregador.x, carregador.z)) < 1.15 and not _tocando:
+					_fim_do_lance("desarme")
+					return
+			else:
+				# o outro vai atrás do nosso que está mais perto do gol (mais devagar que quem corre)
+				var perigo := -1
+				var melhor := INF
+				for j in _atores.size():
+					var b := _atores[j]
+					if b["lado"] == "nos" and b["papel"] == "jogador" and j != _com_bola:
+						var bp: Vector3 = b["pos"]
+						var d := Partida.GOL_Z - bp.z
+						if d < melhor:
+							melhor = d
+							perigo = j
+				if perigo >= 0:
+					var alvo_p: Vector3 = _atores[perigo]["pos"]
+					a["alvo"] = alvo_p.lerp(Vector3(0, 0, Partida.GOL_Z), 0.25)
 	# no cruzamento, quem recebe tem pouco tempo para cabecear
 	if _limite > 0.0 and _t >= _limite and not _tocando:
 		_fim_do_lance("afastou")
 		return
-	if _t > 15.0 and not _tocando:
+	if _t > 16.0 and not _tocando:
 		_fim_do_lance("desarme")
+	_mover_atores(delta)
+
+
+## Cada boleiro anda até o seu "alvo" (nossos correm mais que a zaga).
+func _mover_atores(delta: float) -> void:
+	for i in _atores.size():
+		var a := _atores[i]
+		if a["papel"] == "goleiro" or a["papel"] == "barreira" or a["papel"] == "enfeite":
+			continue
+		if i == _com_bola and fase == Fase.LANCE:
+			continue
+		var p: Vector3 = a["pos"]
+		var alvo: Vector3 = a["alvo"]
+		var vel := CORRIDA if a["lado"] == "nos" else CORRIDA_ZAGA
+		var nova := p.move_toward(Vector3(alvo.x, 0, alvo.z), vel * delta)
+		a["andou"] = float(a["andou"]) + p.distance_to(nova)
+		a["pos"] = nova
 
 
 func _passo_passe() -> void:
@@ -882,41 +1176,85 @@ func _passo_passe() -> void:
 	_bola = _passe_de.lerp(_passe_ate, k)
 	if _passe_alto:
 		_bola.y = Partida.RAIO_BOLA + sin(k * PI) * 4.2 + k * 1.3
+	_mover_atores(get_process_delta_time())
 	if k >= 1.0:
 		if _passe_cortou >= 0:
 			_fim_do_lance("cortou")
 			return
 		_com_bola = _passe_para
-		var p: Vector3 = _atores[_com_bola]["pos"]
+		var recebe := _atores[_com_bola]
+		recebe["alvo"] = recebe["pos"]
+		var p: Vector3 = recebe["pos"]
 		_bola = Vector3(p.x + 0.3, 1.5 if _passe_alto else Partida.RAIO_BOLA, p.z - 0.3)
 		fase = Fase.LANCE
 		_t = 0.0
-		_limite = 1.9 if _passe_alto else 0.0
+		_limite = 2.2 if _passe_alto else 0.0
+		_mudar_camera("chute")
 		if _passe_alto:
-			_l_dica1.text = "RISCA AGORA pra cabecear!"
+			_l_dica1.text = "RISCA AGORA pro gol pra cabecear!"
 			_l_dica2.text = ""
 
 
-func _passo_chute(_delta: float) -> void:
+func _passo_chute() -> void:
 	var dt := 1.0 / 60.0
 	var idx := int(_t / dt)
 	if idx < _caminho.size():
 		_bola = _caminho[idx]
 	else:
 		var ult := _caminho[_caminho.size() - 1]
+		var depois := _t - _caminho.size() * dt
 		if _resultado == "gol":
 			# entra e morre na rede
-			_bola = ult + Vector3(0, -0.4 * minf(1.0, (_t - _caminho.size() * dt) * 2.0), minf(1.4, (_t - _caminho.size() * dt) * 6.0))
+			_bola = ult + Vector3(0, -0.4 * minf(1.0, depois * 2.0), minf(1.4, depois * 6.0))
 			_bola.y = maxf(Partida.RAIO_BOLA, _bola.y)
 		elif _resultado == "defendeu":
-			_bola = ult + Vector3(0, 0, -minf(3.0, (_t - _caminho.size() * dt) * 8.0))
+			_bola = ult + Vector3(0, 0, -minf(3.0, depois * 8.0))
 		else:
 			_bola = ult
-	if _t >= _caminho.size() * dt + 0.45:
-		if fase == Fase.PEN_BOLA:
-			_fim_do_penalti()
+	if _t >= _caminho.size() * dt + 0.5:
+		if _tipo == "penalti_deles":
+			_fim_do_penalti_deles()
 		else:
 			_fim_do_lance(_resultado)
+
+
+# ------------------------------------------------------------------ boleiros na tela
+
+## Põe uma pose por um tempo (depois volta para a pose de sempre).
+func _pose(a: Dictionary, pose: String, dur: float) -> void:
+	a["pose"] = pose
+	a["pose_ate"] = _relogio + dur
+
+
+func _pose_atual(a: Dictionary, idx: int) -> String:
+	if String(a["pose"]) != "" and _relogio < float(a["pose_ate"]):
+		return String(a["pose"])
+	if idx == _goleiro:
+		if fase in [Fase.CHUTE, Fase.POS_LANCE] and absf(_goleiro_alvo - _goleiro_de) > 0.6:
+			return "mergulho"
+		return "goleiro"
+	var p: Vector3 = a["pos"]
+	var alvo: Vector3 = a["alvo"]
+	var movendo := Vector2(alvo.x - p.x, alvo.z - p.z).length() > 0.05 and fase in [Fase.LANCE, Fase.PASSE]
+	if movendo:
+		return "run" if int(float(a["andou"]) / 1.1) % 2 == 0 else "run2"
+	return "parado"
+
+
+## Para que lado da tela o boleiro olha: quem corre olha para onde vai; os outros, para a bola
+## (os nossos, para o gol deles).
+func _olhar(a: Dictionary, idx: int) -> String:
+	var p: Vector3 = a["pos"]
+	var de := _tela(p)
+	var para := _tela(Vector3(0, 0, Partida.GOL_Z))
+	var alvo: Vector3 = a["alvo"]
+	if Vector2(alvo.x - p.x, alvo.z - p.z).length() > 0.3:
+		para = _tela(alvo)
+	elif a["lado"] == "eles" or idx == _goleiro:
+		para = _tela(Vector3(_bola.x, 0, _bola.z))
+	if idx == _goleiro and fase in [Fase.CHUTE, Fase.POS_LANCE] and _goleiro_lado != 0.0:
+		para = _tela(p + Vector3(_goleiro_lado, 0, 0))
+	return "d" if para.x >= de.x else "e"
 
 
 func _atualizar_atores(delta: float) -> void:
@@ -925,106 +1263,49 @@ func _atualizar_atores(delta: float) -> void:
 	if _goleiro >= 0:
 		var g := _atores[_goleiro]
 		var p: Vector3 = g["pos"]
-		var alvo := _goleiro_alvo if fase in [Fase.CHUTE, Fase.PEN_BOLA] else _goleiro_de
+		var alvo := _goleiro_alvo if fase == Fase.CHUTE else _goleiro_de
 		if fase == Fase.LANCE and _com_bola >= 0:
 			# o goleiro acompanha a bola de leve
 			alvo = _goleiro_de + clampf(_bola.x * 0.12, -1.2, 1.2)
-		p.x = move_toward(p.x, alvo, 6.0 * delta)
+		p.x = move_toward(p.x, alvo, (8.0 if fase == Fase.CHUTE else 3.0) * delta)
 		g["pos"] = p
-	for a in _atores:
+	for i in _atores.size():
+		var a := _atores[i]
 		var sp: Sprite2D = a["sp"]
 		var p: Vector3 = a["pos"]
-		sp.position = _tela(p)
-		var h := float(sp.texture.get_height()) if sp.texture else 240.0
-		var s := Partida.escala(p.z, _cam) * ALTURA_BOLEIRO / (h * 0.9)
+		var pose := _pose_atual(a, i)
+		var olhar := _olhar(a, i)
+		var arte := "racha/%s_%s_%s" % [String(a["id"]), pose, olhar]
+		if arte != String(a["arte"]):
+			a["arte"] = arte
+			GameData.aplicar(sp, arte)
+		var s := Partida.escala(p, _cam) * ALTURA_BOLEIRO / (float(a["h0"]) * 0.9)
 		sp.scale = Vector2.ONE * s
+		sp.position = _tela(p)
+		sp.rotation = 0.0
+		sp.visible = Partida.profundidade(p, _cam) > 1.0
+		if pose == "mergulho":
+			# o goleiro voa de lado, girando
+			var k := clampf(_t / 0.35, 0.0, 1.0) if fase == Fase.CHUTE else 1.0
+			var lado := 1.0 if olhar == "d" else -1.0
+			sp.rotation = lado * 1.15 * k
+			sp.position += Vector2(0, -Partida.escala(p, _cam) * 0.45 * sin(k * PI * 0.5))
 	# a bola fica no pé de quem tem, quando não está voando
-	if fase in [Fase.LANCE, Fase.INTRO, Fase.PEN_NOS, Fase.PEN_ELES] and _com_bola >= 0 and _limite <= 0.0:
+	if fase in [Fase.LANCE, Fase.INTRO, Fase.PEN_ELES] and _com_bola >= 0 and _limite <= 0.0:
 		var pc: Vector3 = _atores[_com_bola]["pos"]
-		if fase == Fase.LANCE and _tipo != "falta":
-			_bola = Vector3(pc.x + 0.35, Partida.RAIO_BOLA, pc.z - 0.25)
+		if fase == Fase.LANCE and _tipo != "falta" and _tipo != "penalti":
+			_bola = Vector3(pc.x + 0.35, Partida.RAIO_BOLA, pc.z + 0.25)
 	_bola_no.position = _tela(Vector3(_bola.x, 0, _bola.z))
-	var esc := Partida.escala(_bola.z, _cam)
+	var esc := Partida.escala(_bola, _cam)
 	var r := maxf(7.0, Partida.RAIO_BOLA * esc * 1.6)
 	_bola_sp.scale = Vector2.ONE * (r * 2.0 / 48.0)
 	_bola_sp.position = _tela(_bola) - _bola_no.position
-	_bola_sp.rotation += delta * (8.0 if fase in [Fase.CHUTE, Fase.PASSE, Fase.PEN_BOLA] else 0.0)
+	_bola_sp.rotation += delta * (8.0 if fase in [Fase.CHUTE, Fase.PASSE] else 0.0)
+	_bola_sp.visible = Partida.profundidade(_bola, _cam) > PERTO
 
 
 func _tela(p: Vector3) -> Vector2:
 	return Partida.projetar(p, _cam, _cx(), _horizonte())
-
-
-# ------------------------------------------------------------------ pênaltis
-
-func _proximo_penalti() -> void:
-	var r := Partida.penaltis(_pen_nos, _pen_eles)
-	if r != 0:
-		_venceu = r > 0
-		_pen_texto = "%d x %d" % [_pen_nos.count(true), _pen_eles.count(true)]
-		_mostrar_resultado()
-		return
-	var nosso := _pen_nos.size() <= _pen_eles.size()
-	_montar_penalti(nosso)
-	_l_msg.text = ""
-	_l_sub.text = ""
-	_t = 0.0
-	if nosso:
-		fase = Fase.PEN_NOS
-		_l_dica1.text = "Sua vez: risca pra cima e escolhe o canto."
-		_l_dica2.text = "O goleiro deles já saiu pra um lado."
-	else:
-		fase = Fase.PEN_ELES
-		_l_dica1.text = "DEFENDE! Toca no canto pra pular."
-		_l_dica2.text = "esquerda, meio ou direita"
-
-
-func _zona_do_pulo(p: Vector2) -> int:
-	var meio := _tela(Vector3(0, 1.2, Partida.GOL_Z))
-	var larg := Partida.escala(Partida.GOL_Z, _cam) * Partida.TRAVE_X * 2.0
-	if p.x < meio.x - larg / 6.0:
-		return -1
-	if p.x > meio.x + larg / 6.0:
-		return 1
-	return 0
-
-
-func _passo_penalti_deles() -> void:
-	# ele corre depois de 2,2 s (ou logo depois de você escolher o canto)
-	if _t < _pen_hora or not _caminho.is_empty():
-		return
-	_resultado = Partida.penalti_deles(_pen_canto, _pen_pulo, _rng)
-	var x := float(_pen_canto) * 2.6
-	var y := _rng.randf_range(0.3, 1.7)
-	if _resultado == "fora":
-		x = float(_pen_canto if _pen_canto != 0 else 1) * 4.6
-		y = 1.0
-	_caminho = PackedVector3Array()
-	var n := 26
-	for i in n + 1:
-		var k := float(i) / n
-		_caminho.append(Vector3(lerpf(0.0, x, k), lerpf(Partida.RAIO_BOLA, y, k) + sin(k * PI) * 0.3, lerpf(24.0, Partida.GOL_Z, k)))
-	_goleiro_alvo = float(_pen_pulo) * 2.1
-	if _resultado == "defendeu":
-		_goleiro_alvo = x
-	_resultado = {"gol": "gol", "defendeu": "defendeu", "fora": "fora"}[_resultado]
-	fase = Fase.PEN_BOLA
-	_t = 0.0
-
-
-func _fim_do_penalti() -> void:
-	var nosso: bool = _atores.size() > 0 and _com_bola >= 0 and _atores[_com_bola]["lado"] == "nos"
-	if _com_bola < 0:
-		nosso = _pen_nos.size() <= _pen_eles.size()
-	var gol := _resultado == "gol"
-	if nosso:
-		_pen_nos.append(gol)
-		_mensagem("GOOOL!" if gol else "PERDEU!", COR_NOS if gol else COR_ELES, "")
-	else:
-		_pen_eles.append(gol)
-		_mensagem("DEFENDEU!" if _resultado == "defendeu" else ("PRA FORA!" if not gol else "GOL DELES"), COR_NOS if not gol else COR_ELES, "")
-	fase = Fase.PEN_INTRO
-	_t = 0.0
 
 
 # ------------------------------------------------------------------ resultado
@@ -1036,13 +1317,13 @@ func _mostrar_resultado() -> void:
 	_mostrar_hud(false)
 	_limpar_textos_tela()
 	var cx := _cx()
-	var titulo := "GANHAMOS!" if _venceu else "PERDEMOS..."
-	if _pen_texto != "":
-		titulo = "GANHAMOS NOS PÊNALTIS!" if _venceu else "PERDEMOS NOS PÊNALTIS"
-	_rot(_textos_tela, titulo, Texto.LUCKIEST, 84 if titulo.length() < 14 else 60, COR_NOS if _venceu else COR_ELES, Vector2(cx, _y(0.3)), Texto.Ancora.MEIO, 14, 1000.0)
+	var empate := _nos == _eles and not _venceu
+	var titulo := "GANHAMOS!" if _venceu else ("EMPATOU" if empate else "PERDEMOS...")
+	var cor := COR_NOS if _venceu else (Texto.CREME if empate else COR_ELES)
+	_rot(_textos_tela, titulo, Texto.LUCKIEST, 84, cor, Vector2(cx, _y(0.3)), Texto.Ancora.MEIO, 14, 1000.0)
 	_rot(_textos_tela, "%s  %d  x  %d  %s" % [MeuTime.sigla(_nosso_nome()), _nos, _eles, rival_nome.to_upper()], Texto.BOWLBY, 40, Texto.CREME, Vector2(cx, _y(0.4)), Texto.Ancora.MEIO, 10, 1000.0)
-	if _pen_texto != "":
-		_rot(_textos_tela, "pênaltis %s" % _pen_texto, Texto.KALAM, 40, Texto.CREME, Vector2(cx, _y(0.45)), Texto.Ancora.MEIO, 8, 900.0)
+	if empate:
+		_rot(_textos_tela, "troféu só pra quem ganha", Texto.KALAM, 38, Texto.CREME, Vector2(cx, _y(0.45)), Texto.Ancora.MEIO, 8, 900.0)
 	var premio := premio_vitoria if _venceu else premio_consolo
 	_rot(_textos_tela, ("+R$ %s e um troféu" if _venceu else "+R$ %s de consolo") % Economia.curto(premio), Texto.BOWLBY, 56, COR_NOS, Vector2(cx, _y(0.54)), Texto.Ancora.MEIO, 10, 1000.0)
 	_botao("voltar", Rect2(cx - 300, _y(0.66), 600, 130), COR_VERDE, "VOLTAR PRO CAMPO", "")
@@ -1070,8 +1351,7 @@ func _atualizar_hud() -> void:
 	_por(_l_nome_eles, Vector2(cx + 250, topo + 108))
 	_l_placar.text = "%d x %d" % [_nos, _eles]
 	_por(_l_placar, Vector2(cx, topo + 146))
-	var em_pen: bool = fase in [Fase.PEN_INTRO, Fase.PEN_NOS, Fase.PEN_ELES, Fase.PEN_BOLA]
-	_l_minuto.text = "PÊNALTIS" if em_pen else "%d'" % _minuto
+	_l_minuto.text = "PÊNALTI" if _tipo == "penalti_deles" or _tipo == "penalti" else "%d'" % _minuto
 	_por(_l_minuto, Vector2(cx, topo + 196))
 	_por(_l_dica1, Vector2(cx, _y(0.905)))
 	_por(_l_dica2, Vector2(cx, _y(0.945)))
@@ -1084,6 +1364,9 @@ func _desenhar_hud() -> void:
 		return
 	var cx := _cx()
 	var topo := area_tela.position.y
+	# câmera atrás do nosso gol: a rede fica na frente de todo mundo
+	if not _cam.is_empty() and _camera_atras_do_gol() and fase in [Fase.PEN_ELES, Fase.POS_LANCE]:
+		_desenhar_gol(_hud)
 	# placar de madeira pendurado
 	var r := Rect2(cx - 470, topo + 40, 940, 180)
 	_hud.draw_rect(Rect2(r.position + Vector2(8, 10), r.size), Color(0, 0, 0, 0.4), true)
@@ -1093,67 +1376,84 @@ func _desenhar_hud() -> void:
 	# os lances: bolinha cheia para gol, vazia para o que passou
 	var lances: Array = _plano.get("lances", [])
 	if not lances.is_empty() and _modo == "jogou":
+		var feitos: Array = []
+		for l: Dictionary in _lances_log:
+			if String(l["tipo"]) != "penalti_deles":
+				feitos.append(l)
 		for i in lances.size():
 			var c := Vector2(cx - (lances.size() - 1) * 26 + i * 52, topo + 250)
 			var cor := Color(1, 1, 1, 0.35)
-			if i < _lances_log.size():
-				cor = COR_NOS if _lances_log[i]["res"] == "gol" else COR_ELES
+			if i < feitos.size():
+				cor = COR_NOS if feitos[i]["res"] == "gol" else COR_ELES
 			elif i == _i:
 				cor = Texto.CREME
 			_hud.draw_circle(c, 16.0, Texto.TINTA)
 			_hud.draw_circle(c, 12.0, cor)
-	if fase in [Fase.PEN_INTRO, Fase.PEN_NOS, Fase.PEN_ELES, Fase.PEN_BOLA]:
-		_desenhar_bolinhas_pen(_pen_nos, cx - 250, topo + 250)
-		_desenhar_bolinhas_pen(_pen_eles, cx + 250, topo + 250)
 	# faixa das dicas embaixo
 	if _l_dica1.text != "":
 		_hud.draw_rect(Rect2(area_tela.position.x, _y(0.865), area_tela.size.x, _y(0.965) - _y(0.865)), Color(0, 0, 0, 0.45), true)
+	# colega escolhido (esperando o lugar pra correr) e as corridas pedidas
+	for i in _atores.size():
+		var a := _atores[i]
+		if a["lado"] != "nos" or a["papel"] != "jogador":
+			continue
+		var p: Vector3 = a["pos"]
+		var alvo: Vector3 = a["alvo"]
+		if fase in [Fase.LANCE, Fase.PASSE] and Vector2(alvo.x - p.x, alvo.z - p.z).length() > 0.4:
+			_tracejado(_tela(p), _tela(alvo), Color(COR_NOS, 0.75), 6.0)
+			_x_no_chao(alvo, COR_NOS)
+		if i == _escolhido:
+			var e := Partida.escala(p, _cam)
+			var c := _tela(p + Vector3(0, ALTURA_BOLEIRO * 0.5, 0))
+			var pulsa := 1.0 + 0.08 * sin(_relogio * 9.0)
+			_hud.draw_arc(c, ALTURA_BOLEIRO * e * 0.62 * pulsa, 0.0, TAU, 40, COR_NOS, 7.0, true)
+			var topo2 := _tela(p + Vector3(0, ALTURA_BOLEIRO + 0.5, 0))
+			Tutorial.escrever(_hud, "pra onde?", topo2 + Vector2(0, -10), 40, COR_NOS, Texto.LUCKIEST, 8)
 	# risco do dedo
 	if _tocando and _risco.size() > 1:
-		var alvo := -1
-		if fase == Fase.LANCE and _tipo != "falta":
-			alvo = _colega_em(_dedo)
-		if alvo >= 0 and alvo != _com_bola:
+		var alvo_p := -1
+		if fase == Fase.LANCE and _tipo != "falta" and _tipo != "penalti":
+			alvo_p = _colega_em(_dedo)
+		if alvo_p >= 0 and alvo_p != _com_bola:
 			var de := _tela(_bola)
-			var ate := _tela(_atores[alvo]["pos"]) + Vector2(0, -30)
+			var ate := _tela(_atores[alvo_p]["pos"]) + Vector2(0, -30)
 			_tracejado(de, ate, Color(COR_NOS, 0.9), 8.0)
 			_hud.draw_arc(ate, 46.0, 0.0, TAU, 32, COR_NOS, 6.0, true)
 		else:
-			for i in range(1, _risco.size()):
-				var a := float(i) / _risco.size()
-				_hud.draw_line(_risco[i - 1], _risco[i], Color(1, 1, 1, 0.25 + 0.6 * a), 4.0 + 10.0 * a, true)
+			var liso := Partida.suavizar(_risco, 28)
+			var desloca := _tela(_bola) - liso[0]
+			for i in range(1, liso.size()):
+				var k := float(i) / liso.size()
+				_hud.draw_line(liso[i - 1] + desloca, liso[i] + desloca, Color(1, 1, 1, 0.3 + 0.6 * k), 4.0 + 10.0 * k, true)
 	# relógio do cruzamento
 	if fase == Fase.LANCE and _limite > 0.0 and _com_bola >= 0:
-		var c2 := _tela(_atores[_com_bola]["pos"]) + Vector2(0, -260)
-		var k := clampf(1.0 - _t / _limite, 0.0, 1.0)
-		_hud.draw_arc(c2, 34.0, -PI / 2, -PI / 2 + TAU * k, 32, COR_NOS, 9.0, true)
+		var c2 := _tela(_atores[_com_bola]["pos"] + Vector3(0, ALTURA_BOLEIRO + 0.9, 0))
+		var k2 := clampf(1.0 - _t / _limite, 0.0, 1.0)
+		_hud.draw_arc(c2, 34.0, -PI / 2, -PI / 2 + TAU * k2, 32, COR_NOS, 9.0, true)
 	# cantos para pular no pênalti deles
 	if fase == Fase.PEN_ELES and not _pen_pulou:
-		var meio := _tela(Vector3(0, 1.22, Partida.GOL_Z))
-		var esc := Partida.escala(Partida.GOL_Z, _cam)
-		var larg := esc * Partida.TRAVE_X * 2.0
-		var alt := esc * Partida.TRAVESSAO
 		for z in 3:
-			var x0 := meio.x - larg * 0.5 + larg * z / 3.0
-			var rr := Rect2(x0 + 4, meio.y - alt * 0.5 + 4, larg / 3.0 - 8, alt - 8)
-			var pulsa := 0.25 + 0.15 * sin(_t * 8.0 + z)
-			_hud.draw_rect(rr, Color(COR_NOS, pulsa), true)
-			_hud.draw_rect(rr, COR_NOS, false, 4.0)
+			var x0 := lerpf(-Partida.TRAVE_X, Partida.TRAVE_X, z / 3.0)
+			var x1 := lerpf(-Partida.TRAVE_X, Partida.TRAVE_X, (z + 1) / 3.0)
+			var pts := PackedVector2Array([_tela(Vector3(x0 + 0.08, 0.08, Partida.GOL_Z)), _tela(Vector3(x1 - 0.08, 0.08, Partida.GOL_Z)),
+				_tela(Vector3(x1 - 0.08, Partida.TRAVESSAO - 0.08, Partida.GOL_Z)), _tela(Vector3(x0 + 0.08, Partida.TRAVESSAO - 0.08, Partida.GOL_Z))])
+			var pulsa2 := 0.22 + 0.12 * sin(_t * 8.0 + z)
+			_hud.draw_colored_polygon(pts, Color(COR_NOS, pulsa2))
+			pts.append(pts[0])
+			_hud.draw_polyline(pts, COR_NOS, 4.0, true)
+		var falta_t := maxf(0.0, _pen_hora - _t)
+		Tutorial.escrever(_hud, "%.1f" % falta_t, Vector2(cx, _y(0.62)), 70, COR_NOS, Texto.ANTON, 10)
 
 
-func _desenhar_bolinhas_pen(lista: Array, x: float, y: float) -> void:
-	var n := maxi(3, lista.size())
-	for i in n:
-		var c := Vector2(x - (n - 1) * 20 + i * 40, y)
-		_hud.draw_circle(c, 15.0, Texto.TINTA)
-		var cor := Color(1, 1, 1, 0.3)
-		if i < lista.size():
-			cor = COR_VERDE if lista[i] else COR_ELES
-		_hud.draw_circle(c, 11.0, cor)
+func _x_no_chao(p: Vector3, cor: Color) -> void:
+	var c := _tela(p)
+	var e := maxf(10.0, Partida.escala(p, _cam) * 0.35)
+	_hud.draw_line(c + Vector2(-e, -e * 0.4), c + Vector2(e, e * 0.4), cor, 6.0, true)
+	_hud.draw_line(c + Vector2(-e, e * 0.4), c + Vector2(e, -e * 0.4), cor, 6.0, true)
 
 
 func _tracejado(a: Vector2, b: Vector2, cor: Color, larg: float) -> void:
-	var n := int(a.distance_to(b) / 26.0)
+	var n := maxi(2, int(a.distance_to(b) / 26.0))
 	for k in n:
 		if k % 2 == 0:
 			_hud.draw_line(a.lerp(b, float(k) / n), a.lerp(b, float(k + 1) / n), cor, larg, true)
@@ -1171,18 +1471,7 @@ func _desenhar_telas() -> void:
 	var cx := _cx()
 	match fase:
 		Fase.VS:
-			# metade nossa (amarela) e metade deles (vermelha), cortadas na diagonal
-			var t0 := _y(0.14)
-			var t1 := _y(0.66)
-			_telas.draw_colored_polygon(PackedVector2Array([Vector2(area_tela.position.x, t0), Vector2(cx + 60, t0),
-				Vector2(cx - 60, t1), Vector2(area_tela.position.x, t1)]), Color(COR_NOS, 0.22))
-			_telas.draw_colored_polygon(PackedVector2Array([Vector2(cx + 60, t0), Vector2(area_tela.end.x, t0),
-				Vector2(area_tela.end.x, t1), Vector2(cx - 60, t1)]), Color(COR_ELES, 0.22))
-			_telas.draw_line(Vector2(cx + 60, t0), Vector2(cx - 60, t1), Texto.CREME, 6.0, true)
-			for i in 3:
-				var y := _y(0.33 + i * 0.13)
-				_anel(_telas, Vector2(cx - 400, y), 70.0, COR_NOS)
-				_anel(_telas, Vector2(cx + 400, y), 70.0, COR_ELES)
+			_desenhar_vs(cx)
 		Fase.SIMULANDO:
 			var r := Rect2(cx - 480, _y(0.12), 960, _y(0.84) - _y(0.12))
 			_telas.draw_rect(Rect2(r.position + Vector2(10, 12), r.size), Color(0, 0, 0, 0.5), true)
@@ -1204,21 +1493,75 @@ func _desenhar_telas() -> void:
 		var r3: Rect2 = _botoes[id]["r"]
 		var cor: Color = _botoes[id]["cor"]
 		var desce := 6.0 if _apertado == id else 0.0
-		_telas.draw_rect(Rect2(r3.position + Vector2(0, 10), r3.size), Color(0, 0, 0, 0.45), true)
+		var cx3 := StyleBoxFlat.new()
+		cx3.set_corner_radius_all(22)
+		cx3.bg_color = Color(0, 0, 0, 0.45)
+		_telas.draw_style_box(cx3, Rect2(r3.position + Vector2(0, 10), r3.size))
 		var rr := Rect2(r3.position + Vector2(0, desce), r3.size)
-		_telas.draw_rect(rr, cor, true)
-		_telas.draw_rect(Rect2(rr.position, Vector2(rr.size.x, 16)), Color(1, 1, 1, 0.18), true)
-		_telas.draw_rect(rr, Texto.TINTA, false, 6.0)
+		cx3.bg_color = cor
+		cx3.border_color = Texto.TINTA
+		cx3.set_border_width_all(6)
+		_telas.draw_style_box(cx3, rr)
+		_telas.draw_rect(Rect2(rr.position + Vector2(22, 10), Vector2(rr.size.x - 44, 14)), Color(1, 1, 1, 0.2), true)
 
 
-func _anel(no: Node2D, c: Vector2, r: float, cor: Color) -> void:
-	no.draw_set_transform(c, 0.0, Vector2(1.0, 0.3))
-	no.draw_circle(Vector2.ZERO, r, Color(cor, 0.35))
-	no.draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, cor, 6.0, true)
-	no.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+## A tela do "vs": duas metades com as cores de cada time, cortadas na diagonal, raios
+## saindo do VS, os escudos grandes e os boleiros em pé num pedaço de grama.
+func _desenhar_vs(cx: float) -> void:
+	var a := area_tela
+	var t0 := _y(0.03)
+	var t1 := _y(0.69)
+	var meu := MeuTime.limpar(Estado.meu_time)
+	var c_nos := Color(String(meu["cor1"]))
+	var c_eles := Color(String(MeuTime.limpar(_time_rival)["cor1"])) if not _time_rival.is_empty() else COR_ELES
+	var entra := clampf(_t / 0.35, 0.0, 1.0)
+	var empurra := (1.0 - entra) * 500.0
+	var esq := PackedVector2Array([Vector2(a.position.x - empurra, t0), Vector2(cx + 90 - empurra, t0),
+		Vector2(cx - 90 - empurra, t1), Vector2(a.position.x - empurra, t1)])
+	var dir := PackedVector2Array([Vector2(cx + 90 + empurra, t0), Vector2(a.end.x + empurra, t0),
+		Vector2(a.end.x + empurra, t1), Vector2(cx - 90 + empurra, t1)])
+	_telas.draw_colored_polygon(esq, Color(c_nos.darkened(0.35), 0.75))
+	_telas.draw_colored_polygon(dir, Color(c_eles.darkened(0.35), 0.75))
+	# raios a partir do VS
+	var centro := Vector2(cx, _y(0.2))
+	for i in 18:
+		var ang := TAU * i / 18.0 + _relogio * 0.15
+		var p1 := centro + Vector2(cos(ang), sin(ang)) * 1400.0
+		var p2 := centro + Vector2(cos(ang + 0.07), sin(ang + 0.07)) * 1400.0
+		_telas.draw_colored_polygon(PackedVector2Array([centro, p1, p2]), Color(1, 1, 1, 0.05))
+	_telas.draw_line(Vector2(cx + 90, t0), Vector2(cx - 90, t1), Texto.CREME, 10.0, true)
+	_telas.draw_line(Vector2(cx + 90, t0), Vector2(cx - 90, t1), Texto.TINTA, 3.0, true)
+	# grama embaixo dos boleiros
+	var piso := _y(0.5)
+	var g := PackedVector2Array([Vector2(a.position.x, piso - 40), Vector2(a.end.x, piso - 40), Vector2(a.end.x, piso + 105), Vector2(a.position.x, piso + 105)])
+	_telas.draw_colored_polygon(g, COR_GRAMA)
+	for k in 7:
+		if k % 2 == 0:
+			_telas.draw_rect(Rect2(a.position.x + k * a.size.x / 7.0, piso - 40, a.size.x / 7.0, 145), COR_GRAMA_ESC, true)
+	_telas.draw_line(Vector2(a.position.x, piso - 40), Vector2(a.end.x, piso - 40), Texto.TINTA, 5.0)
+	_telas.draw_line(Vector2(a.position.x, piso + 105), Vector2(a.end.x, piso + 105), Texto.TINTA, 5.0)
+	# escudos
+	var balanco := sin(_relogio * 2.0) * 4.0
+	Escudo.desenhar(_telas, Vector2(cx - 250 - empurra, _y(0.19) + balanco), 230.0, meu)
+	if not _time_rival.is_empty():
+		Escudo.desenhar(_telas, Vector2(cx + 250 + empurra, _y(0.19) - balanco), 230.0, _time_rival)
+	# barra de chance (nós x eles)
+	var barra := Rect2(cx - 380, _y(0.64), 760, 26)
+	_telas.draw_rect(barra.grow(5), Texto.TINTA, true)
+	_telas.draw_rect(barra, Color(c_eles, 1.0), true)
+	_telas.draw_rect(Rect2(barra.position, Vector2(barra.size.x * chance * entra, barra.size.y)), COR_NOS, true)
 
 
 # ------------------------------------------------------------------ desenho: o campo do lance
+# Tudo no mundo é desenhado como polígono 3D cortado no plano da frente da câmera:
+# assim a câmera pode girar para qualquer lado (atrás do gol, de lado, do canto).
+
+const PERTO := 1.0
+const CAMPO_X := 34.0
+const CAMPO_Z0 := -18.0
+const CAMPO_Z1 := 45.0
+const ALTURA_MURO := 3.0
+
 
 func _desenhar_cena() -> void:
 	if _cam.is_empty() or fase in [Fase.VS, Fase.SIMULANDO, Fase.RESULTADO, Fase.FECHADO]:
@@ -1226,71 +1569,66 @@ func _desenhar_cena() -> void:
 	var a := area_tela
 	var hz := _horizonte()
 	var c := _cena
-	# céu e casinhas do bairro atrás do muro
-	c.draw_rect(Rect2(a.position, Vector2(a.size.x, hz - a.position.y + 200)), Color("#8fcfee"), true)
-	c.draw_rect(Rect2(a.position.x, hz - 60, a.size.x, 260), Color("#b9e2f2"), true)
-	var muro_base := _tela(Vector3(0, 0, 41.0)).y
-	var muro_topo := _tela(Vector3(0, 3.0, 41.0)).y
-	var casas := [Color("#d9a066"), Color("#c96f53"), Color("#e8d3a1"), Color("#9fb98a"), Color("#d4847a"), Color("#e2c27a")]
-	var x := a.position.x - 40.0
-	var i := 0
-	while x < a.end.x:
-		var larg := 120.0 + float((i * 37) % 70)
-		var alt := 70.0 + float((i * 53) % 90)
-		var cor: Color = casas[i % casas.size()]
-		c.draw_rect(Rect2(x, muro_topo - alt, larg, alt + 20), cor, true)
-		c.draw_rect(Rect2(x, muro_topo - alt, larg, alt + 20), Color(Texto.TINTA, 0.35), false, 3.0)
-		c.draw_rect(Rect2(x + larg * 0.3, muro_topo - alt * 0.7, larg * 0.22, alt * 0.25), Color("#4a6b8a"), true)
-		if i % 3 == 0:
-			c.draw_line(Vector2(x + larg * 0.8, muro_topo - alt), Vector2(x + larg * 0.8, muro_topo - alt - 60), Texto.TINTA, 3.0)
-		x += larg + 6.0
-		i += 1
-	# muro com propaganda pintada
-	c.draw_rect(Rect2(a.position.x, muro_topo, a.size.x, muro_base - muro_topo + 2), Color("#d8d0bf"), true)
-	c.draw_rect(Rect2(a.position.x, muro_topo, a.size.x, 10), Color("#b9b0a0"), true)
-	var faixa := (muro_base - muro_topo)
-	c.draw_rect(Rect2(a.position.x, muro_base - faixa * 0.32, a.size.x, faixa * 0.32), Color("#3f7a4a"), true)
-	# gramado em perspectiva, com faixas
-	var fundo := _tela(Vector3(0, 0, 41.0)).y
-	c.draw_rect(Rect2(a.position.x, fundo, a.size.x, a.end.y - fundo), COR_GRAMA, true)
-	var z := 41.0
+	# céu, com um degradê até o horizonte, e o bairro lá longe
+	c.draw_rect(Rect2(a.position, Vector2(a.size.x, maxf(0.0, hz - a.position.y))), Color("#8fcfee"), true)
+	c.draw_rect(Rect2(a.position.x, hz - 140, a.size.x, 140), Color("#a9daf0"), true)
+	c.draw_rect(Rect2(a.position.x, hz - 50, a.size.x, 50), Color("#c4e6f3"), true)
+	c.draw_rect(Rect2(a.position.x, hz, a.size.x, maxf(0.0, a.end.y - hz)), Color("#9fb07e"), true)
+	# chão do campo
+	_poli(PackedVector3Array([Vector3(-CAMPO_X, 0, CAMPO_Z0), Vector3(CAMPO_X, 0, CAMPO_Z0),
+		Vector3(CAMPO_X, 0, CAMPO_Z1), Vector3(-CAMPO_X, 0, CAMPO_Z1)]), COR_GRAMA)
+	var z := CAMPO_Z1
 	var k := 0
-	while z > -12.0:
-		var z2 := z - 4.0
+	while z > CAMPO_Z0:
+		var z2 := maxf(CAMPO_Z0, z - 4.0)
 		if k % 2 == 0:
-			_quad_chao(Vector2(-80, z2), Vector2(80, z), COR_GRAMA_ESC)
+			_poli(PackedVector3Array([Vector3(-CAMPO_X, 0, z2), Vector3(CAMPO_X, 0, z2),
+				Vector3(CAMPO_X, 0, z), Vector3(-CAMPO_X, 0, z)]), COR_GRAMA_ESC)
 		z = z2
 		k += 1
-	# terrão: as partes carecas do campo
+	# terrão: as partes carecas
 	_mancha(Vector3(0, 0, 33.5), 4.5, 2.0, COR_TERRA)
 	_mancha(Vector3(0, 0, 24.0), 2.2, 1.4, COR_TERRA)
 	_mancha(Vector3(-6, 0, 14.0), 3.5, 2.2, Color(COR_TERRA, 0.7))
 	_mancha(Vector3(9, 0, 22.0), 2.5, 1.6, Color(COR_TERRA, 0.6))
+	_mancha(Vector3(0, 0, 40.0), 6.0, 2.0, Color(COR_TERRA, 0.5))
 	# linhas de cal
 	var giz := Color(COR_GIZ, 0.9)
-	_linha_chao(Vector3(-60, 0, Partida.GOL_Z), Vector3(60, 0, Partida.GOL_Z), giz)
-	_linha_chao(Vector3(-20.16, 0, Partida.GOL_Z), Vector3(-20.16, 0, 18.5), giz)
-	_linha_chao(Vector3(20.16, 0, Partida.GOL_Z), Vector3(20.16, 0, 18.5), giz)
+	var gz := Partida.GOL_Z
+	_linha_chao(Vector3(-30, 0, gz), Vector3(30, 0, gz), giz)
+	_linha_chao(Vector3(-20.16, 0, gz), Vector3(-20.16, 0, 18.5), giz)
+	_linha_chao(Vector3(20.16, 0, gz), Vector3(20.16, 0, 18.5), giz)
 	_linha_chao(Vector3(-20.16, 0, 18.5), Vector3(20.16, 0, 18.5), giz)
-	_linha_chao(Vector3(-9.16, 0, Partida.GOL_Z), Vector3(-9.16, 0, 29.5), giz)
-	_linha_chao(Vector3(9.16, 0, Partida.GOL_Z), Vector3(9.16, 0, 29.5), giz)
+	_linha_chao(Vector3(-9.16, 0, gz), Vector3(-9.16, 0, 29.5), giz)
+	_linha_chao(Vector3(9.16, 0, gz), Vector3(9.16, 0, 29.5), giz)
 	_linha_chao(Vector3(-9.16, 0, 29.5), Vector3(9.16, 0, 29.5), giz)
-	var pts := PackedVector2Array()
+	_linha_chao(Vector3(-30, 0, gz), Vector3(-30, 0, -10), giz)
+	_linha_chao(Vector3(30, 0, gz), Vector3(30, 0, -10), giz)
+	var ant := Vector3.ZERO
 	for s in 17:
 		var ang := deg_to_rad(-127.0 + s * (254.0 / 16.0))
 		var p := Vector3(sin(ang) * 9.15, 0, 24.0 - cos(ang) * 9.15)
-		if p.z <= 18.5:
-			pts.append(_tela(p))
-	if pts.size() > 1:
-		c.draw_polyline(pts, giz, maxf(2.0, Partida.escala(15.0, _cam) * 0.12), true)
-	var mc := _tela(Vector3(0, 0, 24.0))
-	c.draw_circle(mc, maxf(3.0, Partida.escala(24.0, _cam) * 0.15), giz)
-	_desenhar_gol()
+		if s > 0 and p.z <= 18.5 and ant.z <= 18.5:
+			_linha_chao(ant, p, giz, 1)
+		ant = p
+	var marca := Vector3(0, 0, 24.0)
+	if Partida.profundidade(marca, _cam) > PERTO:
+		c.draw_circle(_tela(marca), maxf(3.0, Partida.escala(marca, _cam) * 0.15), giz)
+	# casas e muros, do mais longe para o mais perto
+	var pecas: Array = []
+	_juntar_bairro(pecas)
+	pecas.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["d"]) > float(y["d"]))
+	for pc: Dictionary in pecas:
+		_poli(pc["p"], pc["c"])
+	if not _camera_atras_do_gol():
+		_desenhar_gol(_cena)
 	# anéis dos jogadores no chão
 	for idx in _atores.size():
 		var at := _atores[idx]
 		var pos: Vector3 = at["pos"]
-		var e := Partida.escala(pos.z, _cam)
+		if Partida.profundidade(pos, _cam) <= PERTO + 0.5:
+			continue
+		var e := Partida.escala(pos, _cam)
 		var cor := COR_NOS if at["lado"] == "nos" else COR_ELES
 		if at["papel"] == "enfeite":
 			cor = Color(COR_NOS, 0.4)
@@ -1301,39 +1639,124 @@ func _desenhar_cena() -> void:
 		c.draw_arc(Vector2.ZERO, raio, 0.0, TAU, 32, cor, maxf(3.0, e * 0.07), true)
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# setinha em cima de quem está com a bola
-	if _com_bola >= 0 and fase in [Fase.LANCE, Fase.PEN_NOS, Fase.INTRO]:
-		var pc: Vector3 = _atores[_com_bola]["pos"]
-		var topo := _tela(Vector3(pc.x, ALTURA_BOLEIRO + 0.45 + 0.08 * sin(_t * 6.0), pc.z))
-		c.draw_colored_polygon(PackedVector2Array([topo + Vector2(-18, -22), topo + Vector2(18, -22), topo]), COR_NOS)
+	if _com_bola >= 0 and fase in [Fase.LANCE, Fase.INTRO]:
+		var pc2: Vector3 = _atores[_com_bola]["pos"]
+		if Partida.profundidade(pc2, _cam) > PERTO + 0.5:
+			var topo := _tela(Vector3(pc2.x, ALTURA_BOLEIRO + 0.45 + 0.08 * sin(_t * 6.0), pc2.z))
+			c.draw_colored_polygon(PackedVector2Array([topo + Vector2(-18, -22), topo + Vector2(18, -22), topo]), COR_NOS)
 
 
-func _quad_chao(a: Vector2, b: Vector2, cor: Color) -> void:
-	# a e b são (x, z) dos cantos opostos
-	var pts := PackedVector2Array([_tela(Vector3(a.x, 0, a.y)), _tela(Vector3(b.x, 0, a.y)),
-		_tela(Vector3(b.x, 0, b.y)), _tela(Vector3(a.x, 0, b.y))])
-	_cena.draw_colored_polygon(pts, cor)
+func _camera_atras_do_gol() -> bool:
+	return float(_cam.get("z", 0.0)) > Partida.GOL_Z + 1.0
+
+
+## Muros em volta do campo (com faixa de propaganda) e casinhas do bairro atrás deles.
+## Cada peça: {"p": polígono 3D, "c": cor, "d": distância para ordenar}.
+func _juntar_bairro(pecas: Array) -> void:
+	var cores := [Color("#d9a066"), Color("#c96f53"), Color("#e8d3a1"), Color("#9fb98a"), Color("#d4847a"), Color("#e2c27a")]
+	var muro := Color("#d8d0bf")
+	var faixa := Color("#3f7a4a")
+	# os quatro lados: começo, fim e para onde fica "fora" do campo
+	var lados := [
+		[Vector3(-CAMPO_X, 0, CAMPO_Z1), Vector3(CAMPO_X, 0, CAMPO_Z1), Vector3(0, 0, 1)],
+		[Vector3(CAMPO_X, 0, CAMPO_Z1), Vector3(CAMPO_X, 0, CAMPO_Z0), Vector3(1, 0, 0)],
+		[Vector3(CAMPO_X, 0, CAMPO_Z0), Vector3(-CAMPO_X, 0, CAMPO_Z0), Vector3(0, 0, -1)],
+		[Vector3(-CAMPO_X, 0, CAMPO_Z0), Vector3(-CAMPO_X, 0, CAMPO_Z1), Vector3(-1, 0, 0)],
+	]
+	var n_casa := 0
+	for lado: Array in lados:
+		var de: Vector3 = lado[0]
+		var ate: Vector3 = lado[1]
+		var fora: Vector3 = lado[2]
+		var comp := de.distance_to(ate)
+		var u := (ate - de) / comp
+		# muro em pedaços de 4 m (para ordenar direito com as casas)
+		var s := 0.0
+		while s < comp:
+			var s2 := minf(comp, s + 4.0)
+			var p0 := de + u * s
+			var p1 := de + u * s2
+			var cima := Vector3(0, ALTURA_MURO, 0)
+			var meio := (p0 + p1) * 0.5 + cima * 0.5
+			var d := Partida.profundidade(meio, _cam)
+			pecas.append({"p": PackedVector3Array([p0, p1, p1 + cima, p0 + cima]), "c": muro, "d": d})
+			pecas.append({"p": PackedVector3Array([p0, p1, p1 + cima * 0.35, p0 + cima * 0.35]), "c": faixa, "d": d - 0.01})
+			pecas.append({"p": PackedVector3Array([p0 + cima, p1 + cima, p1 + cima * 1.06 + fora * 0.25, p0 + cima * 1.06 + fora * 0.25]), "c": Color("#b9b0a0"), "d": d - 0.02})
+			s = s2
+		# casinhas atrás do muro
+		s = -6.0
+		while s < comp + 6.0:
+			var larg := 6.0 + float((n_casa * 37) % 5)
+			var alt := 4.5 + float((n_casa * 53) % 6)
+			var afasta := 3.0 + float((n_casa * 17) % 3)
+			var b0 := de + u * s + fora * afasta
+			var b1 := de + u * (s + larg) + fora * afasta
+			var cor: Color = cores[n_casa % cores.size()]
+			var cima2 := Vector3(0, alt, 0)
+			var dd := Partida.profundidade((b0 + b1) * 0.5 + cima2 * 0.5, _cam)
+			pecas.append({"p": PackedVector3Array([b0, b1, b1 + cima2, b0 + cima2]), "c": cor, "d": dd})
+			pecas.append({"p": PackedVector3Array([b0 + cima2, b1 + cima2, b1 + cima2 + Vector3(0, 1.2, 0) + fora * 2.0, b0 + cima2 + Vector3(0, 1.2, 0) + fora * 2.0]), "c": cor.darkened(0.35), "d": dd + 0.5})
+			var j0 := b0 + u * (larg * 0.3) + Vector3(0, alt * 0.45, 0) - fora * 0.01
+			var j1 := b0 + u * (larg * 0.55) + Vector3(0, alt * 0.45, 0) - fora * 0.01
+			pecas.append({"p": PackedVector3Array([j0, j1, j1 + Vector3(0, alt * 0.3, 0), j0 + Vector3(0, alt * 0.3, 0)]), "c": Color("#4a6b8a"), "d": dd - 0.01})
+			s += larg + 0.6
+			n_casa += 1
+
+
+## Desenha um polígono do mundo: corta o que fica atrás da câmera e projeta o resto.
+func _poli(pts: PackedVector3Array, cor: Color, ci: CanvasItem = null) -> void:
+	var tela := _cortar_e_projetar(pts)
+	if tela.size() < 3:
+		return
+	if Geometry2D.triangulate_polygon(tela).is_empty():
+		return
+	var alvo: CanvasItem = ci if ci != null else _cena
+	alvo.draw_colored_polygon(tela, cor)
+
+
+func _cortar_e_projetar(pts: PackedVector3Array) -> PackedVector2Array:
+	var saida := PackedVector2Array()
+	var n := pts.size()
+	for i in n:
+		var a := pts[i]
+		var b := pts[(i + 1) % n]
+		var da := Partida.profundidade(a, _cam)
+		var db := Partida.profundidade(b, _cam)
+		if da >= PERTO:
+			saida.append(_tela(a))
+		if (da >= PERTO) != (db >= PERTO):
+			var k := (da - PERTO) / (da - db)
+			saida.append(_tela(a.lerp(b, k)))
+	return saida
 
 
 func _mancha(centro: Vector3, rx: float, rz: float, cor: Color) -> void:
-	var pts := PackedVector2Array()
+	var pts := PackedVector3Array()
 	for i in 20:
 		var ang := TAU * i / 20.0
 		var w := 1.0 + 0.12 * sin(ang * 3.0 + centro.x)
-		pts.append(_tela(centro + Vector3(cos(ang) * rx * w, 0, sin(ang) * rz * w)))
-	_cena.draw_colored_polygon(pts, cor)
+		pts.append(centro + Vector3(cos(ang) * rx * w, 0, sin(ang) * rz * w))
+	_poli(pts, cor)
 
 
-func _linha_chao(a: Vector3, b: Vector3, cor: Color) -> void:
-	var n := 10
+func _linha_chao(a: Vector3, b: Vector3, cor: Color, n: int = 10, ci: CanvasItem = null) -> void:
+	var alvo: CanvasItem = ci if ci != null else _cena
 	for i in n:
 		var p := a.lerp(b, float(i) / n)
 		var q := a.lerp(b, float(i + 1) / n)
-		var larg := maxf(2.0, Partida.escala((p.z + q.z) * 0.5, _cam) * 0.12)
-		_cena.draw_line(_tela(p), _tela(q), cor, larg, true)
+		var dp := Partida.profundidade(p, _cam)
+		var dq := Partida.profundidade(q, _cam)
+		if dp < PERTO and dq < PERTO:
+			continue
+		if dp < PERTO:
+			p = p.lerp(q, (PERTO - dp) / (dq - dp))
+		elif dq < PERTO:
+			q = q.lerp(p, (PERTO - dq) / (dp - dq))
+		var larg := maxf(2.0, Partida.escala((p + q) * 0.5, _cam) * 0.12)
+		alvo.draw_line(_tela(p), _tela(q), cor, larg, true)
 
 
-func _desenhar_gol() -> void:
-	var c := _cena
+func _desenhar_gol(ci: CanvasItem) -> void:
 	var tx := Partida.TRAVE_X
 	var tb := Partida.TRAVESSAO
 	var gz := Partida.GOL_Z
@@ -1342,33 +1765,256 @@ func _desenhar_gol() -> void:
 	# rede: fundo, lados e teto
 	for i in 13:
 		var x := lerpf(-tx, tx, i / 12.0)
-		c.draw_line(_tela(Vector3(x, 0, fz)), _tela(Vector3(x, tb * 0.8, fz)), rede, 2.0, true)
-		c.draw_line(_tela(Vector3(x, tb, gz)), _tela(Vector3(x, tb * 0.8, fz)), rede, 2.0, true)
+		_segmento(ci, Vector3(x, 0, fz), Vector3(x, tb * 0.8, fz), rede, 2.0)
+		_segmento(ci, Vector3(x, tb, gz), Vector3(x, tb * 0.8, fz), rede, 2.0)
 	for i in 7:
 		var y := lerpf(0.0, tb * 0.8, i / 6.0)
-		c.draw_line(_tela(Vector3(-tx, y, fz)), _tela(Vector3(tx, y, fz)), rede, 2.0, true)
+		_segmento(ci, Vector3(-tx, y, fz), Vector3(tx, y, fz), rede, 2.0)
 	for lado in [-1.0, 1.0]:
 		for i in 5:
 			var zz := lerpf(gz, fz, i / 4.0)
 			var hh := lerpf(tb, tb * 0.8, i / 4.0)
-			c.draw_line(_tela(Vector3(lado * tx, 0, zz)), _tela(Vector3(lado * tx, hh, zz)), rede, 2.0, true)
+			_segmento(ci, Vector3(lado * tx, 0, zz), Vector3(lado * tx, hh, zz), rede, 2.0)
 	# traves e travessão
-	var e := Partida.escala(gz, _cam)
-	var larg := maxf(5.0, e * 0.14)
-	var sombra := Color(0, 0, 0, 0.25)
-	c.draw_line(_tela(Vector3(-tx, 0, gz)) + Vector2(4, 0), _tela(Vector3(-tx, tb, gz)) + Vector2(4, 0), sombra, larg, true)
-	c.draw_line(_tela(Vector3(tx, 0, gz)) + Vector2(4, 0), _tela(Vector3(tx, tb, gz)) + Vector2(4, 0), sombra, larg, true)
-	c.draw_line(_tela(Vector3(-tx, 0, gz)), _tela(Vector3(-tx, tb, gz)), Color.WHITE, larg, true)
-	c.draw_line(_tela(Vector3(tx, 0, gz)), _tela(Vector3(tx, tb, gz)), Color.WHITE, larg, true)
-	c.draw_line(_tela(Vector3(-tx - 0.06, tb, gz)), _tela(Vector3(tx + 0.06, tb, gz)), Color.WHITE, larg, true)
+	var larg := maxf(5.0, Partida.escala(Vector3(0, 1, gz), _cam) * 0.14)
+	_segmento(ci, Vector3(-tx, 0, gz), Vector3(-tx, tb, gz), Color.WHITE, larg)
+	_segmento(ci, Vector3(tx, 0, gz), Vector3(tx, tb, gz), Color.WHITE, larg)
+	_segmento(ci, Vector3(-tx - 0.06, tb, gz), Vector3(tx + 0.06, tb, gz), Color.WHITE, larg)
+
+
+func _segmento(ci: CanvasItem, a: Vector3, b: Vector3, cor: Color, larg: float) -> void:
+	var da := Partida.profundidade(a, _cam)
+	var db := Partida.profundidade(b, _cam)
+	if da < PERTO and db < PERTO:
+		return
+	if da < PERTO:
+		a = a.lerp(b, (PERTO - da) / (db - da))
+	elif db < PERTO:
+		b = b.lerp(a, (PERTO - db) / (da - db))
+	ci.draw_line(_tela(a), _tela(b), cor, larg, true)
 
 
 func _desenhar_bola() -> void:
-	if not _bola_no.visible:
+	if not _bola_no.visible or _cam.is_empty():
 		return
-	var e := Partida.escala(_bola.z, _cam)
+	if Partida.profundidade(_bola, _cam) <= PERTO:
+		return
+	var e := Partida.escala(Vector3(_bola.x, 0, _bola.z), _cam)
 	var r := maxf(7.0, Partida.RAIO_BOLA * e * 1.6)
 	var some := clampf(1.0 - _bola.y / 6.0, 0.3, 1.0)
 	_bola_no.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
 	_bola_no.draw_circle(Vector2.ZERO, r * 1.2, Color(0, 0, 0, 0.35 * some))
 	_bola_no.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# ------------------------------------------------------------------ como funciona (primeira vez)
+
+## Páginas do "como funciona" do primeiro racha.
+static func paginas_tutorial() -> Array:
+	var toque := Tutorial.no_toque()
+	return [
+		{"titulo": "CHUTA RISCANDO", "desenho": _tut_chute,
+			"linhas": ["Risca da bola até o gol para chutar." if toque else "Clica na bola e arrasta até o gol.",
+				"A bola vai para onde o risco termina.",
+				"Risco rápido é chute forte."]},
+		{"titulo": "CURVA E CAVADINHA", "desenho": _tut_curva,
+			"linhas": ["Risco torto faz a bola fazer curva.",
+				"Risco em arco, subindo e descendo,", "é cavadinha por cima do goleiro."]},
+		{"titulo": "TOCA PRO COLEGA", "desenho": _tut_passe,
+			"linhas": ["Arrasta da bola até um colega para tocar." if toque else "Arrasta da bola até um colega: é passe.",
+				"Em arco, o passe vai pelo alto.",
+				"Olho no zagueiro no meio do caminho."]},
+		{"titulo": "MANDA CORRER", "desenho": _tut_corrida,
+			"linhas": [("Toca" if toque else "Clica") + " num colega e depois num lugar:",
+				"ele corre pra lá. Aí é só tocar nele",
+				"e chutar de primeira. Isso é tabela."]},
+		{"titulo": "PÊNALTI CONTRA", "desenho": _tut_penalti,
+			"linhas": [("Toca" if toque else "Clica") + " no canto antes do chute.",
+				"Pulou no canto certo? Pode pegar.",
+				"Treinar o goleiro aumenta a chance."]},
+	]
+
+
+static func _tut_fundo(ci: CanvasItem, area: Rect2) -> Rect2:
+	ci.draw_rect(area, COR_GRAMA, true)
+	for k in 6:
+		if k % 2 == 0:
+			ci.draw_rect(Rect2(area.position.x, area.position.y + k * area.size.y / 6.0, area.size.x, area.size.y / 6.0), COR_GRAMA_ESC, true)
+	# gol lá em cima, em perspectiva simples
+	var gol := Rect2(area.get_center().x - 190, area.position.y + 40, 380, 130)
+	for i in 9:
+		var x := lerpf(gol.position.x, gol.end.x, i / 8.0)
+		ci.draw_line(Vector2(x, gol.position.y), Vector2(x, gol.end.y), Color(1, 1, 1, 0.35), 2.0)
+	for i in 4:
+		var y := lerpf(gol.position.y, gol.end.y, i / 3.0)
+		ci.draw_line(Vector2(gol.position.x, y), Vector2(gol.end.x, y), Color(1, 1, 1, 0.35), 2.0)
+	ci.draw_line(gol.position, Vector2(gol.position.x, gol.end.y), Color.WHITE, 9.0)
+	ci.draw_line(Vector2(gol.end.x, gol.position.y), gol.end, Color.WHITE, 9.0)
+	ci.draw_line(gol.position + Vector2(-4, 0), Vector2(gol.end.x + 4, gol.position.y), Color.WHITE, 9.0)
+	ci.draw_line(Vector2(area.position.x, gol.end.y), Vector2(area.end.x, gol.end.y), Color(COR_GIZ, 0.8), 4.0)
+	return gol
+
+
+static func _tut_boneco(ci: CanvasItem, p: Vector2, cor: Color, pulo: float = 0.0) -> void:
+	ci.draw_set_transform(p, pulo, Vector2(1.0, 0.3))
+	ci.draw_circle(Vector2(0, 0), 30.0, Color(0, 0, 0, 0.25))
+	ci.draw_set_transform(p, pulo, Vector2.ONE)
+	ci.draw_rect(Rect2(-20, -78, 40, 52), Texto.TINTA, true)
+	ci.draw_rect(Rect2(-16, -74, 32, 44), cor, true)
+	ci.draw_line(Vector2(-9, -28), Vector2(-11, 0), Texto.TINTA, 8.0)
+	ci.draw_line(Vector2(9, -28), Vector2(11, 0), Texto.TINTA, 8.0)
+	ci.draw_circle(Vector2(0, -96), 21.0, Texto.TINTA)
+	ci.draw_circle(Vector2(0, -96), 17.0, Color("#c98d5a"))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+static func _tut_bola(ci: CanvasItem, p: Vector2, r: float = 16.0) -> void:
+	ci.draw_circle(p, r + 3.0, Texto.TINTA)
+	ci.draw_circle(p, r, Color.WHITE)
+	ci.draw_circle(p, r * 0.35, Texto.TINTA)
+
+
+static func _tut_dedo(ci: CanvasItem, p: Vector2, apertado: bool) -> void:
+	var r := 30.0 if apertado else 34.0
+	ci.draw_circle(p + Vector2(6, 8), r, Color(0, 0, 0, 0.25))
+	ci.draw_circle(p, r, Texto.TINTA)
+	ci.draw_circle(p, r - 6.0, Color("#f0c9a0") if apertado else Color("#e3b88c"))
+	if apertado:
+		ci.draw_arc(p, r + 14.0, 0.0, TAU, 32, Color(COR_NOS, 0.8), 5.0, true)
+
+
+static func _tut_risco(ci: CanvasItem, pts: PackedVector2Array, ate: float) -> Vector2:
+	var n := int(clampf(ate, 0.0, 1.0) * (pts.size() - 1))
+	for i in range(1, n + 1):
+		ci.draw_line(pts[i - 1], pts[i], Color(1, 1, 1, 0.85), 10.0, true)
+	return pts[n]
+
+
+static func _tut_bezier(a: Vector2, c: Vector2, b: Vector2, n: int = 30) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in n + 1:
+		var k := float(i) / n
+		pts.append(a.lerp(c, k).lerp(c.lerp(b, k), k))
+	return pts
+
+
+static func _tut_chute(ci: CanvasItem, area: Rect2, t: float) -> void:
+	var gol := _tut_fundo(ci, area)
+	var bola := Vector2(area.get_center().x - 60, area.end.y - 90)
+	var alvo := gol.position + Vector2(gol.size.x * 0.85, gol.size.y * 0.35)
+	var ciclo := fmod(t, 3.0)
+	_tut_boneco(ci, Vector2(area.get_center().x + 190, gol.end.y + 10), COR_ELES)
+	var linha := _tut_bezier(bola, (bola + alvo) * 0.5, alvo)
+	if ciclo < 1.0:
+		var dedo := _tut_risco(ci, linha, ciclo)
+		_tut_bola(ci, bola)
+		_tut_dedo(ci, dedo, true)
+	elif ciclo < 1.8:
+		var k := (ciclo - 1.0) / 0.8
+		_tut_bola(ci, linha[int(k * (linha.size() - 1))], lerpf(16.0, 10.0, k))
+	else:
+		_tut_bola(ci, alvo, 10.0)
+		Tutorial.escrever(ci, "GOL!", area.get_center() + Vector2(0, 40), 90, COR_NOS, Texto.LUCKIEST, 12)
+
+
+static func _tut_curva(ci: CanvasItem, area: Rect2, t: float) -> void:
+	var gol := _tut_fundo(ci, area)
+	var curva := fmod(t, 6.0) < 3.0
+	var ciclo := fmod(t, 3.0)
+	var bola := Vector2(area.get_center().x, area.end.y - 90)
+	var alvo := gol.position + Vector2(gol.size.x * (0.15 if curva else 0.5), gol.size.y * (0.4 if curva else 0.2))
+	var meio := (bola + alvo) * 0.5 + (Vector2(240, 0) if curva else Vector2(0, -160))
+	var linha := _tut_bezier(bola, meio, alvo)
+	_tut_boneco(ci, Vector2(area.get_center().x + (30 if curva else 0), gol.end.y + 6), COR_ELES)
+	Tutorial.escrever(ci, "CURVA" if curva else "CAVADINHA", area.position + Vector2(150, area.size.y - 30), 46, Texto.CREME, Texto.LUCKIEST, 8)
+	if ciclo < 1.0:
+		_tut_bola(ci, bola)
+		_tut_dedo(ci, _tut_risco(ci, linha, ciclo), true)
+	else:
+		var k := clampf((ciclo - 1.0) / 0.9, 0.0, 1.0)
+		var p := linha[int(k * (linha.size() - 1))]
+		if not curva:
+			ci.draw_set_transform(p + Vector2(0, 60.0 * sin(k * PI)), 0.0, Vector2(1.0, 0.35))
+			ci.draw_circle(Vector2.ZERO, 14.0, Color(0, 0, 0, 0.3))
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_tut_bola(ci, p, lerpf(16.0, 10.0, k))
+
+
+static func _tut_passe(ci: CanvasItem, area: Rect2, t: float) -> void:
+	_tut_fundo(ci, area)
+	var ciclo := fmod(t, 3.0)
+	var eu := Vector2(area.position.x + 170, area.end.y - 60)
+	var colega := Vector2(area.end.x - 170, area.end.y - 210)
+	var zagueiro := Vector2(area.get_center().x, area.end.y - 250)
+	_tut_boneco(ci, zagueiro, COR_ELES)
+	_tut_boneco(ci, eu, COR_NOS)
+	_tut_boneco(ci, colega, COR_NOS)
+	var bola := eu + Vector2(30, -6)
+	var linha := _tut_bezier(bola, (bola + colega) * 0.5 + Vector2(0, -120), colega + Vector2(-20, -10))
+	if ciclo < 1.0:
+		_tut_bola(ci, bola)
+		_tut_dedo(ci, _tut_risco(ci, linha, ciclo), true)
+	elif ciclo < 1.8:
+		_tut_bola(ci, linha[int((ciclo - 1.0) / 0.8 * (linha.size() - 1))])
+	else:
+		_tut_bola(ci, colega + Vector2(-20, -10))
+		ci.draw_arc(colega + Vector2(0, -50), 70.0, 0.0, TAU, 32, COR_NOS, 6.0, true)
+
+
+static func _tut_corrida(ci: CanvasItem, area: Rect2, t: float) -> void:
+	var gol := _tut_fundo(ci, area)
+	var ciclo := fmod(t, 4.0)
+	var eu := Vector2(area.position.x + 180, area.end.y - 70)
+	var de := Vector2(area.end.x - 190, area.end.y - 110)
+	var ate := Vector2(gol.get_center().x + 80, gol.end.y + 140)
+	var k := clampf((ciclo - 1.4) / 1.0, 0.0, 1.0)
+	var colega := de.lerp(ate, k)
+	_tut_boneco(ci, eu, COR_NOS)
+	_tut_bola(ci, eu + Vector2(30, -6))
+	_tut_boneco(ci, colega, COR_NOS)
+	if ciclo < 0.6:
+		_tut_dedo(ci, de + Vector2(0, -50), true)
+		ci.draw_arc(de + Vector2(0, -50), 70.0, 0.0, TAU, 32, COR_NOS, 6.0, true)
+	elif ciclo < 1.4:
+		ci.draw_arc(de + Vector2(0, -50), 70.0, 0.0, TAU, 32, COR_NOS, 6.0, true)
+		_tut_dedo(ci, ate, true)
+	if ciclo >= 0.6 and ciclo < 2.6:
+		var n := 14
+		for i in n:
+			if i % 2 == 0:
+				ci.draw_line(de.lerp(ate, float(i) / n), de.lerp(ate, float(i + 1) / n), Color(COR_NOS, 0.8), 6.0)
+		ci.draw_line(ate + Vector2(-16, -8), ate + Vector2(16, 8), COR_NOS, 6.0)
+		ci.draw_line(ate + Vector2(-16, 8), ate + Vector2(16, -8), COR_NOS, 6.0)
+	if ciclo >= 2.6:
+		Tutorial.escrever(ci, "AGORA TOCA!", area.get_center() + Vector2(0, 60), 60, COR_NOS, Texto.LUCKIEST, 10)
+
+
+static func _tut_penalti(ci: CanvasItem, area: Rect2, t: float) -> void:
+	ci.draw_rect(area, COR_GRAMA, true)
+	var ciclo := fmod(t, 3.2)
+	var canto := int(fmod(t / 3.2, 3.0))
+	# visto de trás do nosso gol: três cantos para escolher
+	var gol := Rect2(area.position.x + 80, area.position.y + 70, area.size.x - 160, 330)
+	for z in 3:
+		var r := Rect2(gol.position.x + z * gol.size.x / 3.0, gol.position.y, gol.size.x / 3.0, gol.size.y)
+		var aceso := ciclo < 1.2 and z == canto
+		ci.draw_rect(r.grow(-6), Color(COR_NOS, 0.45 if aceso else 0.18), true)
+		ci.draw_rect(r.grow(-6), COR_NOS, false, 4.0)
+	ci.draw_line(gol.position, Vector2(gol.position.x, gol.end.y), Color.WHITE, 10.0)
+	ci.draw_line(Vector2(gol.end.x, gol.position.y), gol.end, Color.WHITE, 10.0)
+	ci.draw_line(gol.position, Vector2(gol.end.x, gol.position.y), Color.WHITE, 10.0)
+	var batedor := Vector2(area.get_center().x, area.end.y - 30)
+	_tut_boneco(ci, batedor, COR_ELES)
+	var centro_canto := Vector2(gol.position.x + (canto + 0.5) * gol.size.x / 3.0, gol.get_center().y)
+	if ciclo < 1.2:
+		_tut_boneco(ci, Vector2(gol.get_center().x, gol.end.y - 10), COR_NOS)
+		_tut_bola(ci, batedor + Vector2(0, -150))
+		_tut_dedo(ci, centro_canto, ciclo > 0.5)
+	else:
+		var k := clampf((ciclo - 1.2) / 0.4, 0.0, 1.0)
+		var lado := float(canto - 1)
+		var pos := Vector2(gol.get_center().x, gol.end.y - 10).lerp(Vector2(centro_canto.x, gol.end.y - 60), k)
+		_tut_boneco(ci, pos, COR_NOS, lado * 1.1 * k)
+		_tut_bola(ci, (batedor + Vector2(0, -150)).lerp(centro_canto + Vector2(lado * 30.0, 0), k), lerpf(16.0, 22.0, k))
+		if ciclo > 1.8:
+			Tutorial.escrever(ci, "PEGOU!", area.get_center() + Vector2(0, 140), 80, COR_NOS, Texto.LUCKIEST, 12)
