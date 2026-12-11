@@ -625,81 +625,81 @@
  },
  "jogadores/deyverson_celebrate_d": {
   "ax": 87,
-  "ay": 305,
-  "h": 313,
+  "ay": 262,
+  "h": 270,
   "w": 174
  },
  "jogadores/deyverson_celebrate_e": {
   "ax": 87,
-  "ay": 305,
-  "h": 313,
+  "ay": 262,
+  "h": 270,
   "w": 174
  },
  "jogadores/deyverson_juggle_d": {
   "ax": 92,
-  "ay": 305,
-  "h": 313,
+  "ay": 262,
+  "h": 270,
   "w": 184
  },
  "jogadores/deyverson_juggle_e": {
   "ax": 92,
-  "ay": 305,
-  "h": 313,
+  "ay": 262,
+  "h": 270,
   "w": 184
  },
  "jogadores/deyverson_lifted_d": {
   "ax": 80,
-  "ay": 305,
-  "h": 340,
+  "ay": 262,
+  "h": 297,
   "w": 160
  },
  "jogadores/deyverson_parado_d": {
-  "ax": 70,
-  "ay": 305,
-  "h": 313,
-  "w": 140
+  "ax": 59,
+  "ay": 262,
+  "h": 270,
+  "w": 118
  },
  "jogadores/deyverson_parado_e": {
-  "ax": 70,
-  "ay": 305,
-  "h": 313,
-  "w": 140
+  "ax": 59,
+  "ay": 262,
+  "h": 270,
+  "w": 118
  },
  "jogadores/deyverson_run2_d": {
-  "ax": 70,
-  "ay": 305,
-  "h": 313,
-  "w": 142
+  "ax": 59,
+  "ay": 262,
+  "h": 270,
+  "w": 131
  },
  "jogadores/deyverson_run2_e": {
   "ax": 72,
-  "ay": 305,
-  "h": 313,
-  "w": 142
+  "ay": 262,
+  "h": 270,
+  "w": 131
  },
  "jogadores/deyverson_run_d": {
   "ax": 73,
-  "ay": 305,
-  "h": 314,
-  "w": 143
+  "ay": 262,
+  "h": 271,
+  "w": 132
  },
  "jogadores/deyverson_run_e": {
-  "ax": 70,
-  "ay": 305,
-  "h": 314,
-  "w": 143
+  "ax": 59,
+  "ay": 262,
+  "h": 271,
+  "w": 132
  },
  "jogadores/deyverson_stand_d": {
-  "ax": 70,
-  "ay": 305,
-  "h": 313,
-  "w": 140
+  "ax": 59,
+  "ay": 262,
+  "h": 270,
+  "w": 118
  },
  "jogadores/deyverson_stand_e": {
-  "ax": 70,
-  "ay": 305,
-  "h": 313,
-  "w": 140
+  "ax": 59,
+  "ay": 262,
+  "h": 270,
+  "w": 118
  },
  "jogadores/diego_souza_celebrate_d": {
   "ax": 97,
@@ -2371,111 +2371,111 @@
  },
  "racha/deyverson_cabeceio_d": {
   "ax": 63,
-  "ay": 214,
-  "h": 218,
+  "ay": 184,
+  "h": 188,
   "w": 126
  },
  "racha/deyverson_cabeceio_e": {
   "ax": 63,
-  "ay": 214,
-  "h": 218,
+  "ay": 184,
+  "h": 188,
   "w": 126
  },
  "racha/deyverson_chute_d": {
   "ax": 73,
-  "ay": 214,
-  "h": 221,
+  "ay": 184,
+  "h": 191,
   "w": 153
  },
  "racha/deyverson_chute_e": {
   "ax": 80,
-  "ay": 214,
-  "h": 221,
+  "ay": 184,
+  "h": 191,
   "w": 153
  },
  "racha/deyverson_comemora_d": {
   "ax": 61,
-  "ay": 214,
-  "h": 221,
+  "ay": 184,
+  "h": 191,
   "w": 122
  },
  "racha/deyverson_comemora_e": {
   "ax": 61,
-  "ay": 214,
-  "h": 221,
+  "ay": 184,
+  "h": 191,
   "w": 122
  },
  "racha/deyverson_goleiro_d": {
   "ax": 71,
-  "ay": 214,
-  "h": 221,
+  "ay": 184,
+  "h": 191,
   "w": 142
  },
  "racha/deyverson_goleiro_e": {
   "ax": 71,
-  "ay": 214,
-  "h": 221,
+  "ay": 184,
+  "h": 191,
   "w": 142
  },
  "racha/deyverson_mergulho_d": {
   "ax": 52,
-  "ay": 214,
-  "h": 221,
+  "ay": 191,
+  "h": 198,
   "w": 104
  },
  "racha/deyverson_mergulho_e": {
   "ax": 52,
-  "ay": 214,
-  "h": 221,
+  "ay": 191,
+  "h": 198,
   "w": 104
  },
  "racha/deyverson_parado_d": {
-  "ax": 50,
-  "ay": 214,
-  "h": 221,
-  "w": 100
+  "ax": 42,
+  "ay": 184,
+  "h": 191,
+  "w": 84
  },
  "racha/deyverson_parado_e": {
-  "ax": 50,
-  "ay": 214,
-  "h": 221,
-  "w": 100
+  "ax": 42,
+  "ay": 184,
+  "h": 191,
+  "w": 84
  },
  "racha/deyverson_passe_d": {
   "ax": 73,
-  "ay": 214,
-  "h": 221,
+  "ay": 184,
+  "h": 191,
   "w": 146
  },
  "racha/deyverson_passe_e": {
   "ax": 73,
-  "ay": 214,
-  "h": 221,
+  "ay": 184,
+  "h": 191,
   "w": 146
  },
  "racha/deyverson_run2_d": {
-  "ax": 50,
-  "ay": 214,
-  "h": 221,
-  "w": 101
+  "ax": 42,
+  "ay": 184,
+  "h": 191,
+  "w": 93
  },
  "racha/deyverson_run2_e": {
   "ax": 51,
-  "ay": 214,
-  "h": 221,
-  "w": 101
+  "ay": 184,
+  "h": 191,
+  "w": 93
  },
  "racha/deyverson_run_d": {
   "ax": 52,
-  "ay": 214,
-  "h": 221,
-  "w": 102
+  "ay": 184,
+  "h": 191,
+  "w": 94
  },
  "racha/deyverson_run_e": {
-  "ax": 50,
-  "ay": 214,
-  "h": 221,
-  "w": 102
+  "ax": 42,
+  "ay": 184,
+  "h": 191,
+  "w": 94
  },
  "racha/diego_souza_cabeceio_d": {
   "ax": 70,

@@ -160,7 +160,11 @@ def _mascaras(nome, corpo_por_padrao, w, h):
 def jogadores():
     """No campo, cada boleiro com a camisa de sempre (a do clube dele)."""
     poses = ["parado", "stand", "run", "run2", "juggle", "celebrate"]
+    tiers = _tiers()
     for gid, chave in CHAVES.items():
+        # número da camisa = nível do boleiro (Léo Pelé 1, Obina 2...), o Enzo pediu assim
+        kit = dict(PLAYERS[chave])
+        kit["num"] = str(tiers[gid])
         trabalhos = []
         for pose in poses:
             real = POSE_PARADO[chave] if pose == "parado" else pose
@@ -168,7 +172,7 @@ def jogadores():
                 trabalhos.append((f"jogadores/{gid}_{pose}_{lado}", dict(pose=real, flip=flip, look=0.5)))
         trabalhos.append((f"jogadores/{gid}_lifted_d", dict(pose="lifted", flip=False, look=-0.6)))
         for nome, kw in trabalhos:
-            corpo = player(chave, 300, 440, 1.0, kw["pose"], kw["flip"], sw=6, look=kw["look"])
+            corpo = player(kit, 300, 440, 1.0, kw["pose"], kw["flip"], sw=6, look=kw["look"])
             render(nome, corpo, 600, 520, ancora=(300, 440))
 
 

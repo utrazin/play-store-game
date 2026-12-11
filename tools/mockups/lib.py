@@ -99,34 +99,37 @@ def coin(x, y, r, sw=4, tilt=1.0):
 
 PLAYERS = {
     # Léo Pelé: o apelido veio da semelhança com o Pelé. Pele escura, cabelo bem rente,
-    # nariz largo e sorrisão aberto. Lateral do Fluminense, camisa 6.
+    # nariz largo e sorrisão aberto. Lateral do São Paulo: camisa branca com a faixa
+    # vermelha, branca e preta no peito (o visual das fotos mais conhecidas dele).
     "leo": dict(nome="LÉO PELÉ", skin="#5e3620", hair="#141010",
-                shirt="#7b1e2b", pattern=("stripes", ["#7b1e2b", "#ffffff", "#1f6b3a"]),
-                shorts="#ffffff", socks="#7b1e2b", boots="#ffffff", num="6", build="slim",
+                shirt="#ffffff", pattern=("band", ["#ffffff", "#e4002b", "#ffffff", "#111111"]),
+                shorts="#ffffff", socks="#ffffff", boots="#111111", num="1", build="slim",
+                trim="#e4002b", sock_band="#e4002b", shorts_stripe="#e4002b", num_color="#e4002b",
                 extra=[],
                 f=dict(head="round", hs=1.0, wr=1.02, eyes="big", es=0.36, brows="thin", nose="wide",
                        mouth="grin", ear=1.05, hair="cropped", hl=0.62)),
     # Obina: pele bem escura, cabeça raspada, orelhas de abano, sorrisão com janelinha, faixa na testa.
     "obina": dict(nome="OBINA", skin="#3e2316", hair="#0d0d0d",
                   shirt="#c8102e", pattern=("hoops", ["#c8102e", "#111111"]),
-                  shorts="#ffffff", socks="#111111", boots="#f2c200", num="9", build="chunky",
+                  shorts="#ffffff", socks="#111111", boots="#f2c200", num="2", build="chunky",
                   extra=["headband"],
                   f=dict(head="long", hs=1.04, wr=0.88, eyes="dots", es=0.34, brows="thick", nose="wide",
                          mouth="toothy", ear=1.55, hair="shaved", hl=0.62)),
     # Walter: o centroavante gordinho. Pele morena escura, cabeça de pera, bochecha, papada, olho de sono.
+    # Camisa do Goiás, onde foi artilheiro: verde vivo com gola branca, calção branco.
     "walter": dict(nome="WALTER", skin="#5a3520", hair="#151515",
-                   shirt="#1d4f91", pattern=("solid", []), shorts="#1d4f91", socks="#ffffff",
-                   boots="#ff6a00", num="18", build="round", extra=["stubble", "double_chin"],
+                   shirt="#00a650", pattern=("solid", []), shorts="#ffffff", socks="#00a650",
+                   boots="#ff6a00", num="3", trim="#ffffff", build="round", extra=["stubble", "double_chin"],
                    f=dict(head="pear", hs=1.06, wr=1.12, eyes="sleepy", es=0.3, brows="thin", nose="button",
                           mouth="smile", ear=0.9, hair="cropped", hl=0.86)),
-    # Deyverson: pele parda, cacho descolorido em cima com a lateral na máquina, barba,
-    # braço tatuado, olho arregalado e língua de fora (adora ser o centro das atenções).
-    "deyverson": dict(nome="DEYVERSON", skin="#9a6440", hair="#1c120b",
+    # Deyverson: o do Palmeiras. Cabeça raspada pintada de loiro platinado, pele parda clara,
+    # barbicha, braço tatuado, olho arregalado e língua de fora (adora ser o centro das atenções).
+    "deyverson": dict(nome="DEYVERSON", skin="#c8946a", hair="#f1dd7a",
                       shirt="#006437", pattern=("solid", []), shorts="#ffffff", socks="#006437",
-                      boots="#e4002b", num="16", build="slim", extra=["stubble", "goatee", "tattoo"],
+                      boots="#e4002b", num="4", build="slim", extra=["stubble", "goatee", "tattoo"],
+                      trim="#ffffff", brow_col="#6b4a2a",
                       f=dict(head="long", hs=0.98, wr=0.82, eyes="crazy", es=0.36, brows="raised", nose="long",
-                             mouth="tongue", ear=1.0, hair="twotone", hl=0.7, hl2=0.62, top_col="#f2d16b",
-                             top_curls=True)),
+                             mouth="tongue", ear=1.0, hair="buzz", hl=0.7)),
     # Gabigol: pele parda, topo curto platinado com a lateral na régua, barba natural,
     # risquinho na sobrancelha, brinco e braço tatuado. Sorriso de canto, marrento.
     "gabigol": dict(nome="GABIGOL", skin="#a26a43", hair="#17100b",
@@ -138,32 +141,35 @@ PLAYERS = {
     # Hulk: pele morena, cabelo preto curtinho, barba rala, cabecinha em corpo gigante, braço enorme.
     "hulk": dict(nome="HULK", skin="#9c6640", hair="#111111",
                  shirt="#111111", pattern=("stripes", ["#111111", "#ffffff"]), shorts="#111111",
-                 socks="#111111", boots="#39ff14", num="7", build="muscle", extra=["chinstrap"],
+                 socks="#111111", boots="#39ff14", num="10", build="muscle", extra=["chinstrap"],
                  f=dict(head="bean", hs=0.82, wr=1.24, eyes="dots", es=0.3, brows="angry", nose="wide",
                         mouth="grit", ear=0.85, hair="buzz", hl=0.72)),
     # Cássio: goleirão branco e altíssimo, queixo comprido, olho fino e calmo, cabelo escuro curto, barba rala.
+    # Com a camisa do Corinthians, onde virou o gigante do Mundial: branca, calção preto.
     "cassio": dict(nome="CÁSSIO", skin="#efcaa6", hair="#2b1b10",
-                   shirt="#3a3a3a", pattern=("solid", []), shorts="#3a3a3a", socks="#3a3a3a",
-                   boots="#ff6a00", num="12", build="tall", extra=["gloves", "stubble", "goatee"],
+                   shirt="#ffffff", pattern=("solid", []), shorts="#111111", socks="#ffffff",
+                   boots="#ff6a00", num="6", trim="#111111", sock_band="#111111", num_color="#ffffff", build="tall", extra=["gloves", "stubble", "goatee"],
                    f=dict(head="long", hs=1.0, wr=0.9, eyes="narrow", es=0.34, brows="thin", nose="long",
                           mouth="smile", ear=1.1, hair="slick", hl=0.5, sd=0.1)),
     # Diego Souza: pele morena clara, cabeção quadrado, cabelo na máquina, sobrancelha grossa, barba cheia, sério.
+    # Com a camisa do Vasco (o time do coração, campeão da Copa do Brasil 2011): preta com a faixa branca.
     "diego": dict(nome="DIEGO SOUZA", skin="#b27b50", hair="#1b1b1b",
-                  shirt="#0a2a66", pattern=("stripes", ["#0a2a66", "#55a8e0"]), shorts="#0a2a66",
-                  socks="#0a2a66", boots="#111111", num="10", build="chunky", extra=["beard"],
+                  shirt="#111111", pattern=("sash", ["#111111", "#ffffff"]), shorts="#111111",
+                  socks="#111111", boots="#ffffff", num="5", trim="#ffffff", build="chunky", extra=["beard"],
                   f=dict(head="square", hs=1.12, wr=1.06, eyes="narrow", es=0.34, brows="thick", nose="big",
                          mouth="flat", ear=1.0, hair="shaved", hl=0.62, sd=0.2)),
     # Felipe Melo: branco, cabelo escuro curto, barba preta cheia, braço todo tatuado,
     # sobrancelha brava e boca gritando (o volante pilhado).
+    # Com a tricolor do Fluminense, campeão da Libertadores de 2023.
     "felipe": dict(nome="FELIPE MELO", skin="#e0b087", hair="#171210",
-                   shirt="#7b1e2b", pattern=("solid", []), shorts="#1f6b3a", socks="#7b1e2b",
-                   boots="#111111", num="30", build="normal", extra=["beard", "tattoo"],
+                   shirt="#7b1e2b", pattern=("stripes", ["#7b1e2b", "#ffffff", "#1f6b3a"]), shorts="#ffffff",
+                   socks="#ffffff", boots="#111111", num="7", build="normal", extra=["beard", "tattoo"],
                    f=dict(head="square", hs=1.0, wr=1.02, eyes="angry", es=0.33, brows="angry", nose="big",
                           mouth="shout", ear=0.95, hair="buzz", hl=0.7, sd=0.0)),
     # Fred: pele clara, testa grande com entradas, narigão, o bigode famoso e barba, sorrisão.
     "fred": dict(nome="FRED", skin="#e2b38e", hair="#2e1d10",
                  shirt="#7b1e2b", pattern=("stripes", ["#7b1e2b", "#ffffff", "#1f6b3a"]),
-                 shorts="#ffffff", socks="#ffffff", boots="#ffffff", num="9", build="normal",
+                 shorts="#ffffff", socks="#ffffff", boots="#ffffff", num="8", build="normal",
                  extra=["mustache", "beard", "bags"],
                  f=dict(head="egg", hs=1.06, wr=1.0, eyes="sleepy", es=0.34, brows="thick", nose="big",
                         mouth="grin", ear=1.05, hair="receding", hl=0.8, sd=0.15)),
@@ -469,6 +475,10 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
                        f'<rect x="-90" y="{mid}" width="90" height="80" fill="{cols[1]}"/>')
         elif kind == "yoke":
             out.append(f'<rect x="-90" y="{sh_y-20}" width="180" height="{(hip-sh_y)*0.38+20}" fill="{cols[1]}"/>')
+        elif kind == "band":
+            # faixa horizontal de três cores no peito (a do São Paulo)
+            for i, c in enumerate(cols[1:4]):
+                out.append(f'<rect x="-90" y="{sh_y+16+i*7}" width="180" height="7" fill="{c}"/>')
         elif kind == "chevron":
             out.append(f'<path d="M {-hw-10} {sh_y-14} L {-hw+12} {sh_y-14} L 0 {sh_y+26} L {hw-12} {sh_y-14} L {hw+10} {sh_y-14} L 0 {sh_y+46} Z" fill="{cols[1]}"/>')
         # sombra lateral do tronco

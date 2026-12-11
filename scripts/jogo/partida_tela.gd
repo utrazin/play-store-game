@@ -1807,8 +1807,8 @@ func _desenhar_vs(_cx0: float) -> void:
 	# sombra dos boleiros na faixa amarela
 	var piso := y0 + h * 0.735
 	for i in 3:
-		for lado2 in [-1.0, 1.0]:
-			var px2 := x0 + w * 0.5 + lado2 * (380.0 - i * 120.0)
+		for lado2: float in [-1.0, 1.0]:
+			var px2: float = x0 + w * 0.5 + lado2 * (380.0 - i * 120.0)
 			_telas.draw_set_transform_matrix(_xf_cartaz() * Transform2D(0.0, Vector2(1.0, 0.28), 0.0, Vector2(px2, piso)))
 			_telas.draw_circle(Vector2.ZERO, 46.0, Color(0, 0, 0, 0.18))
 	_telas.draw_set_transform_matrix(_xf_cartaz())
