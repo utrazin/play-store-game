@@ -87,7 +87,25 @@
   na Peneira, no time e na árvore. Textos vazando: zero.
 - Ainda não testado em aparelho de verdade: o teclado do APK.
 
+## 11. Estágio 2: o Estádio brasileiro
+
+- **Como sobe:** juntar os dois craques do topo da Várzea (dois Hulk-paródia, nível 10) vira o primeiro craque do
+  Estádio (nível 11). Abre uma festa com papel picado e depois a pergunta: **qual time sobe?** Dá para ficar com o time
+  montado na Várzea ou vestir a camisa de um dos 20 clubes da Série A 2027.
+- **Clubes de mentirinha:** nome pelo apelido (Rubro-Negro Carioca, Alviverde Paulistano, Galo das Gerais...), cores e
+  forma do escudo que lembram o clube, montados com as mesmas peças do Monte seu time. Nada de escudo ou nome
+  registrado. A lista da Série A 2027 saiu de uma notícia sobre quem caiu e quem subiu em 2026.
+- **O estádio muda tudo em volta:** gramado listrado com torcida, refletores e placas de patrocinador inventadas
+  (Pastel da Tia, Guaraná Folia); a vaquinha vira um cofre de aço; o placar de madeira vira placar eletrônico com
+  números de LED que viram como plaquinha de aeroporto; a Kombi fica verde e branca, sem ferrugem, "Olheiro Pro".
+- **Os 10 do Estádio:** desenhados no mesmo traço dos da Várzea, cada um com o jeito que a torcida lembra (a faixa do
+  Ronaldinho, a careca do Roberto Carlos, o cabelo do Taffarel...), com todas as poses do campo e do racha.
+- **Botão Estágios:** uma placa por estágio, com quanto o campo de lá rende por segundo. Quem fica na Várzea continua
+  jogando e rendendo enquanto você está no Estádio. A Noite europeia aparece com cadeado.
+- **Racha no Estádio:** os rivais são os clubes da Série A. Se a camisa do rival bate com a sua, ele joga com a
+  segunda camisa.
+- **Save:** cada estágio guarda o próprio campo. Save antigo (só Várzea) continua valendo.
+
 ## Próximo episódio
 
-- Estágio 2 (Estádio brasileiro), com os temas de cada estágio (a vaquinha vira cofre, o placar e a Kombi evoluem) e a
-  escolha do time na subida.
+- Estágio 3 (Noite europeia), com os clubes de lá na subida, e a tela final do Pelé.

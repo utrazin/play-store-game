@@ -53,7 +53,7 @@ func abrir(resposta: Callable) -> void:
 		var f := GameData.estagio_faixa(id)
 		var liberado := id <= Estado.estagio_max and GameData.estagio_pronto(id)
 		var cor_txt := Texto.CREME
-		_rot(String(e["nome"]).to_upper(), Texto.BOWLBY, 56, cor_txt, Vector2(r.position.x + 330 + 270, r.position.y + 100), 10, 540.0)
+		_rot(String(e["nome"]).to_upper(), Texto.BOWLBY, 50, cor_txt, Vector2(r.position.x + 330 + 270, r.position.y + 100), 10, 540.0)
 		_rot("níveis %d a %d" % [f[0], f[1]], Texto.KALAM, 34, cor_txt, Vector2(r.position.x + 600, r.position.y + 152), 8, 540.0)
 		var linha := ""
 		if id == Estado.estagio:
