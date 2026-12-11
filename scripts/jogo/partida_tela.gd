@@ -1004,7 +1004,7 @@ func _passo_penalti_deles() -> void:
 
 
 func _fim_do_penalti() -> void:
-	var nosso := _atores.size() > 0 and _com_bola >= 0 and _atores[_com_bola]["lado"] == "nos"
+	var nosso: bool = _atores.size() > 0 and _com_bola >= 0 and _atores[_com_bola]["lado"] == "nos"
 	if _com_bola < 0:
 		nosso = _pen_nos.size() <= _pen_eles.size()
 	var gol := _resultado == "gol"
@@ -1061,7 +1061,7 @@ func _atualizar_hud() -> void:
 	_por(_l_nome_eles, Vector2(cx + 250, topo + 108))
 	_l_placar.text = "%d x %d" % [_nos, _eles]
 	_por(_l_placar, Vector2(cx, topo + 146))
-	var em_pen := fase in [Fase.PEN_INTRO, Fase.PEN_NOS, Fase.PEN_ELES, Fase.PEN_BOLA]
+	var em_pen: bool = fase in [Fase.PEN_INTRO, Fase.PEN_NOS, Fase.PEN_ELES, Fase.PEN_BOLA]
 	_l_minuto.text = "PÊNALTIS" if em_pen else "%d'" % _minuto
 	_por(_l_minuto, Vector2(cx, topo + 196))
 	_por(_l_dica1, Vector2(cx, _y(0.905)))
@@ -1153,7 +1153,7 @@ func _tracejado(a: Vector2, b: Vector2, cor: Color, larg: float) -> void:
 # ------------------------------------------------------------------ desenho: telas cheias
 
 func _draw() -> void:
-	var cheia := fase in [Fase.VS, Fase.SIMULANDO, Fase.RESULTADO]
+	var cheia: bool = fase in [Fase.VS, Fase.SIMULANDO, Fase.RESULTADO]
 	if cheia:
 		draw_rect(area_tela, Color(0.06, 0.03, 0.01, 0.92 * _escuro), true)
 
