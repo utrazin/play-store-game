@@ -83,7 +83,9 @@ static func _evento(nome: String, d: Dictionary) -> String:
 		"poder":
 			return "pegou o poder %s" % String(GameData.poder(String(d.get("tipo", ""))).get("nome", d.get("tipo", "")))
 		"peneira":
-			return "Peneira: %s (nível %d), %d acertos" % [_nome(int(d.get("tier", 1))), int(d.get("tier", 1)), int(d.get("acertos", 0))]
+			var degraus: Array = d.get("escada", [])
+			return "Peneira: trouxe %s (nível %d), %d acertos | escada %s" % [_nome(int(d.get("tier", 1))),
+				int(d.get("tier", 1)), int(d.get("acertos", 0)), _lista(degraus)]
 	return nome
 
 

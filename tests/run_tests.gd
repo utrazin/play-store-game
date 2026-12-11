@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_testar_poderes()
 	_testar_relatorio()
 	_testar_rumo()
+	_testar_peneira()
 	if _falhas == 0:
 		print("OK: todos os testes passaram")
 	else:
@@ -273,3 +274,35 @@ func _testar_rumo() -> void:
 			bom += 1
 	_checar(bom >= 38, "ponto livre quase sempre tem caminho limpo (%d de 40)" % bom)
 	b.free()
+
+
+func _testar_peneira() -> void:
+	var P: GDScript = load("res://scripts/logica/peneira.gd")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var vistas := {}
+	var ok_teto := true
+	var ok_ordem := true
+	for i in 60:
+		var e: Array[int] = P.escada(6, rng, 5, 7)
+		vistas[str(e)] = true
+		if e[e.size() - 1] != 6 or e.size() != 5:
+			ok_teto = false
+		for k in range(1, e.size()):
+			if e[k] <= e[k - 1] or e[k] > 6 or e[k - 1] < 1:
+				ok_ordem = false
+	_checar(ok_teto, "escada da Peneira termina no melhor boleiro que você tem")
+	_checar(ok_ordem, "escada da Peneira sobe sem repetir e sem passar do teto")
+	_checar(vistas.size() >= 4, "escada da Peneira muda de uma vez para outra (%d diferentes)" % vistas.size())
+	var curta: Array[int] = P.escada(3, rng, 5, 7)
+	_checar(str(curta) == "[1, 2, 3]", "escada curta quando você ainda tem pouca gente")
+	var so_um: Array[int] = P.escada(1, rng, 5, 7)
+	_checar(str(so_um) == "[1]", "escada de um degrau no começo do jogo")
+	var cfg := {"zona_graus": 64.0, "zona_fator": 0.74, "zona_min": 14.0, "volta_s": 1.7, "volta_fator": 0.84, "volta_min": 0.55}
+	_checar(P.zona_graus(1, cfg) < P.zona_graus(0, cfg) and P.zona_graus(20, cfg) >= 14.0, "faixa verde encolhe até um mínimo")
+	_checar(P.volta_s(1, cfg) < P.volta_s(0, cfg) and P.volta_s(20, cfg) >= 0.55, "ponteiro acelera até um limite")
+	var ini: float = P.zona_inicio(40.0, 1.0)
+	_checar(P.zona_inicio(40.0, 0.0) >= 100.0 and ini + 40.0 <= 360.0, "faixa verde longe do começo e dentro da volta")
+	_checar(P.acertou(130.0, 120.0, 30.0) and not P.acertou(100.0, 120.0, 30.0) and P.acertou(118.0, 120.0, 30.0), "acerto com folga pequena")
+	var e2: Array[int] = [2, 4, 6]
+	_checar(P.premio(e2, 0) == 2 and P.premio(e2, 2) == 6 and P.premio(e2, 9) == 6, "prêmio é o degrau em que parou")

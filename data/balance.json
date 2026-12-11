@@ -10,6 +10,19 @@
   "sorte_base": 0.03,
   "garantia_caixotes": 12,
   "peneira_meta": 40,
+  "peneira_teste": {
+    "_sobre": "Skill check da Peneira (etapa 5). A escada vai de um boleiro fraco até o melhor que você já tem; cada acerto sobe um degrau, a faixa verde encolhe e o ponteiro acelera.",
+    "degraus": 5,
+    "alcance": 7,
+    "zona_graus": 64.0,
+    "zona_fator": 0.74,
+    "zona_min": 14.0,
+    "volta_s": 1.7,
+    "volta_fator": 0.84,
+    "volta_min": 0.55,
+    "folga_graus": 3.0,
+    "prepara_s": 0.9
+  },
   "peneira_faixa": [
     5,
     3

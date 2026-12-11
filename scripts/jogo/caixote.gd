@@ -13,6 +13,8 @@ var peneira := false
 ## 0 comum, 1 com sorte (um nível acima), 2 sorte dupla.
 var sorte: int = 0
 var aberto := false
+## O da Peneira não abre sozinho: espera o toque, que começa o teste do Seu Zé.
+var em_teste := false
 
 var _corpo: Sprite2D
 var _t := 0.0
@@ -84,8 +86,8 @@ func _process(delta: float) -> void:
 	# chacoalha de vez em quando, mais forte se tem sorte dentro
 	var ciclo := fmod(_t, 2.2)
 	var forca := 0.05 + 0.03 * sorte + (0.06 if peneira else 0.0)
-	_corpo.rotation = sin(ciclo * 30.0) * forca if ciclo < 0.35 else 0.0
-	if _t >= _espera + 3.0:
+	_corpo.rotation = sin(ciclo * 30.0) * forca if ciclo < 0.35 and not em_teste else 0.0
+	if not peneira and _t >= _espera + 3.0:
 		abrir()
 	queue_redraw()
 

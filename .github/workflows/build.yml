@@ -44,6 +44,38 @@ jobs:
           path: build/logs/
           retention-days: 7
 
+  prints:
+    # Roda o modo de captura numa tela virtual e guarda os prints como artifact.
+    # Serve para conferir o visual sem abrir o jogo; não bloqueia o resto.
+    name: Prints da captura
+    needs: testes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-godot
+        with:
+          versao: ${{ env.GODOT_VERSAO }}
+      - name: Instalar a tela virtual
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 > /dev/null
+      - name: Rodar a captura
+        run: |
+          mkdir -p build/prints
+          godot --headless --path . --import > /dev/null 2>&1 || true
+          timeout 300 xvfb-run -a -s "-screen 0 1080x1920x24" \
+            godot --path . --rendering-driver opengl3 --resolution 1080x1920 -- --captura="$PWD/build/prints" \
+            2>&1 | tee build/prints/captura.log
+      - name: Guardar os prints
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prints
+          path: build/prints/
+          retention-days: 7
+
   web:
     name: Build Web (HTML5)
     needs: testes

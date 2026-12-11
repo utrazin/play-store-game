@@ -41,6 +41,7 @@ var _avisos: Node2D
 var _aviso: Aviso
 var _descoberta: Descoberta
 var _confirmar: Confirmar
+var _peneira_teste: PeneiraTeste
 var _kombi: Kombi
 var _dica_dispensa: Label
 
@@ -160,6 +161,8 @@ func _montar() -> void:
 	_avisos.add_child(_aviso)
 	_descoberta = Descoberta.new()
 	_tela.add_child(_descoberta)
+	_peneira_teste = PeneiraTeste.new()
+	_tela.add_child(_peneira_teste)
 	_confirmar = Confirmar.new()
 	_tela.add_child(_confirmar)
 
@@ -204,6 +207,7 @@ func _relayout() -> void:
 	_painel.area_tela = Rect2(-_tela.position.x - 10, -10, vp.x + 20, _h + 20)
 	_descoberta.area_tela = Rect2(-_tela.position.x - 10, -10, vp.x + 20, _h + 20)
 	_confirmar.area_tela = _descoberta.area_tela
+	_peneira_teste.area_tela = _descoberta.area_tela
 	_atualizar_evitar()
 	for b in _boleiros:
 		b.position = _prender(b.position)
@@ -451,6 +455,10 @@ func _ao_tocar(p: Vector2) -> void:
 	if _confirmar.ativo:
 		_confirmar.tocar(p)
 		return
+	if _peneira_teste.ativo:
+		_peneira_teste.tocar()
+		_dedo = -1
+		return
 	if _painel.aberto:
 		var r := _painel.tocar(p)
 		if r != "" and r != "fechar":
@@ -475,7 +483,10 @@ func _ao_tocar(p: Vector2) -> void:
 	var b := _boleiro_em(p)
 	var cx := _caixote_em(p)
 	if cx and (b == null or cx.position.y >= b.position.y):
-		cx.abrir()
+		if cx.peneira:
+			_jogar_peneira(cx)
+		else:
+			cx.abrir()
 		_dedo = -1
 		return
 	if b:
@@ -817,6 +828,25 @@ func _kombi_soltou(info: Dictionary, porta: Vector2) -> void:
 	var c := _criar_caixote(info, _ponto_livre(true))
 	c.chegar(porta)
 	_atualizar_hud()
+
+
+## Tocou no caixote da Peneira: abre o teste do Seu Zé. O caixote fica no campo até o
+## fim (guarda a vaga e, se o jogo fechar no meio, a Peneira volta no próximo jogo).
+func _jogar_peneira(cx: Caixote) -> void:
+	if cx.em_teste or cx.aberto:
+		return
+	cx.em_teste = true
+	var cfg: Dictionary = GameData.bal("peneira_teste", {})
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var e := Peneira.escada(Estado.maior_descoberto(), rng, int(cfg.get("degraus", 5)), int(cfg.get("alcance", 7)))
+	_peneira_teste.abrir(e, func(tier: int, acertos: int) -> void:
+		Estado.registrar_evento("peneira", {"tier": tier, "acertos": acertos, "escada": e})
+		if not is_instance_valid(cx):
+			return
+		cx.tier = tier
+		cx.em_teste = false
+		cx.abrir())
 
 
 func _abriu_caixote(c: Caixote) -> void:
@@ -1229,6 +1259,31 @@ func _rodar_captura() -> void:
 	_confirmar._responder(true)
 	await _esperar(0.3)
 	print("captura: relatório tem linhas = ", DisplayServer.clipboard_get().count("\n"))
+	# Peneira: o teste do Seu Zé (acerta o primeiro, erra o segundo)
+	var cp := _criar_caixote({"tier": 3, "peneira": true}, Vector2(420, 1150))
+	cp.ja_no_chao()
+	_jogar_peneira(cp)
+	await _esperar(0.5)
+	await _print("13_peneira_prepara")
+	await _ponteiro_no_verde()
+	_peneira_teste.tocar()
+	await _esperar(0.2)
+	await _print("14_peneira_acerto")
+	print("captura: peneira acertou = ", _peneira_teste.acertos == 1)
+	await _esperar(0.6)
+	for i in 400:
+		if _peneira_teste.fase == PeneiraTeste.Fase.GIRANDO and _peneira_teste._ponteiro >= _peneira_teste._zona_ini - 35.0 \
+				and _peneira_teste._ponteiro < _peneira_teste._zona_ini - 10.0:
+			break
+		await get_tree().process_frame
+	await _print("15_peneira_girando")
+	_peneira_teste.tocar()
+	await _esperar(0.5)
+	await _print("16_peneira_fim")
+	var antes_p := _boleiros.size()
+	await _esperar(3.0)
+	print("captura: peneira trouxe o boleiro = ", not _peneira_teste.ativo and _boleiros.size() == antes_p + 1,
+		" | escada = ", _peneira_teste.escada)
 	await _esperar(1.0)
 	_aviso.mostrar("Campo cheio! Junta dois iguais.", 5.0)
 	await _esperar(0.5)
@@ -1256,6 +1311,15 @@ func _rodar_captura() -> void:
 	print("captura: toque abriu o caixote = ", _boleiros.size() == antes_b + 1)
 	print("captura: textos vazando = ", _vazamentos)
 	get_tree().quit()
+
+
+## Espera o ponteiro da Peneira chegar no meio da faixa verde (só na captura).
+func _ponteiro_no_verde() -> void:
+	for i in 600:
+		var pt := _peneira_teste
+		if pt.fase == PeneiraTeste.Fase.GIRANDO and pt._ponteiro >= pt._zona_ini + pt._zona_tam * 0.35:
+			return
+		await get_tree().process_frame
 
 
 var _vazamentos := 0
