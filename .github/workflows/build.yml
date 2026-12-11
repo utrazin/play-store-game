@@ -64,7 +64,9 @@ jobs:
           test -f build/web/index.html
           test -f build/web/index.pck
           # Os dados do jogo (JSON) precisam estar dentro do pacote.
-          grep -a -q "players.json" build/web/index.pck || { echo "::error::data/players.json ficou fora da build Web"; exit 1; }
+          for f in players.json upgrades.json balance.json sprites.json; do
+            grep -a -q "$f" build/web/index.pck || { echo "::error::$f ficou fora da build Web"; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: web
