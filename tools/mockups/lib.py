@@ -104,7 +104,7 @@ PLAYERS = {
     "leo": dict(nome="LÉO PELÉ", skin="#5e3620", hair="#141010",
                 shirt="#ffffff", pattern=("band", ["#ffffff", "#e4002b", "#ffffff", "#111111"]),
                 shorts="#ffffff", socks="#ffffff", boots="#111111", num="1", build="slim",
-                trim="#e4002b", sock_band="#e4002b", shorts_stripe="#e4002b", num_color="#e4002b",
+                trim="#e4002b", sock_band="#e4002b", shorts_stripe="#e4002b",
                 extra=[],
                 f=dict(head="round", hs=1.0, wr=1.02, eyes="big", es=0.36, brows="thin", nose="wide",
                        mouth="grin", ear=1.05, hair="cropped", hl=0.62)),
@@ -491,7 +491,8 @@ def player(key, x, y, s=1.0, pose="stand", flip=False, sw=6, look=0.0, rot=0, sq
         out.append(f'<path d="M {-hw*0.5-7} {sh_y+12} L {-hw*0.5+7} {sh_y+12} L {-hw*0.5+7} {sh_y+20} Q {-hw*0.5} {sh_y+27} {-hw*0.5-7} {sh_y+20} Z" fill="{trim}" stroke="{INK}" stroke-width="2"/>')
         # número no peito
         if not number_back:
-            nc = p.get("num_color", "#ffffff" if p["shirt"] not in ("#ffffff",) else INK)
+            # branco com contorno de tinta: se lê em qualquer camisa (o preto some na branca)
+            nc = p.get("num_color", "#ffffff")
             out.append(f'<g transform="translate({hw*0.38},0) scale({fx},1)"><text x="0" y="{sh_y+34}" font-family="Anton" font-size="24" fill="{nc}" text-anchor="middle" stroke="{INK}" stroke-width="4" paint-order="stroke">{p["num"]}</text></g>')
         out.append('</g>')
     out.append(f'<path d="{torso}" fill="none" stroke="{INK}" stroke-width="{sw}" stroke-linejoin="round"/>')

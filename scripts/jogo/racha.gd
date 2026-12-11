@@ -236,7 +236,8 @@ func _process(delta: float) -> void:
 		Fase.RESULTADO:
 			if _t >= 2.6:
 				_sair()
-	_giz.queue_redraw()
+	if is_visible_in_tree():
+		_giz.queue_redraw()
 
 
 func _placar_em(t: float) -> Vector2i:

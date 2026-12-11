@@ -6,8 +6,14 @@ extends Node2D
 
 const BARRA := Rect2(18, 92, 186, 28)
 ## Pontas do arame entre os dois postes, relativas à tábua.
-var arame_ini := Vector2(-10, -6)
-var arame_fim := Vector2(232, -6)
+var arame_ini := Vector2(-10, -6):
+	set(v):
+		arame_ini = v
+		queue_redraw()
+var arame_fim := Vector2(232, -6):
+	set(v):
+		arame_fim = v
+		queue_redraw()
 
 var _valor := 0
 var _meta := 40
@@ -30,6 +36,8 @@ func _ready() -> void:
 func atualizar(valor: int, meta: int) -> void:
 	var subiu := valor > _valor
 	_valor = valor
+	if _barra != null:
+		_barra.queue_redraw()
 	_meta = maxi(1, meta)
 	_conta.text = "cheia!" if _valor >= _meta else "%d/%d" % [_valor, _meta]
 	if subiu:
@@ -41,9 +49,11 @@ func atualizar(valor: int, meta: int) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	var alvo := float(_valor) / float(_meta)
+	var antes := _mostrado
 	_mostrado = move_toward(_mostrado, alvo, delta * 1.5)
-	queue_redraw()
-	_barra.queue_redraw()
+	# só redesenha quando a barra mexe ou pisca (o arame do varal não muda): menos trabalho no navegador
+	if _mostrado != antes or _valor >= _meta:
+		_barra.queue_redraw()
 
 
 func _draw() -> void:

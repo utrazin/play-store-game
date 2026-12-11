@@ -106,6 +106,37 @@
   segunda camisa.
 - **Save:** cada estágio guarda o próprio campo. Save antigo (só Várzea) continua valendo.
 
+## 12. Depois do teste do Enzo: racha justo, pênaltis, cartaz, camisas e escudos
+
+O Enzo jogou e mandou um áudio comprido com quatro prints. O que ele achou, e o que mudou:
+
+- **Racha injusto.** Medimos: o goleiro alcançava 3,65 m para cada lado, quase o gol inteiro (a trave fica a 3,66 m),
+  e o chute errava até 40 cm sozinho. A risca também era "puxada" para começar na bola, o que torcia a mira. Agora:
+  - o goleiro cobre uns 2 m para cada lado: **no canto, entra; no meio, ele pega**;
+  - a bola vai onde o dedo para (o erro caiu para poucos centímetros e encolhe com o nível e o treino);
+  - o passe tem folga: soltar perto do colega, ou riscar na direção dele, já conta;
+  - ninguém rouba a bola enquanto você pensa. Fomos ver o Score! Hero, o jogo de futebol de riscar mais conhecido no
+    celular: lá o lance **espera o jogador** entre um toque e outro. Copiamos a ideia;
+  - câmera lenta quando a bola chega no gol, rastro na bola e corpinho que balança ao correr, chutar e comemorar.
+- **Pênaltis no empate.** 3 cobranças para cada um, depois alternadas até alguém errar. Os batedores se repetem, do
+  menor nível para o maior. Bolinhas no placar mostram quem fez e quem perdeu.
+- **Tela do "vs" com cara de IA.** Refeita do zero como um **cartaz de lambe-lambe** colado no muro, igual aos de
+  jogo e de baile que a gente vê nos postes do bairro: faixas de papel rosa, branco, amarelo e preto, letra preta grossa,
+  fita crepe nos cantos e restos de cartaz velho atrás. O cartaz chega "batido" no muro e assenta torto.
+- **Faixa embaixo do escudo:** saiu, em todo lugar.
+- **Camisas no campo:** cada boleiro com a camisa do clube que a torcida lembra e o **número igual ao nível**. Léo Pelé
+  no São Paulo (1), Obina no Flamengo (2), Walter no Goiás (3), Deyverson no Palmeiras (4), Diego Souza no Vasco (5),
+  Cássio no Corinthians (6), Felipe Melo e Fred no Fluminense (7 e 8), Gabigol no Flamengo (9), Hulk no Galo (10).
+  Dois Obinas são dois Flamengo número 2.
+- **Deyverson:** cabeça raspada pintada de loiro, pele mais clara, camisa do Palmeiras.
+- **Escudos:** formas novas que lembram os clubes (o triângulo do São Paulo, as pontas do Santos, o escudo reto do
+  Flamengo e do Galo), cruz de Malta de verdade (Vasco), âncora com os remos (Corinthians), o Cruzeiro do Sul e
+  siglas de até três letras.
+- **Árvore de melhorias:** o verde clarinho virou amarelo com contorno, que dá para ler.
+- **Lentidão no computador:** tiramos redesenhos que rodavam toda hora sem precisar. No Chrome, a "economia de
+  energia" trava o jogo em 30 quadros, e sem a aceleração gráfica o navegador desenha tudo no processador.
+
 ## Próximo episódio
 
+- Game feel e "game juice": o efeito de cada compra, fusão e subida de nível.
 - Estágio 3 (Noite europeia), com os clubes de lá na subida, e a tela final do Pelé.
