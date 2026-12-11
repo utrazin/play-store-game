@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Ícone provisório: bola de pelada com coroa (do barro ao Rei). Feito à mão em SVG. -->
+  <rect width="512" height="512" rx="96" fill="#b45c33"/>
+  <ellipse cx="256" cy="430" rx="150" ry="26" fill="#7a3a1f"/>
+  <circle cx="256" cy="300" r="132" fill="#fff8ec" stroke="#1d1d1d" stroke-width="14"/>
+  <polygon points="256,236 300,268 283,320 229,320 212,268" fill="#1d1d1d"/>
+  <path d="M256 236 L256 170 M300 268 L366 248 M283 320 L320 376 M229 320 L192 376 M212 268 L146 248"
+        stroke="#1d1d1d" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <path d="M166 150 L190 70 L226 118 L256 52 L286 118 L322 70 L346 150 Z"
+        fill="#f2c230" stroke="#1d1d1d" stroke-width="12" stroke-linejoin="round"/>
+</svg>

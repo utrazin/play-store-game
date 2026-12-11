@@ -36,8 +36,8 @@ docs/      plano.md, jogadores.md, mockups/
 
 ## Ordem de execução
 
-1. **Agora:** plano, estrutura, tabela dos 30 em `docs/jogadores.md`. Esperando sua aprovação.
-2. GitHub Actions: build Web no GitHub Pages e APK de debug a cada push na branch; job de AAB preparado e desligado. É aqui que o Godot headless roda os testes.
+1. Plano, estrutura, tabela dos 30 em `docs/jogadores.md`. Feito.
+2. GitHub Actions: build Web no GitHub Pages e APK de debug a cada push na branch; job de AAB preparado e desligado. É aqui que o Godot headless roda os testes. Feito (`.github/workflows/build.yml`).
 3. Mockups (2 ou 3) da tela principal e do álbum em `docs/mockups/`.
 4. Protótipo jogável do estágio 1.
 5. Game juice completo no estágio 1.
@@ -49,3 +49,8 @@ docs/      plano.md, jogadores.md, mockups/
 ## O que ficou pendente na etapa 1
 
 - **Godot headless neste ambiente:** não deu para baixar. A rede desta sessão bloqueia os downloads de release do GitHub. A validação de importação e os testes headless passam a rodar no GitHub Actions (etapa 2), que baixa o Godot 4.7.2 e os export templates dos releases oficiais. Enquanto isso, `python3 tools/validar_dados.py` faz as mesmas checagens dos dados.
+
+## Etapa 2
+
+- O workflow instala o Godot 4.7.2 headless no runner, roda importação, testes e a cena principal, exporta Web e APK de debug e publica os dois no GitHub Pages.
+- Falta da parte do Enzo: ligar o Pages (Source: GitHub Actions) e liberar a branch `feat/jogo-base` no ambiente `github-pages`.
