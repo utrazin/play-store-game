@@ -136,6 +136,7 @@ var _bola_sp: Sprite2D
 var _hud: Node2D
 var _telas: Node2D
 var _textos_tela: Node2D
+var _poster: Node2D
 var _l_nome_nos: Label
 var _l_nome_eles: Label
 var _l_placar: Label
@@ -168,7 +169,7 @@ func _ready() -> void:
 	_l_nome_nos = _rot(_hud, "", Texto.BOWLBY, 30, COR_NOS, Vector2.ZERO, Texto.Ancora.MEIO, 8, 300.0)
 	_l_nome_eles = _rot(_hud, "", Texto.BOWLBY, 30, COR_ELES, Vector2.ZERO, Texto.Ancora.MEIO, 8, 300.0)
 	_l_placar = _rot(_hud, "", Texto.ANTON, 86, Texto.CREME, Vector2.ZERO, Texto.Ancora.MEIO, 12, 300.0)
-	_l_minuto = _rot(_hud, "", Texto.ANTON, 34, COR_NOS, Vector2.ZERO, Texto.Ancora.MEIO, 8, 200.0)
+	_l_minuto = _rot(_hud, "", Texto.ANTON, 34, COR_NOS, Vector2.ZERO, Texto.Ancora.MEIO, 8, 320.0)
 	_l_dica1 = _rot(_hud, "", Texto.KALAM, 38, Texto.CREME, Vector2.ZERO, Texto.Ancora.MEIO, 10, 980.0)
 	_l_dica2 = _rot(_hud, "", Texto.KALAM, 38, Texto.CREME, Vector2.ZERO, Texto.Ancora.MEIO, 10, 980.0)
 	_l_msg = _rot(_hud, "", Texto.LUCKIEST, 110, COR_NOS, Vector2.ZERO, Texto.Ancora.MEIO, 16, 1000.0)
@@ -284,35 +285,79 @@ func _mostrar_vs() -> void:
 	_t = 0.0
 	_limpar_textos_tela()
 	_mostrar_hud(false)
-	var cx := _cx()
-	_rot(_textos_tela, "RACHA VALENDO", Texto.LUCKIEST, 70, Texto.CREME, Vector2(cx, _y(0.075)), Texto.Ancora.MEIO, 14, 1000.0)
-	_rot(_textos_tela, "VS", Texto.LUCKIEST, 150, COR_NOS, Vector2(cx, _y(0.215)), Texto.Ancora.MEIO, 18, 300.0)
-	_rot(_textos_tela, _nosso_nome().to_upper(), Texto.BOWLBY, 40, Texto.CREME, Vector2(cx - 250, _y(0.315)), Texto.Ancora.MEIO, 10, 440.0)
-	_rot(_textos_tela, rival_nome.to_upper(), Texto.BOWLBY, 40, Texto.CREME, Vector2(cx + 250, _y(0.315)), Texto.Ancora.MEIO, 10, 440.0)
-	# os nossos à esquerda olhando pro meio, os deles à direita
-	var piso := _y(0.5)
+	# A tela do VS é um cartaz de lambe-lambe colado no muro, como os de jogo e de baile
+	# que a gente vê nos postes do bairro: faixas de papel colorido e letra preta grossa.
+	_poster = Node2D.new()
+	_textos_tela.add_child(_poster)
+	var r := _cartaz()
+	var cx := r.get_center().x
+	var h := r.size.y
+	var y0 := r.position.y
+	var tinta := Texto.TINTA
+	_rot(_poster, "A VÁRZEA APRESENTA", Texto.ANTON, 34, tinta, Vector2(cx, y0 + h * 0.052), Texto.Ancora.MEIO, 0, 800.0)
+	_rot(_poster, "GRANDE RACHA", Texto.BOWLBY, 108, tinta, Vector2(cx, y0 + h * 0.145), Texto.Ancora.MEIO, 0, r.size.x - 70)
+	_rot(_poster, "X", Texto.BOWLBY, 150, tinta, Vector2(cx, y0 + h * 0.37), Texto.Ancora.MEIO, 0, 200.0)
+	_rot(_poster, _nosso_nome().to_upper(), Texto.ANTON, 48, tinta, Vector2(cx - 245, y0 + h * 0.462), Texto.Ancora.MEIO, 0, 400.0)
+	_rot(_poster, rival_nome.to_upper(), Texto.ANTON, 48, tinta, Vector2(cx + 245, y0 + h * 0.462), Texto.Ancora.MEIO, 0, 400.0)
+	_rot(_poster, "força %d" % _forca_nossa(), Texto.KALAM, 32, Color(tinta, 0.75), Vector2(cx - 245, y0 + h * 0.5), Texto.Ancora.MEIO, 0, 300.0)
+	_rot(_poster, "força %d" % rival_forca, Texto.KALAM, 32, Color(tinta, 0.75), Vector2(cx + 245, y0 + h * 0.5), Texto.Ancora.MEIO, 0, 300.0)
+	# os boleiros, em pé na faixa amarela: os nossos à esquerda olhando pro meio
+	var piso := y0 + h * 0.735
 	var n := mini(3, nossos.size())
 	for i in n:
 		var nd: Dictionary = nossos[i]
-		var x := cx - 430.0 + i * 135.0
+		var x := cx - 380.0 + i * 120.0
 		var sp := GameData.sprite("racha/%s_parado_d" % String(nd["id"]))
-		sp.position = Vector2(x, piso - i * 10.0)
-		sp.scale = Vector2.ONE * 1.05
-		_textos_tela.add_child(sp)
-		_rot(_textos_tela, String(nd["nome"]), Texto.KALAM, 26, Texto.CREME, Vector2(x, piso + 48), Texto.Ancora.MEIO, 6, 150.0)
-		_rot(_textos_tela, "nível %d" % int(nd["tier"]), Texto.BOWLBY, 22, COR_NOS, Vector2(x, piso + 78), Texto.Ancora.MEIO, 5, 150.0)
+		sp.position = Vector2(x, piso)
+		sp.scale = Vector2.ONE * 1.0
+		_poster.add_child(sp)
+		_rot(_poster, String(nd["nome"]), Texto.KALAM, 25, tinta, Vector2(x, piso + 36), Texto.Ancora.MEIO, 0, 125.0)
+		_rot(_poster, "nível %d" % int(nd["tier"]), Texto.ANTON, 24, tinta, Vector2(x, piso + 66), Texto.Ancora.MEIO, 0, 125.0)
 	for i in 3:
-		var x := cx + 430.0 - i * 135.0
+		var x := cx + 380.0 - i * 120.0
 		var sp := GameData.sprite("racha/%s_parado_e" % _id_rival(i), _kit_rival)
-		sp.position = Vector2(x, piso - i * 10.0)
-		sp.scale = Vector2.ONE * 1.05
-		_textos_tela.add_child(sp)
-	_rot(_textos_tela, "força %d" % _forca_nossa(), Texto.BOWLBY, 34, COR_NOS, Vector2(cx - 250, _y(0.585)), Texto.Ancora.MEIO, 8, 400.0)
-	_rot(_textos_tela, "força %d" % rival_forca, Texto.BOWLBY, 34, COR_ELES, Vector2(cx + 250, _y(0.585)), Texto.Ancora.MEIO, 8, 400.0)
-	_rot(_textos_tela, "Chance de ganhar: " + Economia.porcento(chance), Texto.BOWLBY, 40, Texto.CREME, Vector2(cx, _y(0.625)), Texto.Ancora.MEIO, 10, 900.0)
-	_rot(_textos_tela, "Vale R$ %s + troféu" % Economia.curto(premio_vitoria), Texto.KALAM, 38, COR_NOS, Vector2(cx, _y(0.695)), Texto.Ancora.MEIO, 8, 900.0)
-	_botao("jogar", Rect2(cx - 330, _y(0.72), 660, 150), COR_VERDE, "JOGAR", "você risca os lances")
-	_botao("simular", Rect2(cx - 260, _y(0.815), 520, 110), COR_MADEIRA, "SIMULAR", "")
+		sp.position = Vector2(x, piso)
+		sp.scale = Vector2.ONE * 1.0
+		_poster.add_child(sp)
+		_rot(_poster, "nível %d" % _tier_rival(i), Texto.ANTON, 24, tinta, Vector2(x, piso + 66), Texto.Ancora.MEIO, 0, 125.0)
+	# a faixa preta de baixo: a chance e o prêmio, em amarelo
+	var amarelo := Color("#ffe234")
+	_rot(_poster, "CHANCE", Texto.ANTON, 30, amarelo, Vector2(r.position.x + 165, y0 + h * 0.86), Texto.Ancora.MEIO, 0, 260.0)
+	_rot(_poster, Economia.porcento(chance), Texto.ANTON, 92, amarelo, Vector2(r.position.x + 165, y0 + h * 0.945), Texto.Ancora.MEIO, 0, 260.0)
+	_rot(_poster, "VALENDO", Texto.ANTON, 30, amarelo, Vector2(cx + 140, y0 + h * 0.86), Texto.Ancora.MEIO, 0, 560.0)
+	_rot(_poster, "R$ %s + TROFÉU" % Economia.curto(premio_vitoria), Texto.BOWLBY, 52, amarelo, Vector2(cx + 140, y0 + h * 0.925), Texto.Ancora.MEIO, 0, 560.0)
+	_rot(_poster, "entrada franca  •  traga a chuteira", Texto.KALAM, 26, Color(Texto.CREME, 0.8), Vector2(cx + 140, y0 + h * 0.972), Texto.Ancora.MEIO, 0, 560.0)
+	var bx := _cx()
+	_botao("jogar", Rect2(bx - 330, _y(0.735), 660, 150), COR_VERDE, "JOGAR", "você risca os lances")
+	_botao("simular", Rect2(bx - 260, _y(0.835), 520, 110), COR_MADEIRA, "SIMULAR", "")
+	_mexer_cartaz()
+
+
+## Onde fica o cartaz (sem a animação).
+func _cartaz() -> Rect2:
+	var cx := _cx()
+	return Rect2(cx - 470, _y(0.035), 940, _y(0.705) - _y(0.035))
+
+
+## A transformação do cartaz: ele chega "batido" no muro (grande e torto) e assenta.
+func _xf_cartaz() -> Transform2D:
+	var r := _cartaz()
+	var k := clampf(_t / 0.42, 0.0, 1.0)
+	var e := 1.0 + 2.70158 * pow(k - 1.0, 3) + 1.70158 * pow(k - 1.0, 2)   # sai e volta (ease out back)
+	var esc := lerpf(1.3, 1.0, e)
+	var giro := lerpf(-0.12, -0.012, e)
+	var pivo := r.get_center()
+	return Transform2D(giro, Vector2(esc, esc), 0.0, pivo) * Transform2D(0.0, -pivo)
+
+
+func _mexer_cartaz() -> void:
+	if is_instance_valid(_poster):
+		_poster.transform = _xf_cartaz()
+
+
+func _tier_rival(i: int) -> int:
+	var f := GameData.estagio_faixa(Estado.estagio)
+	return clampi(int(rival_forca / 3.0) - 1 + i, f[0], f[1])
 
 
 func _nosso_nome() -> String:
@@ -321,9 +366,7 @@ func _nosso_nome() -> String:
 
 func _id_rival(i: int) -> String:
 	# rosto dos adversários: boleiros do estágio perto da força deles, sempre os mesmos no mesmo racha
-	var f := GameData.estagio_faixa(Estado.estagio)
-	var base := clampi(int(rival_forca / 3.0) - 1 + i, f[0], f[1])
-	var j := GameData.jogador_por_tier(base)
+	var j := GameData.jogador_por_tier(_tier_rival(i))
 	return String(j.get("id", "leo_pele"))
 
 
@@ -1213,6 +1256,8 @@ func _process(delta: float) -> void:
 	_relogio += delta
 	_atualizar_camera(delta)
 	match fase:
+		Fase.VS:
+			_mexer_cartaz()
 		Fase.SIMULANDO:
 			_passo_simulado()
 		Fase.ENTRE:
@@ -1691,51 +1736,87 @@ func _desenhar_telas() -> void:
 		_telas.draw_rect(Rect2(rr.position + Vector2(22, 10), Vector2(rr.size.x - 44, 14)), Color(1, 1, 1, 0.2), true)
 
 
-## A tela do "vs": duas metades com as cores de cada time, cortadas na diagonal, raios
-## saindo do VS, os escudos grandes e os boleiros em pé num pedaço de grama.
-func _desenhar_vs(cx: float) -> void:
+## A tela do VS: o muro do bairro inteiro e, colado nele, o cartaz de lambe-lambe com
+## faixas de papel (rosa, branco, amarelo e preto), os escudos grandes, o X entre eles,
+## os boleiros em pé e a chance e o prêmio na faixa preta de baixo.
+func _desenhar_vs(_cx0: float) -> void:
 	var a := area_tela
-	var t0 := _y(0.03)
-	var t1 := _y(0.69)
+	# muro: concreto escuro com tijolinho, cobrindo a tela toda (até nas laterais do computador)
+	var muro := Rect2(a.position.x - 3000, a.position.y - 3000, a.size.x + 6000, a.size.y + 6000)
+	_telas.draw_rect(muro, Color("#2c2a2f"), true)
+	var linha := 64.0
+	var y := a.position.y - 3000.0
+	var fila := 0
+	while y < a.end.y + 3000.0:
+		if y > a.position.y - 200 and y < a.end.y + 200:
+			_telas.draw_line(Vector2(muro.position.x, y), Vector2(muro.end.x, y), Color(1, 1, 1, 0.045), 3.0)
+			var x := a.position.x - 600.0 + (0.0 if fila % 2 == 0 else 70.0)
+			while x < a.end.x + 600.0:
+				_telas.draw_line(Vector2(x, y), Vector2(x, y + linha), Color(1, 1, 1, 0.035), 3.0)
+				x += 140.0
+		y += linha
+		fila += 1
+	# restos de cartazes velhos rasgados atrás
+	var r := _cartaz()
+	_telas.draw_colored_polygon(PackedVector2Array([r.position + Vector2(-60, 80), r.position + Vector2(260, 40),
+		r.position + Vector2(230, 300), r.position + Vector2(-40, 330)]), Color("#3f8f4f", 0.55))
+	_telas.draw_colored_polygon(PackedVector2Array([Vector2(r.end.x - 200, r.end.y - 160), Vector2(r.end.x + 70, r.end.y - 220),
+		Vector2(r.end.x + 90, r.end.y + 40), Vector2(r.end.x - 170, r.end.y + 70)]), Color("#d8459a", 0.5))
+	# o cartaz, com a mesma transformação dos textos dele
+	_telas.draw_set_transform_matrix(_xf_cartaz())
+	var x0 := r.position.x
+	var w := r.size.x
+	var h := r.size.y
+	var y0 := r.position.y
+	_telas.draw_rect(Rect2(r.position + Vector2(14, 18), r.size), Color(0, 0, 0, 0.45), true)
+	var faixas := [[0.0, 0.2, Color("#ff5c93")], [0.2, 0.535, Color("#f7f1e3")], [0.535, 0.815, Color("#ffe234")], [0.815, 1.0, Color("#161214")]]
+	for f: Array in faixas:
+		_telas.draw_rect(Rect2(x0, y0 + h * float(f[0]), w, h * (float(f[1]) - float(f[0]))), f[2], true)
+	for corte: float in [0.2, 0.535, 0.815]:
+		_telas.draw_rect(Rect2(x0, y0 + h * corte - 4, w, 8), Texto.TINTA, true)
+	# fios do título (como os do tipo de madeira das gráficas)
+	_telas.draw_rect(Rect2(x0 + 60, y0 + h * 0.072, w - 120, 5), Texto.TINTA, true)
+	# papel: manchinhas e dobras de cola
+	var semente := 7
+	for i in 70:
+		semente = (semente * 1103515245 + 12345) % 2147483648
+		var px := x0 + float(semente % 1000) / 1000.0 * w
+		semente = (semente * 1103515245 + 12345) % 2147483648
+		var py := y0 + float(semente % 1000) / 1000.0 * h
+		_telas.draw_circle(Vector2(px, py), 2.0 + float(i % 3), Color(0, 0, 0, 0.05))
+	for k in 3:
+		var yy := y0 + h * (0.27 + k * 0.23)
+		_telas.draw_line(Vector2(x0, yy), Vector2(x0 + w, yy + 30), Color(1, 1, 1, 0.12), 6.0)
+	# fita crepe nos cantos
+	for canto: Vector2 in [Vector2(x0, y0), Vector2(x0 + w, y0), Vector2(x0, y0 + h), Vector2(x0 + w, y0 + h)]:
+		var lado := -1.0 if canto.x < x0 + w * 0.5 else 1.0
+		var cima := -1.0 if canto.y < y0 + h * 0.5 else 1.0
+		var ang := 0.75 * lado * cima
+		var dir := Vector2(cos(ang), sin(ang))
+		var nor := Vector2(-dir.y, dir.x)
+		var c := canto + Vector2(lado * -10, cima * -10)
+		_telas.draw_colored_polygon(PackedVector2Array([c - dir * 60 - nor * 18, c + dir * 60 - nor * 18, c + dir * 60 + nor * 18, c - dir * 60 + nor * 18]), Color("#e8d7a8", 0.88))
+	# escudos grandes, sem faixa, com um balancinho
 	var meu := MeuTime.limpar(Estado.meu_time)
-	var c_nos := Color(String(meu["cor1"]))
-	var c_eles := Color(String(MeuTime.limpar(_time_rival)["cor1"])) if not _time_rival.is_empty() else COR_ELES
-	var entra := clampf(_t / 0.35, 0.0, 1.0)
-	var empurra := (1.0 - entra) * 500.0
-	var esq := PackedVector2Array([Vector2(a.position.x - empurra, t0), Vector2(cx + 90 - empurra, t0),
-		Vector2(cx - 90 - empurra, t1), Vector2(a.position.x - empurra, t1)])
-	var dir := PackedVector2Array([Vector2(cx + 90 + empurra, t0), Vector2(a.end.x + empurra, t0),
-		Vector2(a.end.x + empurra, t1), Vector2(cx - 90 + empurra, t1)])
-	_telas.draw_colored_polygon(esq, Color(c_nos.darkened(0.35), 0.75))
-	_telas.draw_colored_polygon(dir, Color(c_eles.darkened(0.35), 0.75))
-	# raios a partir do VS
-	var centro := Vector2(cx, _y(0.2))
-	for i in 18:
-		var ang := TAU * i / 18.0 + _relogio * 0.15
-		var p1 := centro + Vector2(cos(ang), sin(ang)) * 1400.0
-		var p2 := centro + Vector2(cos(ang + 0.07), sin(ang + 0.07)) * 1400.0
-		_telas.draw_colored_polygon(PackedVector2Array([centro, p1, p2]), Color(1, 1, 1, 0.05))
-	_telas.draw_line(Vector2(cx + 90, t0), Vector2(cx - 90, t1), Texto.CREME, 10.0, true)
-	_telas.draw_line(Vector2(cx + 90, t0), Vector2(cx - 90, t1), Texto.TINTA, 3.0, true)
-	# grama embaixo dos boleiros
-	var piso := _y(0.5)
-	var g := PackedVector2Array([Vector2(a.position.x, piso - 40), Vector2(a.end.x, piso - 40), Vector2(a.end.x, piso + 105), Vector2(a.position.x, piso + 105)])
-	_telas.draw_colored_polygon(g, COR_GRAMA)
-	for k in 7:
-		if k % 2 == 0:
-			_telas.draw_rect(Rect2(a.position.x + k * a.size.x / 7.0, piso - 40, a.size.x / 7.0, 145), COR_GRAMA_ESC, true)
-	_telas.draw_line(Vector2(a.position.x, piso - 40), Vector2(a.end.x, piso - 40), Texto.TINTA, 5.0)
-	_telas.draw_line(Vector2(a.position.x, piso + 105), Vector2(a.end.x, piso + 105), Texto.TINTA, 5.0)
-	# escudos
-	var balanco := sin(_relogio * 2.0) * 4.0
-	Escudo.desenhar(_telas, Vector2(cx - 250 - empurra, _y(0.19) + balanco), 230.0, meu)
+	var balanco := sin(_relogio * 2.0) * 3.0
+	Escudo.desenhar(_telas, Vector2(x0 + w * 0.5 - 245, y0 + h * 0.335 + balanco), h * 0.2, meu)
 	if not _time_rival.is_empty():
-		Escudo.desenhar(_telas, Vector2(cx + 250 + empurra, _y(0.19) - balanco), 230.0, _time_rival)
-	# barra de chance (nós x eles)
-	var barra := Rect2(cx - 380, _y(0.64), 760, 26)
-	_telas.draw_rect(barra.grow(5), Texto.TINTA, true)
-	_telas.draw_rect(barra, Color(c_eles, 1.0), true)
-	_telas.draw_rect(Rect2(barra.position, Vector2(barra.size.x * chance * entra, barra.size.y)), COR_NOS, true)
+		Escudo.desenhar(_telas, Vector2(x0 + w * 0.5 + 245, y0 + h * 0.335 - balanco), h * 0.2, _time_rival)
+	else:
+		_telas.draw_circle(Vector2(x0 + w * 0.5 + 245, y0 + h * 0.335), h * 0.09, COR_ELES)
+	# sombra dos boleiros na faixa amarela
+	var piso := y0 + h * 0.735
+	for i in 3:
+		for lado2 in [-1.0, 1.0]:
+			var px2 := x0 + w * 0.5 + lado2 * (380.0 - i * 120.0)
+			_telas.draw_set_transform_matrix(_xf_cartaz() * Transform2D(0.0, Vector2(1.0, 0.28), 0.0, Vector2(px2, piso)))
+			_telas.draw_circle(Vector2.ZERO, 46.0, Color(0, 0, 0, 0.18))
+	_telas.draw_set_transform_matrix(_xf_cartaz())
+	# o selo da chance: círculo amarelo vazado na faixa preta
+	var selo := Vector2(x0 + 165, y0 + h * 0.905)
+	_telas.draw_arc(selo, 118.0, 0.0, TAU, 48, Color("#ffe234"), 5.0, true)
+	_telas.draw_line(Vector2(x0 + 300, y0 + h * 0.835), Vector2(x0 + 300, y0 + h * 0.985), Color("#ffe234", 0.5), 3.0)
+	_telas.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 # ------------------------------------------------------------------ desenho: o campo do lance

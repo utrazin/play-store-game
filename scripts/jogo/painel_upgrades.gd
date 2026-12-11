@@ -15,7 +15,7 @@ const QUADRO_LARG := 916.0
 const COLUNAS: Array[float] = [150.0, 378.0, 606.0, 834.0]
 const LINHAS: Array[float] = [388.0, 566.0, 744.0, 922.0]
 const RAIO := 50.0
-const CORES_RAMO: Array[Color] = [Color("#9fd8ff"), Color("#ffd23f"), Color("#ffa3b5"), Color("#9ff0c0")]
+const CORES_RAMO: Array[Color] = [Color("#9fd8ff"), Color("#ffd23f"), Color("#ffa3b5"), Color("#ffb36b")]
 const DETALHE := Rect2(60, 1066, 880, 330)
 const PLACA := Vector2(686, 1102)        # canto da placa de comprar
 const PLACA_TAM := Vector2(230, 104)
@@ -136,7 +136,8 @@ func _montar_detalhe() -> void:
 	_d_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_d_desc.size.y = 120
 	_prancheta.add_child(_d_desc)
-	_d_efeito = Texto.rotulo("", Texto.KALAM, 29, VERDE, Vector2(xd, DETALHE.position.y + 258), Texto.Ancora.INICIO, 0, Texto.TINTA, 600.0)
+	# o verde clarinho sumia no quadro verde (o Enzo não conseguia ler): amarelo com contorno escuro
+	_d_efeito = Texto.rotulo("", Texto.KALAM, 30, AMARELO, Vector2(xd, DETALHE.position.y + 258), Texto.Ancora.INICIO, 7, Texto.TINTA, 600.0)
 	_d_efeito.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_d_efeito.size.y = 84
 	_prancheta.add_child(_d_efeito)
@@ -227,7 +228,7 @@ func atualizar() -> void:
 		var preco := n["preco"] as Label
 		if maximo:
 			preco.text = "MÁX"
-			preco.add_theme_color_override("font_color", VERDE)
+			preco.add_theme_color_override("font_color", Color.WHITE)
 		elif not livre:
 			preco.text = "trancado"
 			preco.add_theme_color_override("font_color", Color(COR_GIZ, 0.5))
@@ -254,13 +255,13 @@ func _atualizar_detalhe() -> void:
 	var pendente := Estado.requisito_pendente(id)
 	if pendente != "":
 		_d_efeito.text = "Precisa: " + pendente
-		_d_efeito.add_theme_color_override("font_color", Color("#ffa3b5"))
+		_d_efeito.add_theme_color_override("font_color", Color("#ffc2cd"))
 	elif maximo:
 		_d_efeito.text = "Agora: %s. No máximo!" % _efeito_texto(id, nv)
-		_d_efeito.add_theme_color_override("font_color", VERDE)
+		_d_efeito.add_theme_color_override("font_color", AMARELO)
 	else:
 		_d_efeito.text = "Agora: %s. Próximo: %s" % [_efeito_texto(id, nv), _efeito_texto(id, nv + 1)]
-		_d_efeito.add_theme_color_override("font_color", VERDE)
+		_d_efeito.add_theme_color_override("font_color", AMARELO)
 	if maximo:
 		GameData.aplicar(_placa_fundo, "upgrades/placa_verde")
 		_preco.text = "MÁX"
@@ -312,9 +313,13 @@ func _efeito_texto(id: String, nv: int) -> String:
 		"poste":
 			return "rende %d h fora" % int(float(GameData.bal("offline_horas_base", 2)) + soma * nv)
 		"treino_chute":
-			return "chute %s mais no alvo" % Economia.porcento(0.05 * nv / 0.42)
+			if nv <= 0:
+				return "sem treino de chute"
+			return "chute %s mais certeiro" % Economia.porcento(minf(0.85, 0.025 * nv / 0.2))
 		"treino_passe":
-			return "zaga corta %s menos" % Economia.porcento(0.12 * nv / 1.15)
+			if nv <= 0:
+				return "sem treino de passe"
+			return "zaga corta %s menos" % Economia.porcento(0.06 * nv / 0.75)
 		"treino_goleiro":
 			return "pega %s no canto certo" % Economia.porcento(Partida.pega_do_goleiro(nv))
 		"peneira_calma":

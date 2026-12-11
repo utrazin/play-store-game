@@ -44,8 +44,7 @@ static func desenhar(ci: CanvasItem, centro: Vector2, alt: float, t: Dictionary)
 			if String(l["simbolo"]) == "bola":
 				var gomo := _estrela(cs, tam * 0.2, tam * 0.2, 5, -PI / 2)
 				ci.draw_colored_polygon(gomo, Texto.TINTA)
-	# faixa com a sigla
-	_faixa(ci, centro + Vector2(0, alt * 0.5), alt, MeuTime.sigla(String(l["nome"])), traco)
+	# a faixa com a sigla embaixo saiu: o Enzo achou brega
 
 
 ## Camisa de frente, com padrão, gola, escudinho e o número.
