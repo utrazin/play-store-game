@@ -83,20 +83,22 @@ def gerar_doc(ordem: list[dict], pesos: dict) -> str:
         "- **OVR:** cada estágio tem uma faixa (Várzea 60 a 79, Estádio 80 a 89, Noite europeia 90 a 98) e o OVR sobe",
         "  de forma regular conforme o tier. Pelé é 99.",
         "",
-        "Os gols de clube vêm da caixa de informações da Wikipedia, que costuma contar só jogos de liga.",
-        "Servem para dar uma ideia do tamanho da carreira, não como total oficial.",
+        "Jogos e gols contam todas as competições oficiais (liga, copas, torneios continentais e estaduais), clube e seleção somados.",
+        "A base são as tabelas de estatística de carreira de cada jogador (links na coluna Fontes); amistosos não entram.",
+        "Quando a fonte tem limite (data de corte, carreira incompleta), a observação aparece entre parênteses.",
         "",
     ]
     for est in (1, 2, 3):
         linhas += [f"## Estágio {est}: {nomes_est[est]}", "",
-                   "| Tier | Jogador | Posição | País | Por que aqui | Gols | Seleção (jogos/gols) | Principais títulos | OVR | Fontes |",
-                   "|---|---|---|---|---|---|---|---|---|---|"]
+                   "| Tier | Jogador | Posição | País | Por que aqui | Jogos | Gols | Seleção (jogos/gols) | Principais títulos | OVR | Fontes |",
+                   "|---|---|---|---|---|---|---|---|---|---|---|"]
         for j in [x for x in ordem if x["estagio"] == est]:
             st = j["stats"]
+            obs = f" ({st['obs_numeros']})" if st.get("obs_numeros") else ""
             fontes = " ".join(f"[{i + 1}]({u})" for i, u in enumerate(j["fontes"]))
             linhas.append(
                 f"| {j['tier']} | **{j['nome_real']}** | {j['posicao']} | {j['nacionalidade']} | {j['por_que_aqui']} | "
-                f"{fmt_num(st.get('gols'))} | {st.get('selecao_jogos', 0)}/{st.get('selecao_gols', 0)} | "
+                f"{fmt_num(st.get('jogos'))} | {fmt_num(st.get('gols'))}{obs} | {st.get('selecao_jogos', 0)}/{st.get('selecao_gols', 0)} | "
                 f"{'; '.join(st['titulos'][:4])} | {j['ovr']} | {fontes} |")
         linhas.append("")
     linhas += ["## Frases das figurinhas", ""]

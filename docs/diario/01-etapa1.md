@@ -53,7 +53,24 @@ Data: 11 de dezembro de 2026.
   - Estádio: Taffarel (goleiro) e Thiago Silva (zagueiro) no lugar de Edmundo e Marcelinho Carioca.
 - **OVR mais simples:** sobe de forma regular dentro de cada estágio. O índice de currículo ficou só como referência nos dados.
 
-## 7. Onde está cada coisa
+## 7. Terceira rodada: ajuste do topo e revisão dos números
+
+- O Enzo aprovou a escada e o top 5, com um ajuste: Cristiano Ronaldo passa à frente de Maradona (28 e 27).
+- Ele também pediu para revisar os números com pesquisa de verdade.
+- O problema da versão anterior: os gols vinham da caixa de resumo da Wikipedia, que conta só jogos de liga.
+  Maradona aparecia com 293 gols, quando na carreira toda foram 345.
+- A correção: para cada jogador, a IA leu a tabela de estatística de carreira (liga, copas, continentais e estaduais)
+  e somou clube e seleção. Amistosos ficaram de fora.
+- Casos especiais anotados na própria tabela:
+  - Pelé: 757 gols oficiais em cerca de 815 jogos (com amistosos passam de 1.280).
+  - Cruyff: só clubes europeus, porque as fontes não trazem a passagem pelos EUA completa.
+  - Obina e Walter: a tabela da fonte termina antes do fim da carreira.
+- Também conferiu os títulos de quem ainda joga: Messi foi vice da Copa de 2026 (a Espanha foi campeã) e ganhou a MLS Cup 2025.
+  Cristiano ganhou a Liga das Nações 2025 e a liga saudita 2025-26.
+
+**Lição para o vídeo:** pedir para a IA "pesquisar melhor" funciona quando você diz qual número quer. Aqui a diferença era liga só versus todas as competições.
+
+## 8. Onde está cada coisa
 
 - Plano técnico: `docs/plano.md`
 - Escada com fontes: `docs/jogadores.md`

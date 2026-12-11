@@ -1,5 +1,5 @@
 {
-  "_sobre": "Escada dos 30 jogadores. 'tier' é a ordem do jogo, escolhida à mão. 'contagem' alimenta o placar de currículo (tools/calc_indice.py), que é só referência; o OVR segue a ordem.",
+  "_sobre": "Escada dos 30 jogadores. 'tier' é a ordem do jogo, escolhida à mão. Jogos e gols contam todas as competições oficiais (clube + seleção), pelas tabelas de estatística de carreira. 'contagem' alimenta o placar de currículo (tools/calc_indice.py), que é só referência; o OVR segue a ordem.",
   "jogadores": [
     {
       "id": "leo_pele",
@@ -10,14 +10,17 @@
       "posicao": "Zagueiro / lateral-esquerdo",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 6,
-        "jogos": 369,
+        "jogos": 448,
+        "gols": 5,
+        "jogos_clubes": 448,
+        "gols_clubes": 5,
         "selecao_jogos": 0,
         "selecao_gols": 0,
         "titulos": [
           "Campeonato Paulista 2021 (São Paulo)"
         ],
-        "premios": []
+        "premios": [],
+        "obs_numeros": "até nov/2026"
       },
       "contagem": {
         "estadual": 1
@@ -34,7 +37,7 @@
         "detalhe": "#1f6b3a",
         "chuteira": "#ffffff"
       },
-      "indice": 1.6,
+      "indice": 1.5,
       "ovr": 60,
       "cache_base": 1.0,
       "por_que_aqui": "Começo da escada por regra: o Pelé da várzea abre o jogo."
@@ -48,8 +51,10 @@
       "posicao": "Centroavante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 110,
-        "jogos": 334,
+        "jogos": 550,
+        "gols": 211,
+        "jogos_clubes": 550,
+        "gols_clubes": 211,
         "selecao_jogos": 0,
         "selecao_gols": 0,
         "titulos": [
@@ -59,7 +64,8 @@
         ],
         "premios": [
           "Artilheiro do Vitória no Brasileirão 2004 (19 gols)"
-        ]
+        ],
+        "obs_numeros": "carreira encerrada em 2018"
       },
       "contagem": {
         "liga": 1,
@@ -67,7 +73,8 @@
         "estadual": 4
       },
       "fontes": [
-        "https://en.wikipedia.org/wiki/Obina"
+        "https://en.wikipedia.org/wiki/Obina",
+        "https://pt.wikipedia.org/wiki/Obina"
       ],
       "frase_figurinha": "Fez seu primeiro hat-trick pelo Palmeiras num 3 a 0 sobre o Corinthians, em julho de 2009.",
       "paleta": {
@@ -77,10 +84,10 @@
         "detalhe": "#111111",
         "chuteira": "#f2c200"
       },
-      "indice": 21.0,
+      "indice": 31.1,
       "ovr": 62,
       "cache_base": 2.7,
-      "por_que_aqui": "Ídolo de torcida com poucos títulos grandes."
+      "por_que_aqui": "Ídolo da torcida do Flamengo, campeão da Copa do Brasil 2006."
     },
     {
       "id": "walter",
@@ -91,8 +98,10 @@
       "posicao": "Centroavante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 97,
-        "jogos": 377,
+        "jogos": 442,
+        "gols": 121,
+        "jogos_clubes": 442,
+        "gols_clubes": 121,
         "selecao_jogos": 0,
         "selecao_gols": 0,
         "titulos": [
@@ -100,7 +109,8 @@
         ],
         "premios": [
           "Artilheiro do Sul-Americano Sub-20 2009 (5 gols)"
-        ]
+        ],
+        "obs_numeros": "tabela vai até 2023"
       },
       "contagem": {
         "outros": 1
@@ -116,7 +126,7 @@
         "detalhe": "#ffffff",
         "chuteira": "#ff6a00"
       },
-      "indice": 10.7,
+      "indice": 13.1,
       "ovr": 64,
       "cache_base": 7.29,
       "por_que_aqui": "Artilheiro querido em vários clubes, sem passagem marcante pela seleção."
@@ -130,8 +140,10 @@
       "posicao": "Atacante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 122,
-        "jogos": 447,
+        "jogos": 483,
+        "gols": 136,
+        "jogos_clubes": 483,
+        "gols_clubes": 136,
         "selecao_jogos": 0,
         "selecao_gols": 0,
         "titulos": [
@@ -141,7 +153,8 @@
         ],
         "premios": [
           "Melhor em campo na final da Libertadores 2021"
-        ]
+        ],
+        "obs_numeros": "até nov/2025"
       },
       "contagem": {
         "libertadores": 1,
@@ -160,7 +173,7 @@
         "detalhe": "#ffffff",
         "chuteira": "#e4002b"
       },
-      "indice": 29.2,
+      "indice": 30.6,
       "ovr": 66,
       "cache_base": 19.68,
       "por_que_aqui": "Saiu do banco para decidir a Libertadores de 2021."
@@ -174,8 +187,10 @@
       "posicao": "Meia-atacante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 257,
-        "jogos": 911,
+        "jogos": 930,
+        "gols": 281,
+        "jogos_clubes": 923,
+        "gols_clubes": 279,
         "selecao_jogos": 7,
         "selecao_gols": 2,
         "titulos": [
@@ -204,7 +219,7 @@
         "detalhe": "#55a8e0",
         "chuteira": "#111111"
       },
-      "indice": 38.7,
+      "indice": 41.1,
       "ovr": 68,
       "cache_base": 53.14,
       "por_que_aqui": "Muitos gols no Brasil, mas pouca seleção."
@@ -218,8 +233,10 @@
       "posicao": "Goleiro",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 0,
         "jogos": 816,
+        "gols": 0,
+        "jogos_clubes": 815,
+        "gols_clubes": 0,
         "selecao_jogos": 1,
         "selecao_gols": 0,
         "titulos": [
@@ -235,7 +252,8 @@
           "Bola de Ouro do Mundial de Clubes 2012",
           "Seleção do Brasileirão 2015",
           "Melhor goleiro do Brasil (Mesa Redonda) 2015, 2017, 2022"
-        ]
+        ],
+        "obs_numeros": "até fev/2026"
       },
       "contagem": {
         "libertadores": 1,
@@ -272,8 +290,10 @@
       "posicao": "Volante / zagueiro",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 57,
-        "jogos": 653,
+        "jogos": 836,
+        "gols": 69,
+        "jogos_clubes": 814,
+        "gols_clubes": 67,
         "selecao_jogos": 22,
         "selecao_gols": 2,
         "titulos": [
@@ -305,7 +325,7 @@
         "chuteira": "#111111"
       },
       "por_que_aqui": "Três Libertadores e passagem pela seleção na Copa de 2010.",
-      "indice": 59.7,
+      "indice": 60.9,
       "ovr": 73,
       "cache_base": 387.42
     },
@@ -318,8 +338,10 @@
       "posicao": "Centroavante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 334,
-        "jogos": 665,
+        "jogos": 823,
+        "gols": 413,
+        "jogos_clubes": 784,
+        "gols_clubes": 395,
         "selecao_jogos": 39,
         "selecao_gols": 18,
         "titulos": [
@@ -360,7 +382,7 @@
         "detalhe": "#1f6b3a",
         "chuteira": "#ffffff"
       },
-      "indice": 104.6,
+      "indice": 112.5,
       "ovr": 75,
       "cache_base": 1046.04,
       "por_que_aqui": "Campeão brasileiro em 2010 e 2012 e da Copa das Confederações 2013."
@@ -374,8 +396,10 @@
       "posicao": "Centroavante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 205,
-        "jogos": 476,
+        "jogos": 634,
+        "gols": 283,
+        "jogos_clubes": 616,
+        "gols_clubes": 278,
         "selecao_jogos": 18,
         "selecao_gols": 5,
         "titulos": [
@@ -390,7 +414,8 @@
           "Bola de Ouro 2019",
           "Artilheiro do Brasileirão 2018, 2019",
           "Artilheiro da Libertadores 2019, 2021"
-        ]
+        ],
+        "obs_numeros": "até set/2026"
       },
       "contagem": {
         "olimpico": 1,
@@ -415,7 +440,7 @@
         "detalhe": "#111111",
         "chuteira": "#ff2bd6"
       },
-      "indice": 94.6,
+      "indice": 102.4,
       "ovr": 77,
       "cache_base": 2824.3,
       "por_que_aqui": "Decisivo em duas finais de Libertadores pelo Flamengo."
@@ -429,8 +454,10 @@
       "posicao": "Atacante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 354,
-        "jogos": 677,
+        "jogos": 949,
+        "gols": 463,
+        "jogos_clubes": 900,
+        "gols_clubes": 452,
         "selecao_jogos": 49,
         "selecao_gols": 11,
         "titulos": [
@@ -445,7 +472,8 @@
         "premios": [
           "Bola de Ouro e Craque do Brasileirão 2021",
           "Artilheiro de 4 ligas (J2, Portugal, Rússia, Brasil)"
-        ]
+        ],
+        "obs_numeros": "até set/2026"
       },
       "contagem": {
         "confederacoes": 1,
@@ -470,7 +498,7 @@
         "detalhe": "#ffffff",
         "chuteira": "#39ff14"
       },
-      "indice": 109.0,
+      "indice": 119.9,
       "ovr": 79,
       "cache_base": 7625.6,
       "por_que_aqui": "Topo da várzea: ídolo no Porto e no Atlético-MG, jogou Copa pela seleção."
@@ -484,8 +512,10 @@
       "posicao": "Goleiro",
       "nacionalidade": "Brasil",
       "stats": {
+        "jogos": 736,
         "gols": 0,
-        "jogos": 447,
+        "jogos_clubes": 635,
+        "gols_clubes": 0,
         "selecao_jogos": 101,
         "selecao_gols": 0,
         "titulos": [
@@ -537,8 +567,10 @@
       "posicao": "Centroavante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 160,
-        "jogos": 344,
+        "jogos": 453,
+        "gols": 204,
+        "jogos_clubes": 405,
+        "gols_clubes": 177,
         "selecao_jogos": 48,
         "selecao_gols": 27,
         "titulos": [
@@ -575,7 +607,7 @@
         "detalhe": "#111111",
         "chuteira": "#ffffff"
       },
-      "indice": 106.2,
+      "indice": 110.6,
       "ovr": 81,
       "cache_base": 55590.61,
       "por_que_aqui": "Imperador da Inter e artilheiro da Copa América 2004."
@@ -589,8 +621,10 @@
       "posicao": "Zagueiro",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 63,
         "jogos": 1013,
+        "gols": 63,
+        "jogos_clubes": 900,
+        "gols_clubes": 56,
         "selecao_jogos": 113,
         "selecao_gols": 7,
         "titulos": [
@@ -644,8 +678,10 @@
       "posicao": "Lateral-esquerdo",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 81,
-        "jogos": 730,
+        "jogos": 1110,
+        "gols": 127,
+        "jogos_clubes": 985,
+        "gols_clubes": 117,
         "selecao_jogos": 125,
         "selecao_gols": 10,
         "titulos": [
@@ -687,7 +723,7 @@
         "detalhe": "#d4af37",
         "chuteira": "#111111"
       },
-      "indice": 174.1,
+      "indice": 178.7,
       "ovr": 83,
       "cache_base": 405255.52,
       "por_que_aqui": "Lateral campeão do mundo em 2002 e tricampeão da Champions."
@@ -701,8 +737,10 @@
       "posicao": "Lateral-direito",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 49,
-        "jogos": 699,
+        "jogos": 866,
+        "gols": 59,
+        "jogos_clubes": 724,
+        "gols_clubes": 54,
         "selecao_jogos": 142,
         "selecao_gols": 5,
         "titulos": [
@@ -745,7 +783,7 @@
         "detalhe": "#009b3a",
         "chuteira": "#111111"
       },
-      "indice": 171.8,
+      "indice": 172.8,
       "ovr": 84,
       "cache_base": 1094189.89,
       "por_que_aqui": "Único jogador em três finais de Copa seguidas e capitão do penta."
@@ -759,8 +797,10 @@
       "posicao": "Meia-atacante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 334,
-        "jogos": 700,
+        "jogos": 887,
+        "gols": 419,
+        "jogos_clubes": 813,
+        "gols_clubes": 384,
         "selecao_jogos": 74,
         "selecao_gols": 35,
         "titulos": [
@@ -806,7 +846,7 @@
         "detalhe": "#004d98",
         "chuteira": "#ffffff"
       },
-      "indice": 194.7,
+      "indice": 203.2,
       "ovr": 85,
       "cache_base": 2954312.71,
       "por_que_aqui": "Bola de Ouro 1999 e peça-chave do penta."
@@ -820,8 +860,10 @@
       "posicao": "Centroavante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 597,
-        "jogos": 768,
+        "jogos": 963,
+        "gols": 745,
+        "jogos_clubes": 893,
+        "gols_clubes": 690,
         "selecao_jogos": 70,
         "selecao_gols": 55,
         "titulos": [
@@ -838,7 +880,8 @@
           "Bola de Ouro 1994 retroativa (France Football)",
           "Artilheiro do Brasileirão 2000, 2001, 2005",
           "FIFA 100"
-        ]
+        ],
+        "obs_numeros": "ele conta mais de 1.000 gols com amistosos e base"
       },
       "contagem": {
         "copa": 1,
@@ -864,7 +907,7 @@
         "detalhe": "#000000",
         "chuteira": "#111111"
       },
-      "indice": 222.2,
+      "indice": 237.0,
       "ovr": 86,
       "cache_base": 7976644.31,
       "por_que_aqui": "Herói do tetra e melhor jogador da Copa de 1994."
@@ -878,8 +921,10 @@
       "posicao": "Meia-atacante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 178,
-        "jogos": 553,
+        "jogos": 746,
+        "gols": 237,
+        "jogos_clubes": 654,
+        "gols_clubes": 208,
         "selecao_jogos": 92,
         "selecao_gols": 29,
         "titulos": [
@@ -921,7 +966,7 @@
         "detalhe": "#000000",
         "chuteira": "#ffffff"
       },
-      "indice": 157.9,
+      "indice": 163.8,
       "ovr": 87,
       "cache_base": 21536939.63,
       "por_que_aqui": "Último brasileiro com Bola de Ouro, em 2007."
@@ -935,8 +980,10 @@
       "posicao": "Meia-atacante / ponta",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 238,
-        "jogos": 608,
+        "jogos": 796,
+        "gols": 299,
+        "jogos_clubes": 699,
+        "gols_clubes": 266,
         "selecao_jogos": 97,
         "selecao_gols": 33,
         "titulos": [
@@ -980,7 +1027,7 @@
         "detalhe": "#004d98",
         "chuteira": "#ffffff"
       },
-      "indice": 188.1,
+      "indice": 194.2,
       "ovr": 88,
       "cache_base": 58149737.0,
       "por_que_aqui": "Bola de Ouro 2005 e o jogador mais mágico da sua época."
@@ -994,8 +1041,10 @@
       "posicao": "Meia-atacante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 479,
-        "jogos": 706,
+        "jogos": 771,
+        "gols": 517,
+        "jogos_clubes": 700,
+        "gols_clubes": 469,
         "selecao_jogos": 71,
         "selecao_gols": 48,
         "titulos": [
@@ -1037,7 +1086,7 @@
         "detalhe": "#111111",
         "chuteira": "#111111"
       },
-      "indice": 172.0,
+      "indice": 175.8,
       "ovr": 89,
       "cache_base": 157004289.91,
       "por_que_aqui": "Topo do estádio: o maior ídolo do Flamengo e da geração de 1982."
@@ -1051,8 +1100,10 @@
       "posicao": "Goleiro",
       "nacionalidade": "União Soviética",
       "stats": {
-        "gols": 0,
         "jogos": 432,
+        "gols": 0,
+        "jogos_clubes": 358,
+        "gols_clubes": 0,
         "selecao_jogos": 74,
         "selecao_gols": 0,
         "titulos": [
@@ -1100,8 +1151,10 @@
       "posicao": "Zagueiro / lateral-esquerdo",
       "nacionalidade": "Itália",
       "stats": {
-        "gols": 40,
         "jogos": 1028,
+        "gols": 40,
+        "jogos_clubes": 902,
+        "gols_clubes": 33,
         "selecao_jogos": 126,
         "selecao_gols": 7,
         "titulos": [
@@ -1155,8 +1208,10 @@
       "posicao": "Meia-atacante",
       "nacionalidade": "França",
       "stats": {
-        "gols": 126,
-        "jogos": 614,
+        "jogos": 803,
+        "gols": 156,
+        "jogos_clubes": 695,
+        "gols_clubes": 125,
         "selecao_jogos": 108,
         "selecao_gols": 31,
         "titulos": [
@@ -1198,7 +1253,7 @@
         "detalhe": "#ffffff",
         "chuteira": "#111111"
       },
-      "indice": 186.5,
+      "indice": 189.5,
       "ovr": 92,
       "cache_base": 3090315438.26,
       "por_que_aqui": "Bola de Ouro 1998 e campeão do mundo com a França."
@@ -1212,8 +1267,10 @@
       "posicao": "Líbero",
       "nacionalidade": "Alemanha",
       "stats": {
-        "gols": 93,
-        "jogos": 663,
+        "jogos": 857,
+        "gols": 112,
+        "jogos_clubes": 754,
+        "gols_clubes": 98,
         "selecao_jogos": 103,
         "selecao_gols": 14,
         "titulos": [
@@ -1255,7 +1312,7 @@
         "detalhe": "#111111",
         "chuteira": "#111111"
       },
-      "indice": 218.1,
+      "indice": 220.0,
       "ovr": 93,
       "cache_base": 8343851683.31,
       "por_que_aqui": "Campeão do mundo como jogador e como técnico, duas Bolas de Ouro."
@@ -1269,8 +1326,10 @@
       "posicao": "Atacante / meia",
       "nacionalidade": "Holanda",
       "stats": {
-        "gols": 327,
-        "jogos": 566,
+        "jogos": 635,
+        "gols": 377,
+        "jogos_clubes": 587,
+        "gols_clubes": 344,
         "selecao_jogos": 48,
         "selecao_gols": 33,
         "titulos": [
@@ -1284,7 +1343,8 @@
           "Melhor jogador da Copa 1974",
           "5 vezes melhor jogador holandês",
           "FIFA 100"
-        ]
+        ],
+        "obs_numeros": "clubes europeus; sem a passagem pelos EUA e pelo Levante"
       },
       "contagem": {
         "champions": 3,
@@ -1296,7 +1356,9 @@
         "outros": 5
       },
       "fontes": [
-        "https://en.wikipedia.org/wiki/Johan_Cruyff"
+        "https://en.wikipedia.org/wiki/Johan_Cruyff",
+        "https://www.afc-ajax.info/en/player/johan-cruijff/statistics",
+        "https://worldfootball.net/player_summary/johan-cruyff"
       ],
       "frase_figurinha": "A partir de 1970 passou a usar a camisa 14, coisa rara para um titular na época.",
       "paleta": {
@@ -1306,7 +1368,7 @@
         "detalhe": "#ffffff",
         "chuteira": "#111111"
       },
-      "indice": 229.2,
+      "indice": 234.2,
       "ovr": 94,
       "cache_base": 22528399544.94,
       "por_que_aqui": "Três Bolas de Ouro e criador do futebol total."
@@ -1320,8 +1382,10 @@
       "posicao": "Centroavante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 342,
-        "jogos": 482,
+        "jogos": 616,
+        "gols": 414,
+        "jogos_clubes": 518,
+        "gols_clubes": 352,
         "selecao_jogos": 98,
         "selecao_gols": 62,
         "titulos": [
@@ -1369,76 +1433,24 @@
         "detalhe": "#009b3a",
         "chuteira": "#c0c0c0"
       },
-      "indice": 277.4,
+      "indice": 284.6,
       "ovr": 95,
       "cache_base": 60826678771.34,
       "por_que_aqui": "O Fenômeno: duas Copas, duas Bolas de Ouro."
     },
     {
-      "id": "cristiano_ronaldo",
-      "tier": 27,
-      "estagio": 3,
-      "nome_real": "Cristiano Ronaldo",
-      "nome_parodia": "Cristiano Siuuu",
-      "posicao": "Atacante",
-      "nacionalidade": "Portugal",
-      "stats": {
-        "gols": 754,
-        "jogos": 1004,
-        "selecao_jogos": 234,
-        "selecao_gols": 146,
-        "titulos": [
-          "Euro 2016",
-          "2 Ligas das Nações",
-          "5 Champions",
-          "8 ligas nacionais",
-          "Mundiais de Clubes"
-        ],
-        "premios": [
-          "5 Bolas de Ouro",
-          "5 vezes Melhor do Mundo FIFA",
-          "4 Chuteiras de Ouro europeias",
-          "Artilheiro de 4 ligas diferentes"
-        ]
-      },
-      "contagem": {
-        "continental_selecao": 1,
-        "outros": 2,
-        "champions": 5,
-        "liga": 8,
-        "mundial_clubes": 4,
-        "bola_de_ouro": 5,
-        "fifa_melhor": 5,
-        "chuteira_europeia": 4,
-        "artilheiro_liga": 4
-      },
-      "fontes": [
-        "https://en.wikipedia.org/wiki/Cristiano_Ronaldo"
-      ],
-      "frase_figurinha": "Único jogador a ser artilheiro de quatro ligas nacionais diferentes: Inglaterra, Espanha, Itália e Arábia Saudita.",
-      "paleta": {
-        "pele": "#d8a77e",
-        "cabelo": "#1a1a1a",
-        "camisa": "#ffffff",
-        "detalhe": "#d4af37",
-        "chuteira": "#ff3b3b"
-      },
-      "indice": 485.0,
-      "ovr": 96,
-      "cache_base": 164232032682.61,
-      "por_que_aqui": "Maior artilheiro da história, cinco Champions."
-    },
-    {
       "id": "maradona",
-      "tier": 28,
+      "tier": 27,
       "estagio": 3,
       "nome_real": "Maradona",
       "nome_parodia": "Pibe Dieguito",
       "posicao": "Meia-atacante",
       "nacionalidade": "Argentina",
       "stats": {
-        "gols": 293,
-        "jogos": 582,
+        "jogos": 680,
+        "gols": 345,
+        "jogos_clubes": 589,
+        "gols_clubes": 311,
         "selecao_jogos": 91,
         "selecao_gols": 34,
         "titulos": [
@@ -1477,10 +1489,67 @@
         "detalhe": "#ffffff",
         "chuteira": "#111111"
       },
-      "indice": 201.7,
+      "indice": 206.9,
+      "ovr": 96,
+      "cache_base": 164232032682.61,
+      "por_que_aqui": "Ganhou a Copa de 1986 quase sozinho."
+    },
+    {
+      "id": "cristiano_ronaldo",
+      "tier": 28,
+      "estagio": 3,
+      "nome_real": "Cristiano Ronaldo",
+      "nome_parodia": "Cristiano Siuuu",
+      "posicao": "Atacante",
+      "nacionalidade": "Portugal",
+      "stats": {
+        "jogos": 1345,
+        "gols": 985,
+        "jogos_clubes": 1111,
+        "gols_clubes": 839,
+        "selecao_jogos": 234,
+        "selecao_gols": 146,
+        "titulos": [
+          "Euro 2016",
+          "2 Ligas das Nações",
+          "5 Champions",
+          "8 ligas nacionais",
+          "Mundiais de Clubes"
+        ],
+        "premios": [
+          "5 Bolas de Ouro",
+          "5 vezes Melhor do Mundo FIFA",
+          "4 Chuteiras de Ouro europeias",
+          "Artilheiro de 4 ligas diferentes"
+        ],
+        "obs_numeros": "até nov/2026, ainda em atividade"
+      },
+      "contagem": {
+        "continental_selecao": 1,
+        "outros": 2,
+        "champions": 5,
+        "liga": 8,
+        "mundial_clubes": 4,
+        "bola_de_ouro": 5,
+        "fifa_melhor": 5,
+        "chuteira_europeia": 4,
+        "artilheiro_liga": 4
+      },
+      "fontes": [
+        "https://en.wikipedia.org/wiki/Cristiano_Ronaldo"
+      ],
+      "frase_figurinha": "Único jogador a ser artilheiro de quatro ligas nacionais diferentes: Inglaterra, Espanha, Itália e Arábia Saudita.",
+      "paleta": {
+        "pele": "#d8a77e",
+        "cabelo": "#1a1a1a",
+        "camisa": "#ffffff",
+        "detalhe": "#d4af37",
+        "chuteira": "#ff3b3b"
+      },
+      "indice": 508.1,
       "ovr": 97,
       "cache_base": 443426488243.04,
-      "por_que_aqui": "Ganhou a Copa de 1986 quase sozinho."
+      "por_que_aqui": "Maior artilheiro da história, cinco Champions."
     },
     {
       "id": "messi",
@@ -1491,8 +1560,10 @@
       "posicao": "Atacante",
       "nacionalidade": "Argentina",
       "stats": {
-        "gols": 709,
-        "jogos": 902,
+        "jogos": 1219,
+        "gols": 948,
+        "jogos_clubes": 1011,
+        "gols_clubes": 822,
         "selecao_jogos": 208,
         "selecao_gols": 126,
         "titulos": [
@@ -1501,14 +1572,17 @@
           "Ouro olímpico 2008",
           "4 Champions",
           "3 Mundiais de Clubes",
-          "13 ligas nacionais"
+          "13 ligas nacionais (com a MLS Cup 2025)",
+          "Vice da Copa 2026"
         ],
         "premios": [
           "8 Bolas de Ouro",
           "8 vezes Melhor do Mundo FIFA",
           "6 Chuteiras de Ouro europeias",
-          "2 vezes melhor jogador da Copa (2014, 2022)"
-        ]
+          "2 vezes melhor jogador da Copa (2014, 2022)",
+          "Bola de Prata da Copa 2026"
+        ],
+        "obs_numeros": "até nov/2026, ainda em atividade"
       },
       "contagem": {
         "copa": 1,
@@ -1533,7 +1607,7 @@
         "detalhe": "#ffffff",
         "chuteira": "#d4af37"
       },
-      "indice": 642.3,
+      "indice": 666.2,
       "ovr": 98,
       "cache_base": 1197251518256.2,
       "por_que_aqui": "Oito Bolas de Ouro e campeão do mundo em 2022."
@@ -1547,8 +1621,10 @@
       "posicao": "Atacante",
       "nacionalidade": "Brasil",
       "stats": {
-        "gols": 683,
-        "jogos": 739,
+        "jogos": 815,
+        "gols": 757,
+        "jogos_clubes": 723,
+        "gols_clubes": 680,
         "selecao_jogos": 92,
         "selecao_gols": 77,
         "titulos": [
@@ -1565,7 +1641,8 @@
           "7 Bolas de Ouro retroativas (France Football)",
           "Bola de Ouro honorária da FIFA",
           "1.279 gols contando amistosos (Guinness)"
-        ]
+        ],
+        "obs_numeros": "gols oficiais; com amistosos passam de 1.280"
       },
       "contagem": {
         "copa": 3,
@@ -1580,7 +1657,8 @@
       },
       "fontes": [
         "https://en.wikipedia.org/wiki/Pel%C3%A9",
-        "https://trivela.com.br/america-do-sul/e-se-os-sul-americanos-concorressem-a-bola-de-ouro-no-inicio-france-football-revisou-premio-e-mudou-12-vencedores/"
+        "https://trivela.com.br/america-do-sul/e-se-os-sul-americanos-concorressem-a-bola-de-ouro-no-inicio-france-football-revisou-premio-e-mudou-12-vencedores/",
+        "https://www.olympics.com/ioc/news/pele-goals-scored-football-career-how-many"
       ],
       "frase_figurinha": "Com 17 anos e 249 dias, virou o mais jovem a ganhar uma Copa do Mundo, em 1958.",
       "paleta": {
@@ -1590,7 +1668,7 @@
         "detalhe": "#111111",
         "chuteira": "#d4af37"
       },
-      "indice": 460.8,
+      "indice": 468.2,
       "ovr": 99,
       "cache_base": 3232579099291.75,
       "por_que_aqui": "Fim da escada por regra: o Rei, três Copas do Mundo."
