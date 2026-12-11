@@ -1625,13 +1625,39 @@ func _rodar_captura() -> void:
 	await _print("09h_racha_passe")
 	await _esperar(1.2)
 	print("captura: depois do passe = ", PartidaTela.Fase.keys()[_partida.fase], " | com bola ", _partida._com_bola)
-	# empate fica empate (no máximo um pênalti por racha, sem disputa)
+	# empate vai pros pênaltis: 3 pra cada, depois alternadas
 	_partida._nos = 1
 	_partida._eles = 1
 	_partida._limpar_lance()
 	_partida._fim_do_tempo()
 	await _esperar(0.4)
-	print("captura: empate = ", _partida.fase == PartidaTela.Fase.RESULTADO and not _partida._venceu)
+	print("captura: empate vai pros pênaltis = ", _partida._disputa)
+	var cobrancas := 0
+	while _partida.fase != PartidaTela.Fase.RESULTADO and cobrancas < 14:
+		await _ate(func() -> bool: return _partida.fase in [PartidaTela.Fase.LANCE, PartidaTela.Fase.PEN_ELES, PartidaTela.Fase.RESULTADO], 8.0)
+		if _partida.fase == PartidaTela.Fase.LANCE:
+			# bate no canto, longe do goleiro
+			var bp := _partida._tela(_partida._bola)
+			var cp := _partida._tela(Vector3(2.9 if cobrancas % 4 == 0 else -2.9, 0.8, Partida.GOL_Z))
+			_partida.tocar(bp)
+			for k in range(1, 10):
+				_partida.arrastar(bp.lerp(cp, k / 10.0))
+			_partida._risco_ms -= 250
+			_partida._apertou_ms -= 250
+			_partida.soltar(cp)
+			if cobrancas == 0:
+				await _esperar(0.35)
+				await _print("09i1_racha_cobranca")
+		elif _partida.fase == PartidaTela.Fase.PEN_ELES:
+			var qp := _partida._tela(Vector3(-2.4, 1.2, Partida.GOL_Z))
+			_partida.tocar(qp)
+			_partida.soltar(qp)
+		cobrancas += 1
+		await _ate(func() -> bool: return _partida.fase in [PartidaTela.Fase.POS_LANCE, PartidaTela.Fase.RESULTADO], 8.0)
+		if cobrancas == 2:
+			await _print("09i2_racha_disputa")
+		await _ate(func() -> bool: return _partida.fase != PartidaTela.Fase.POS_LANCE, 4.0)
+	print("captura: disputa acabou = ", _partida.fase == PartidaTela.Fase.RESULTADO, " | pênaltis ", _partida._pen_texto, " | cobranças ", cobrancas, " | venceu ", _partida._venceu)
 	await _print("09i_racha_resultado")
 	var voltar: Rect2 = _partida._botoes["voltar"]["r"]
 	_toque_falso(voltar.get_center())

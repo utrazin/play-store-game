@@ -266,14 +266,14 @@ static func chute_do_desenho(pontos: PackedVector2Array, duracao: float, origem:
 	if pontos.size() < 2:
 		return {}
 	var b := projetar(origem, cam, centro, horizonte)
-	var desloca := b - pontos[0]
-	var p2 := PackedVector2Array()
-	for p in pontos:
-		p2.append(p + desloca)
-	var sp := suavizar(p2)
+	# a bola vai para onde o dedo terminou (o risco não é arrastado até a bola: quem
+	# começa o risco no corpo do boleiro não perde a mira)
+	var sp := suavizar(pontos)
 	var e := sp[sp.size() - 1]
 	var corda := e - b
 	var cl := corda.length()
+	var corda_risco := e - sp[0]
+	var cr := maxf(1.0, corda_risco.length())
 	var g := projetar(Vector3(0.0, 1.2, GOL_Z), cam, centro, horizonte)
 	if cl < 80.0 or corda.dot(g - b) <= 0.0:
 		return {}
@@ -288,18 +288,24 @@ static func chute_do_desenho(pontos: PackedVector2Array, duracao: float, origem:
 				break
 			k += 0.05
 		alvo.y = minf(alvo.y, 0.6)
+	# mirou dentro do gol com folga: o erro do boleiro não tira a bola do gol
+	# (o Enzo: "se ele jogar certinho, ele tem que conseguir acertar")
+	var mirou_dentro := absf(alvo.x) < TRAVE_X - 0.2 and alvo.y < TRAVESSAO - 0.15
 	alvo.x += erro.x
 	alvo.y = maxf(RAIO_BOLA, alvo.y + erro.y)
+	if mirou_dentro:
+		alvo.x = clampf(alvo.x, -(TRAVE_X - 0.3), TRAVE_X - 0.3)
+		alvo.y = clampf(alvo.y, RAIO_BOLA, TRAVESSAO - 0.25)
 	# a barriga do risco: para o lado vira curva, para cima vira cavadinha
-	var perp := Vector2(-corda.y, corda.x) / cl
+	var perp := Vector2(-corda_risco.y, corda_risco.x) / cr
 	var lado := 0.0
 	var topo := 0.0
 	for p in sp:
-		var v := (p - b).dot(perp)
+		var v := (p - sp[0]).dot(perp)
 		if absf(v) > absf(lado):
 			lado = v
 		topo = maxf(topo, e.y - p.y)
-	var sl := clampf(lado / cl, -0.45, 0.45)
+	var sl := clampf(lado / cr, -0.45, 0.45)
 	if absf(sl) < 0.05:
 		sl = 0.0
 	var esc := escala(Vector3(0.0, 0.0, GOL_Z), cam)
@@ -350,8 +356,10 @@ static func tempo_ate_gol(caminho: PackedVector3Array, dt: float = 1.0 / 60.0) -
 ## O goleiro pega? Ele sai de `goleiro_x`, reage depois de `reacao` s, anda a
 ## `velocidade` m/s (no máximo `mergulho` m) para onde a bola vai cruzar e alcança
 ## `alcance` m de lado (menos no alto e no ângulo). Bola rápida no canto entra.
+## Regra pensada para um leigo entender jogando: o goleiro cobre o meio (uns 2 m para
+## cada lado de onde está); no canto, longe dele, é gol.
 static func goleiro_pega(cruza: Vector3, tempo: float, goleiro_x: float, velocidade: float = 4.8,
-		reacao: float = 0.28, alcance: float = 1.25, mergulho: float = 2.4) -> bool:
+		reacao: float = 0.28, alcance: float = 0.85, mergulho: float = 1.3) -> bool:
 	var anda := minf(mergulho, maxf(0.0, tempo - reacao) * velocidade)
 	var falta := absf(cruza.x - goleiro_x)
 	var alcance_real := alcance
@@ -419,16 +427,21 @@ static func pega_do_goleiro(nivel: int) -> float:
 
 ## O racha simulado: placar e os lances que passam no telão, coerentes com `chance`.
 ## Devolve {"venceu", "nos", "eles", "penaltis": "", "eventos": [{min, lado, tipo, quem}]}.
-## Empate não vai para os pênaltis (no máximo um pênalti por racha): empate não é vitória.
+## Empate vai para os pênaltis (pedido do Enzo): 3 cobranças para cada lado e, se
+## continuar empatado, alternadas até um errar. "penaltis" traz o placar da disputa
+## ("4 x 3") e quem ganhou a disputa é quem leva o troféu.
 ## lado: "nos" ou "eles". tipo: gol, gol_contra, amarelo, vermelho, trave, defesa.
 static func simular(chance: float, nossos: Array[String], rng: RandomNumberGenerator) -> Dictionary:
 	var venceu := rng.randf() < chance
-	var empate := not venceu and rng.randf() < 0.25
+	var empate := rng.randf() < 0.22
 	var nos := 0
 	var eles := 0
+	var pen := ""
 	if empate:
 		nos = rng.randi_range(0, 3)
 		eles = nos
+		var d := disputa_simulada(venceu, rng)
+		pen = "%d x %d" % [int(d["nos"]), int(d["eles"])]
 	elif venceu:
 		nos = rng.randi_range(1, 4)
 		eles = rng.randi_range(0, nos - 1)
@@ -451,4 +464,45 @@ static func simular(chance: float, nossos: Array[String], rng: RandomNumberGener
 			quem = nossos[rng.randi() % nossos.size()]
 		ev.append({"min": rng.randi_range(2, 89), "lado": lado, "tipo": tipo, "quem": quem})
 	ev.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["min"]) < int(y["min"]))
-	return {"venceu": venceu, "nos": nos, "eles": eles, "penaltis": "", "eventos": ev}
+	return {"venceu": venceu, "nos": nos, "eles": eles, "penaltis": pen, "eventos": ev}
+
+
+# ------------------------------------------------------------------ disputa de pênaltis
+
+## A disputa acabou? `nos`/`eles` são os gols na disputa e `bat_nos`/`bat_eles` quantas
+## cobranças cada lado já bateu. São `n` cobranças para cada lado (acaba antes se um
+## não alcança mais o outro); depois, alternadas: acaba quando, com o mesmo número de
+## cobranças, um fez e o outro não.
+static func disputa_acabou(nos: int, eles: int, bat_nos: int, bat_eles: int, n: int = 3) -> bool:
+	if bat_nos <= n and bat_eles <= n:
+		if nos + (n - bat_nos) < eles or eles + (n - bat_eles) < nos:
+			return true
+		if bat_nos == n and bat_eles == n:
+			return nos != eles
+		return false
+	return bat_nos == bat_eles and nos != eles
+
+
+## Uma disputa inteira, sorteada, que termina com `venceu` (nós ganhamos ou não).
+## Devolve {"nos", "eles", "cobrancas": [{"lado", "gol"}]}.
+static func disputa_simulada(venceu: bool, rng: RandomNumberGenerator) -> Dictionary:
+	for _tentativa in 60:
+		var nos := 0
+		var eles := 0
+		var bn := 0
+		var be := 0
+		var cob: Array = []
+		while not disputa_acabou(nos, eles, bn, be) and bn < 20:
+			var gol_n := rng.randf() < 0.75
+			bn += 1
+			nos += 1 if gol_n else 0
+			cob.append({"lado": "nos", "gol": gol_n})
+			if disputa_acabou(nos, eles, bn, be):
+				break
+			var gol_e := rng.randf() < 0.75
+			be += 1
+			eles += 1 if gol_e else 0
+			cob.append({"lado": "eles", "gol": gol_e})
+		if (nos > eles) == venceu and nos != eles:
+			return {"nos": nos, "eles": eles, "cobrancas": cob}
+	return {"nos": 3 if venceu else 2, "eles": 2 if venceu else 3, "cobrancas": []}

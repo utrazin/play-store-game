@@ -109,6 +109,16 @@ var _pen_pulou := false
 var _pen_hora := 2.4
 var _escolhido := -1
 var _depois_pen := false
+# disputa de pênaltis (empate no fim): gols e cobranças de cada lado
+var _disputa := false
+var _dp_nos := 0
+var _dp_eles := 0
+var _dp_bn := 0
+var _dp_be := 0
+var _dp_log: Array = []
+var _dp_batedor: Dictionary = {}
+# rastro da bola no chute (posições no mundo)
+var _rastro := PackedVector3Array()
 
 # toque
 var _tocando := false
@@ -447,7 +457,7 @@ func _soltou_risco() -> void:
 	var fim := _risco[_risco.size() - 1]
 	# soltou em cima de um colega: passe (risco em arco: passe pelo alto)
 	if _tipo != "falta" and _tipo != "penalti":
-		var alvo := _colega_em(fim)
+		var alvo := _colega_do_risco(_risco)
 		if alvo >= 0 and alvo != _com_bola:
 			_passar(alvo, _risco_em_arco(_risco))
 			return
@@ -471,7 +481,52 @@ func _risco_em_arco(r: PackedVector2Array) -> bool:
 	return maior > maxf(60.0, corda.length() * 0.18)
 
 
-func _colega_em(p: Vector2) -> int:
+## Para quem é o passe? Com folga, para um leigo acertar: vale soltar perto do colega
+## (bem mais que o tamanho dele) ou riscar na direção dele, mesmo terminando antes.
+## Risco que termina na boca do gol é chute, não passe.
+func _colega_do_risco(r: PackedVector2Array) -> int:
+	if r.size() < 2 or _com_bola < 0:
+		return -1
+	var fim := r[r.size() - 1]
+	var em_cima := _colega_em(fim)
+	if em_cima >= 0 and em_cima != _com_bola:
+		return em_cima
+	if _no_gol_da_tela(fim):
+		return -1
+	var perto := _colega_em(fim, 1.9)
+	if perto >= 0 and perto != _com_bola:
+		return perto
+	var de := _tela(_bola)
+	var dir := fim - r[0]
+	if dir.length() < 60.0:
+		return -1
+	var melhor := -1
+	var menor := deg_to_rad(24.0)
+	for i in _atores.size():
+		var a := _atores[i]
+		if a["lado"] != "nos" or a["papel"] != "jogador" or i == _com_bola:
+			continue
+		var c := _tela(a["pos"]) + Vector2(0, -0.45 * ALTURA_BOLEIRO * Partida.escala(a["pos"], _cam))
+		var para := c - de
+		if para.length() < 40.0 or dir.length() < para.length() * 0.35:
+			continue
+		var ang := absf(dir.angle_to(para))
+		if ang < menor:
+			menor = ang
+			melhor = i
+	return melhor
+
+
+## O ponto da tela está na boca do gol (com uma folguinha)?
+func _no_gol_da_tela(p: Vector2) -> bool:
+	if _cam.is_empty():
+		return false
+	var q := Partida.no_gol(p, _cam, _cx(), _horizonte())
+	return absf(q.x) < Partida.TRAVE_X + 1.2 and q.y > 0.0 and q.y < Partida.TRAVESSAO + 1.5 and \
+		Partida.profundidade(Vector3(0, 0, Partida.GOL_Z), _cam) > 1.0
+
+
+func _colega_em(p: Vector2, folga: float = 1.0) -> int:
 	var melhor := -1
 	var dist := INF
 	for i in _atores.size():
@@ -481,7 +536,7 @@ func _colega_em(p: Vector2) -> int:
 		var e := Partida.escala(a["pos"], _cam)
 		var c := _tela(a["pos"]) + Vector2(0, -0.45 * ALTURA_BOLEIRO * e)
 		var d := p.distance_to(c)
-		if d < maxf(RAIO_TOQUE, 0.6 * ALTURA_BOLEIRO * e) and d < dist:
+		if d < maxf(RAIO_TOQUE, 0.6 * ALTURA_BOLEIRO * e) * folga and d < dist:
 			dist = d
 			melhor = i
 	return melhor
@@ -594,6 +649,9 @@ func _comecar_jogo_de_fato(plano: Dictionary) -> void:
 	_nos = 0
 	_eles = 0
 	_lances_log = []
+	_disputa = false
+	_dp_log = []
+	_pen_texto = ""
 	_cam = Partida.camera()
 	_cam_t = 1.0
 	_mostrar_hud(true)
@@ -659,14 +717,14 @@ func _dicas() -> void:
 	var risca := "Risca" if toque else "Arrasta"
 	match _tipo:
 		"falta", "penalti":
-			_l_dica1.text = "%s da bola até o gol: ela vai onde o risco terminar." % risca
-			_l_dica2.text = "Curva o risco pra curvar a bola. Arco por cima: cavadinha."
+			_l_dica1.text = "%s até o gol: a bola vai onde seu dedo parar." % risca
+			_l_dica2.text = "No canto, longe do goleiro, entra. No meio ele pega."
 		"escanteio":
 			_l_dica1.text = "%s da bola até um colega na área pra cruzar." % risca
 			_l_dica2.text = "Toca num colega e depois num lugar: ele corre pra lá."
 		_:
-			_l_dica1.text = "%s até um colega pra tocar, ou até o gol pra chutar." % risca
-			_l_dica2.text = "Toca num colega e depois num lugar: ele corre pra lá."
+			_l_dica1.text = "%s na direção de um colega pra tocar, ou até o gol pra chutar." % risca
+			_l_dica2.text = "Sem pressa: ninguém toma a bola enquanto você pensa."
 	_encaixar(_l_dica1, 36)
 	_encaixar(_l_dica2, 34)
 
@@ -687,6 +745,21 @@ func _fim_do_lance(res: String) -> void:
 	_t = 0.0
 	_tocando = false
 	_escolhido = -1
+	if _disputa:
+		_dp_bn += 1
+		var fez := res == "gol"
+		_dp_nos += 1 if fez else 0
+		_dp_log.append({"lado": "nos", "gol": fez})
+		_l_dica1.text = ""
+		_l_dica2.text = ""
+		var quem2 := _chutador if _chutador >= 0 else _com_bola
+		if fez:
+			_mensagem("GOOOL!", COR_NOS, String(_atores[quem2]["nome"]) if quem2 >= 0 else "")
+			if quem2 >= 0:
+				_pose(_atores[quem2], "comemora", 9.0)
+		else:
+			_mensagem("PERDEU!" if res != "defendeu" else "DEFENDEU!", COR_ELES, "pênaltis %d x %d" % [_dp_nos, _dp_eles])
+		return
 	_lances_log.append({"tipo": _tipo, "res": res})
 	_l_dica1.text = ""
 	_l_dica2.text = ""
@@ -721,8 +794,51 @@ func _fim_do_lance(res: String) -> void:
 
 func _fim_do_tempo() -> void:
 	_minuto = 90
+	if _nos == _eles:
+		_comecar_disputa()
+		return
 	_venceu = _nos > _eles
 	_mostrar_resultado()
+
+
+## Empate no fim: pênaltis. 3 cobranças para cada lado, alternando (nós primeiro);
+## empatou de novo, alternadas até um errar. Os batedores se repetem pela ordem.
+func _comecar_disputa() -> void:
+	_disputa = true
+	_dp_nos = 0
+	_dp_eles = 0
+	_dp_bn = 0
+	_dp_be = 0
+	_dp_log = []
+	_limpar_lance()
+	_tipo = ""
+	_mensagem("PÊNALTIS!", COR_NOS, "%d x %d no tempo: 3 pra cada, depois alternadas" % [_nos, _eles])
+	_encaixar(_l_sub, 40)
+	fase = Fase.POS_LANCE
+	_t = -0.6
+
+
+func _proxima_cobranca() -> void:
+	_l_msg.text = ""
+	_l_sub.text = ""
+	if Partida.disputa_acabou(_dp_nos, _dp_eles, _dp_bn, _dp_be):
+		_venceu = _dp_nos > _dp_eles
+		_pen_texto = "%d x %d" % [_dp_nos, _dp_eles]
+		_mostrar_resultado()
+		return
+	if _dp_bn <= _dp_be:
+		var ordem := _nossos_por_tier()
+		_dp_batedor = ordem[_dp_bn % ordem.size()]
+		_tipo = "penalti"
+		_montar_lance("penalti")
+		fase = Fase.INTRO
+		_t = 0.0
+		_mensagem("COBRANÇA %d" % (_dp_bn + 1), Texto.CREME, "%s na bola" % String(_dp_batedor["nome"]))
+		_dicas()
+	else:
+		_montar_penalti_deles()
+		_mensagem("ELES BATEM", COR_ELES, "cobrança %d: escolhe o canto" % (_dp_be + 1))
+		_encaixar(_l_msg, 76)
 
 
 # ------------------------------------------------------------------ montar um lance
@@ -798,8 +914,9 @@ func _montar_lance(tipo: String) -> void:
 			_goleiro = _ator("eles", "goleiro", Vector3(-lado * 0.9, 0, 34.6), 3, _id_rival(1), "")
 			estilo = "tv2" if lado < 0.0 else "tv"
 		"penalti":
+			var bat: Dictionary = _dp_batedor if _disputa and not _dp_batedor.is_empty() else n0
 			_bola = Vector3(0, Partida.RAIO_BOLA, 24.0)
-			_com_bola = _ator("nos", "jogador", Vector3(-0.7, 0, 22.9), int(n0["tier"]), String(n0["id"]), String(n0["nome"]))
+			_com_bola = _ator("nos", "jogador", Vector3(-0.7, 0, 22.9), int(bat["tier"]), String(bat["id"]), String(bat["nome"]))
 			_goleiro = _ator("eles", "goleiro", Vector3(0, 0, 34.6), 3, _id_rival(1), "")
 			estilo = "tv"
 		"tabela":
@@ -933,9 +1050,9 @@ func _passar(alvo: int, alto: bool) -> void:
 			continue
 		var p: Vector3 = a["pos"]
 		if _passe_alto:
-			if Vector2(p.x, p.z).distance_to(Vector2(pos_alvo.x, pos_alvo.z)) < 1.6 and _rng.randf() < 0.6 - entrosa:
+			if Vector2(p.x, p.z).distance_to(Vector2(pos_alvo.x, pos_alvo.z)) < 1.1 and _rng.randf() < 0.4 - entrosa:
 				_passe_cortou = i
-		elif Partida.distancia_ao_passe(p, _passe_de, _passe_ate) < 1.15 - entrosa:
+		elif Partida.distancia_ao_passe(p, _passe_de, _passe_ate) < 0.75 - entrosa * 0.5:
 			_passe_cortou = i
 	if _passe_cortou >= 0:
 		var pc: Vector3 = _atores[_passe_cortou]["pos"]
@@ -952,7 +1069,7 @@ func _chutar(pontos: PackedVector2Array, dur: float) -> void:
 	var tier := int(chutador["tier"])
 	var nivel := Estado.nivel("treino_chute")
 	var forca := clampf((tier - 1) * 0.25, 0.0, 3.0) + nivel * 0.6
-	var mira := maxf(0.04, 0.42 - tier * 0.025 - nivel * 0.05)
+	var mira := maxf(0.03, 0.2 - tier * 0.012 - nivel * 0.025)
 	var erro := Vector2(_rng.randfn(0.0, mira), _rng.randfn(0.0, mira * 0.6))
 	var c := Partida.chute_do_desenho(pontos, dur, _bola, _cam, _cx(), _horizonte(), forca, erro)
 	if c.is_empty():
@@ -966,7 +1083,7 @@ func _chutar(pontos: PackedVector2Array, dur: float) -> void:
 		var cruza := _caminho[_caminho.size() - 1]
 		var tempo := Partida.tempo_ate_gol(_caminho)
 		var vel := 4.8 + clampf((rival_forca - _forca_nossa()) * 0.06, -0.7, 0.9)
-		var reacao := 0.12 if _tipo == "penalti" else 0.28
+		var reacao := 0.2 if _tipo == "penalti" else 0.3
 		# cavadinha: o goleiro sai do gol e fica vendido
 		if float(c["cavadinha"]) > 1.0:
 			reacao += 0.25
@@ -975,7 +1092,7 @@ func _chutar(pontos: PackedVector2Array, dur: float) -> void:
 			_goleiro_alvo = cruza.x
 		else:
 			var lado := signf(cruza.x - _goleiro_de)
-			_goleiro_alvo = _goleiro_de + lado * minf(2.4, maxf(0.0, tempo - reacao) * vel)
+			_goleiro_alvo = _goleiro_de + lado * minf(1.7, maxf(0.0, tempo - reacao) * vel)
 	else:
 		var cruza2 := _caminho[_caminho.size() - 1]
 		_goleiro_alvo = clampf(cruza2.x, -2.0, 2.0) * 0.5
@@ -1052,6 +1169,22 @@ func _passo_penalti_deles() -> void:
 
 func _fim_do_penalti_deles() -> void:
 	var gol := _resultado == "gol"
+	if _disputa:
+		_dp_be += 1
+		_dp_eles += 1 if gol else 0
+		_dp_log.append({"lado": "eles", "gol": gol})
+		if gol:
+			_mensagem("GOL DELES", COR_ELES, "pênaltis %d x %d" % [_dp_nos, _dp_eles])
+		elif _resultado == "defendeu":
+			_mensagem("PEGOU!", COR_NOS, "pênaltis %d x %d" % [_dp_nos, _dp_eles])
+			if _goleiro >= 0:
+				_pose(_atores[_goleiro], "comemora", 9.0)
+		else:
+			_mensagem("PRA FORA!", COR_NOS, "pênaltis %d x %d" % [_dp_nos, _dp_eles])
+		_tipo = ""
+		fase = Fase.POS_LANCE
+		_t = 0.0
+		return
 	if gol:
 		_eles += 1
 		_mensagem("GOL DELES", COR_ELES, "%d' de pênalti" % _minuto)
@@ -1073,7 +1206,10 @@ func _fim_do_penalti_deles() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_t += delta
+	var d_jogo := delta
+	if fase == Fase.CHUTE and _bola.z > Partida.GOL_Z - 8.0 and _bola.z < Partida.GOL_Z + 0.4:
+		d_jogo = delta * 0.45       # câmera lenta quando a bola chega no gol: dá pra ver o que aconteceu
+	_t += d_jogo
 	_relogio += delta
 	_atualizar_camera(delta)
 	match fase:
@@ -1082,7 +1218,7 @@ func _process(delta: float) -> void:
 		Fase.ENTRE:
 			_passo_entre()
 		Fase.INTRO:
-			if _t >= 1.5:
+			if _t >= 1.8:
 				_l_msg.text = ""
 				_l_sub.text = ""
 				fase = Fase.LANCE
@@ -1097,7 +1233,10 @@ func _process(delta: float) -> void:
 			_passo_chute()
 		Fase.POS_LANCE:
 			if _t >= 1.7:
-				if _depois_pen:
+				if _disputa:
+					_limpar_lance()
+					_proxima_cobranca()
+				elif _depois_pen:
 					_depois_pen = false
 					_limpar_lance()
 					_l_msg.text = ""
@@ -1109,7 +1248,7 @@ func _process(delta: float) -> void:
 			_passo_penalti_deles()
 		Fase.RESULTADO:
 			pass
-	_atualizar_atores(delta)
+	_atualizar_atores(d_jogo)
 	_atualizar_hud()
 	queue_redraw()
 	_cena.queue_redraw()
@@ -1121,41 +1260,30 @@ func _process(delta: float) -> void:
 func _passo_lance(delta: float) -> void:
 	if _com_bola < 0:
 		return
-	var carregador: Vector3 = _atores[_com_bola]["pos"]
-	if _tipo != "falta" and _tipo != "penalti" and _t > 0.7 and _limite <= 0.0:
-		var primeiro := true
+	# A jogada espera você pensar, como nos jogos de lance riscado (Score! Hero):
+	# ninguém toma a bola por demora. A zaga só se ajeita devagar, marcando quem
+	# está mais perto do gol, e o passe que atravessa um zagueiro ainda é cortado.
+	if _tipo != "falta" and _tipo != "penalti":
 		for a in _atores:
 			if a["lado"] != "eles" or a["papel"] != "zaga":
 				continue
-			var p: Vector3 = a["pos"]
-			if primeiro:
-				# o primeiro zagueiro aperta quem está com a bola
-				primeiro = false
-				a["alvo"] = Vector3(carregador.x, 0, carregador.z)
-				if Vector2(p.x, p.z).distance_to(Vector2(carregador.x, carregador.z)) < 1.15 and not _tocando:
-					_fim_do_lance("desarme")
-					return
-			else:
-				# o outro vai atrás do nosso que está mais perto do gol (mais devagar que quem corre)
-				var perigo := -1
-				var melhor := INF
-				for j in _atores.size():
-					var b := _atores[j]
-					if b["lado"] == "nos" and b["papel"] == "jogador" and j != _com_bola:
-						var bp: Vector3 = b["pos"]
-						var d := Partida.GOL_Z - bp.z
-						if d < melhor:
-							melhor = d
-							perigo = j
-				if perigo >= 0:
-					var alvo_p: Vector3 = _atores[perigo]["pos"]
-					a["alvo"] = alvo_p.lerp(Vector3(0, 0, Partida.GOL_Z), 0.25)
-	# no cruzamento, quem recebe tem pouco tempo para cabecear
-	if _limite > 0.0 and _t >= _limite and not _tocando:
-		_fim_do_lance("afastou")
-		return
-	if _t > 16.0 and not _tocando:
-		_fim_do_lance("desarme")
+			var perigo := -1
+			var melhor := INF
+			for j in _atores.size():
+				var b := _atores[j]
+				if b["lado"] == "nos" and b["papel"] == "jogador" and j != _com_bola:
+					var bp: Vector3 = b["pos"]
+					var p: Vector3 = a["pos"]
+					var d := Vector2(bp.x - p.x, bp.z - p.z).length()
+					if d < melhor:
+						melhor = d
+						perigo = j
+			if perigo >= 0:
+				var alvo_p: Vector3 = _atores[perigo]["pos"]
+				# fica entre o atacante e o gol, a uns 2 m dele
+				var para_gol := (Vector3(0, 0, Partida.GOL_Z) - alvo_p)
+				para_gol.y = 0.0
+				a["alvo"] = alvo_p + para_gol.normalized() * 2.0
 	_mover_atores(delta)
 
 
@@ -1170,6 +1298,8 @@ func _mover_atores(delta: float) -> void:
 		var p: Vector3 = a["pos"]
 		var alvo: Vector3 = a["alvo"]
 		var vel := CORRIDA if a["lado"] == "nos" else CORRIDA_ZAGA
+		if a["lado"] == "eles" and fase == Fase.LANCE:
+			vel *= 0.35         # enquanto você pensa, a zaga anda devagarinho
 		var nova := p.move_toward(Vector3(alvo.x, 0, alvo.z), vel * delta)
 		a["andou"] = float(a["andou"]) + p.distance_to(nova)
 		a["pos"] = nova
@@ -1192,11 +1322,11 @@ func _passo_passe() -> void:
 		_bola = Vector3(p.x + 0.3, 1.5 if _passe_alto else Partida.RAIO_BOLA, p.z - 0.3)
 		fase = Fase.LANCE
 		_t = 0.0
-		_limite = 2.2 if _passe_alto else 0.0
+		_limite = 0.0
 		_mudar_camera("chute")
 		if _passe_alto:
-			_l_dica1.text = "RISCA AGORA pro gol pra cabecear!"
-			_l_dica2.text = ""
+			_l_dica1.text = "Risca da cabeça dele até o gol pra cabecear."
+			_l_dica2.text = "Sem pressa: a bola espera você."
 
 
 func _passo_chute() -> void:
@@ -1288,6 +1418,25 @@ func _atualizar_atores(delta: float) -> void:
 		sp.position = _tela(p)
 		sp.rotation = 0.0
 		sp.visible = Partida.profundidade(p, _cam) > 1.0
+		var esc_a := Partida.escala(p, _cam)
+		if pose == "run" or pose == "run2":
+			# corrida com balanço: sobe e desce a cada passada e inclina pra frente
+			var passo := float(a["andou"]) / 1.1 * PI
+			sp.position.y -= absf(sin(passo)) * esc_a * 0.09
+			sp.rotation = (0.07 if olhar == "d" else -0.07)
+		elif pose == "chute" or pose == "passe" or pose == "cabeceio":
+			# o corpo estica no chute e volta
+			var kk := clampf(1.0 - (float(a["pose_ate"]) - _relogio) / 0.6, 0.0, 1.0)
+			var est := sin(kk * PI)
+			sp.scale = Vector2(s * (1.0 + 0.1 * est), s * (1.0 - 0.07 * est))
+			sp.rotation = (0.12 if olhar == "d" else -0.12) * est
+		elif pose == "comemora":
+			# pulinho de comemoração
+			sp.position.y -= absf(sin(_relogio * 7.0)) * esc_a * 0.22
+		elif pose == "parado" and a["lado"] == "nos" and fase in [Fase.LANCE, Fase.INTRO]:
+			# respirando: um balanço leve para ninguém ficar duro
+			var resp := sin(_relogio * 3.0 + i)
+			sp.scale = Vector2(s * (1.0 - 0.012 * resp), s * (1.0 + 0.02 * resp))
 		if pose == "mergulho":
 			# o goleiro voa de lado, girando
 			var k := clampf(_t / 0.35, 0.0, 1.0) if fase == Fase.CHUTE else 1.0
@@ -1304,7 +1453,13 @@ func _atualizar_atores(delta: float) -> void:
 	var r := maxf(7.0, Partida.RAIO_BOLA * esc * 1.6)
 	_bola_sp.scale = Vector2.ONE * (r * 2.0 / 48.0)
 	_bola_sp.position = _tela(_bola) - _bola_no.position
-	_bola_sp.rotation += delta * (8.0 if fase in [Fase.CHUTE, Fase.PASSE] else 0.0)
+	_bola_sp.rotation += delta * (14.0 if fase in [Fase.CHUTE, Fase.PASSE] else 0.0)
+	if fase == Fase.CHUTE:
+		_rastro.append(_bola)
+		if _rastro.size() > 12:
+			_rastro.remove_at(0)
+	elif not _rastro.is_empty():
+		_rastro.clear()
 	_bola_sp.visible = Partida.profundidade(_bola, _cam) > PERTO
 
 
@@ -1321,13 +1476,13 @@ func _mostrar_resultado() -> void:
 	_mostrar_hud(false)
 	_limpar_textos_tela()
 	var cx := _cx()
-	var empate := _nos == _eles and not _venceu
-	var titulo := "GANHAMOS!" if _venceu else ("EMPATOU" if empate else "PERDEMOS...")
-	var cor := COR_NOS if _venceu else (Texto.CREME if empate else COR_ELES)
+	var nos_penaltis := _pen_texto != ""
+	var titulo := "GANHAMOS!" if _venceu else "PERDEMOS..."
+	var cor := COR_NOS if _venceu else COR_ELES
 	_rot(_textos_tela, titulo, Texto.LUCKIEST, 84, cor, Vector2(cx, _y(0.3)), Texto.Ancora.MEIO, 14, 1000.0)
 	_rot(_textos_tela, "%s  %d  x  %d  %s" % [MeuTime.sigla(_nosso_nome()), _nos, _eles, rival_nome.to_upper()], Texto.BOWLBY, 40, Texto.CREME, Vector2(cx, _y(0.4)), Texto.Ancora.MEIO, 10, 1000.0)
-	if empate:
-		_rot(_textos_tela, "troféu só pra quem ganha", Texto.KALAM, 38, Texto.CREME, Vector2(cx, _y(0.45)), Texto.Ancora.MEIO, 8, 900.0)
+	if nos_penaltis:
+		_rot(_textos_tela, "nos pênaltis: %s" % _pen_texto, Texto.BOWLBY, 40, cor, Vector2(cx, _y(0.455)), Texto.Ancora.MEIO, 10, 900.0)
 	var premio := premio_vitoria if _venceu else premio_consolo
 	_rot(_textos_tela, ("+R$ %s e um troféu" if _venceu else "+R$ %s de consolo") % Economia.curto(premio), Texto.BOWLBY, 56, COR_NOS, Vector2(cx, _y(0.54)), Texto.Ancora.MEIO, 10, 1000.0)
 	_botao("voltar", Rect2(cx - 300, _y(0.66), 600, 130), COR_VERDE, "VOLTAR PRO CAMPO", "")
@@ -1355,7 +1510,10 @@ func _atualizar_hud() -> void:
 	_por(_l_nome_eles, Vector2(cx + 250, topo + 108))
 	_l_placar.text = "%d x %d" % [_nos, _eles]
 	_por(_l_placar, Vector2(cx, topo + 146))
-	_l_minuto.text = "PÊNALTI" if _tipo == "penalti_deles" or _tipo == "penalti" else "%d'" % _minuto
+	if _disputa:
+		_l_minuto.text = "PÊNALTIS  %d x %d" % [_dp_nos, _dp_eles]
+	else:
+		_l_minuto.text = "PÊNALTI" if _tipo == "penalti_deles" or _tipo == "penalti" else "%d'" % _minuto
 	_por(_l_minuto, Vector2(cx, topo + 196))
 	_por(_l_dica1, Vector2(cx, _y(0.905)))
 	_por(_l_dica2, Vector2(cx, _y(0.945)))
@@ -1379,7 +1537,28 @@ func _desenhar_hud() -> void:
 	_hud.draw_rect(Rect2(cx - 150, topo + 60, 300, 112), Color("#120a05"), true)
 	# os lances: bolinha cheia para gol, vazia para o que passou
 	var lances: Array = _plano.get("lances", [])
-	if not lances.is_empty() and _modo == "jogou":
+	if _disputa:
+		# as cobranças: nossas à esquerda, deles à direita (cheia = gol, x = perdeu)
+		var feitas := {"nos": [], "eles": []}
+		for c: Dictionary in _dp_log:
+			(feitas[c["lado"]] as Array).append(bool(c["gol"]))
+		for lado in ["nos", "eles"]:
+			var lista: Array = feitas[lado]
+			var n := maxi(3, lista.size() + (1 if lado == "nos" and _dp_bn <= _dp_be else 0) + (1 if lado == "eles" and _dp_be < _dp_bn else 0))
+			for i in n:
+				var x0 := cx - 120.0 - i * 44.0 if lado == "nos" else cx + 120.0 + i * 44.0
+				var c := Vector2(x0, topo + 250)
+				_hud.draw_circle(c, 17.0, Texto.TINTA)
+				if i < lista.size():
+					if lista[i]:
+						_hud.draw_circle(c, 13.0, COR_NOS if lado == "nos" else COR_ELES)
+					else:
+						_hud.draw_circle(c, 13.0, Color("#3a2414"))
+						_hud.draw_line(c + Vector2(-8, -8), c + Vector2(8, 8), Texto.CREME, 4.0)
+						_hud.draw_line(c + Vector2(-8, 8), c + Vector2(8, -8), Texto.CREME, 4.0)
+				else:
+					_hud.draw_circle(c, 13.0, Color(1, 1, 1, 0.25))
+	elif not lances.is_empty() and _modo == "jogou":
 		var feitos: Array = []
 		for l: Dictionary in _lances_log:
 			if String(l["tipo"]) != "penalti_deles":
@@ -1417,7 +1596,7 @@ func _desenhar_hud() -> void:
 	if _tocando and _risco.size() > 1:
 		var alvo_p := -1
 		if fase == Fase.LANCE and _tipo != "falta" and _tipo != "penalti":
-			alvo_p = _colega_em(_dedo)
+			alvo_p = _colega_do_risco(_risco)
 		if alvo_p >= 0 and alvo_p != _com_bola:
 			var de := _tela(_bola)
 			var ate := _tela(_atores[alvo_p]["pos"]) + Vector2(0, -30)
@@ -1425,10 +1604,13 @@ func _desenhar_hud() -> void:
 			_hud.draw_arc(ate, 46.0, 0.0, TAU, 32, COR_NOS, 6.0, true)
 		else:
 			var liso := Partida.suavizar(_risco, 28)
-			var desloca := _tela(_bola) - liso[0]
 			for i in range(1, liso.size()):
 				var k := float(i) / liso.size()
-				_hud.draw_line(liso[i - 1] + desloca, liso[i] + desloca, Color(1, 1, 1, 0.3 + 0.6 * k), 4.0 + 10.0 * k, true)
+				_hud.draw_line(liso[i - 1], liso[i], Color(1, 1, 1, 0.3 + 0.6 * k), 4.0 + 10.0 * k, true)
+			# onde a bola vai: um alvo no gol, na ponta do dedo
+			if _no_gol_da_tela(_dedo):
+				_hud.draw_arc(_dedo, 30.0, 0.0, TAU, 28, COR_NOS, 5.0, true)
+				_hud.draw_circle(_dedo, 6.0, COR_NOS)
 	# relógio do cruzamento
 	if fase == Fase.LANCE and _limite > 0.0 and _com_bola >= 0:
 		var c2 := _tela(_atores[_com_bola]["pos"] + Vector3(0, ALTURA_BOLEIRO + 0.9, 0))
@@ -1809,6 +1991,15 @@ func _desenhar_bola() -> void:
 	_bola_no.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
 	_bola_no.draw_circle(Vector2.ZERO, r * 1.2, Color(0, 0, 0, 0.35 * some))
 	_bola_no.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# rastro do chute: fica para trás da bola e some
+	if _rastro.size() > 2:
+		for i in range(1, _rastro.size()):
+			if Partida.profundidade(_rastro[i - 1], _cam) <= PERTO:
+				continue
+			var a := _tela(_rastro[i - 1]) - _bola_no.position
+			var b := _tela(_rastro[i]) - _bola_no.position
+			var k := float(i) / _rastro.size()
+			_bola_no.draw_line(a, b, Color(1, 1, 1, 0.45 * k), maxf(2.0, r * 1.4 * k), true)
 
 
 # ------------------------------------------------------------------ como funciona (primeira vez)

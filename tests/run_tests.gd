@@ -484,13 +484,30 @@ func _testar_partida() -> void:
 					eles += 1
 		if nos != int(sim["nos"]) or eles != int(sim["eles"]):
 			ok_sim = false
-		if bool(sim["venceu"]) and nos <= eles:
-			ok_sim = false
-		if not bool(sim["venceu"]) and nos > eles:
-			ok_sim = false
-		if String(sim["penaltis"]) != "":
-			ok_sim = false
+		var pen := String(sim["penaltis"])
+		if pen != "":
+			# empate no tempo e a disputa decide
+			var pp := pen.split(" x ")
+			if nos != eles or (int(pp[0]) > int(pp[1])) != bool(sim["venceu"]) or int(pp[0]) == int(pp[1]):
+				ok_sim = false
+		else:
+			if bool(sim["venceu"]) and nos <= eles:
+				ok_sim = false
+			if not bool(sim["venceu"]) and nos > eles:
+				ok_sim = false
 	_checar(ok_sim, "racha simulado: placar bate com os gols do telão e com quem ganhou")
+	# disputa de pênaltis: 3 pra cada, depois alternadas
+	_checar(not P.disputa_acabou(2, 2, 3, 3) and P.disputa_acabou(3, 2, 3, 3), "pênaltis: 3 x 3 em batidas, empatado continua, diferente acaba")
+	_checar(P.disputa_acabou(2, 0, 2, 2), "pênaltis: acaba antes quando um não alcança mais (2 x 0 depois de 2 cada)")
+	_checar(not P.disputa_acabou(2, 1, 3, 2), "pênaltis: 2 x 1 com eles tendo mais uma, ainda não acabou")
+	_checar(not P.disputa_acabou(4, 3, 4, 3) and P.disputa_acabou(4, 3, 4, 4), "pênaltis: nas alternadas, só acaba com o mesmo número de batidas")
+	var ok_disp := true
+	for i in 60:
+		var quer := i % 2 == 0
+		var d: Dictionary = P.disputa_simulada(quer, rng)
+		if (int(d["nos"]) > int(d["eles"])) != quer:
+			ok_disp = false
+	_checar(ok_disp, "disputa sorteada termina com quem tinha que ganhar")
 
 
 func _reta(a: Vector2, b: Vector2, n: int) -> PackedVector2Array:
