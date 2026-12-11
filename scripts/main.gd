@@ -42,6 +42,8 @@ var _aviso: Aviso
 var _descoberta: Descoberta
 var _confirmar: Confirmar
 var _peneira_teste: PeneiraTeste
+var _partida: PartidaTela
+var _ultima_partida: Dictionary = {}
 var _kombi: Kombi
 var _dica_dispensa: Label
 
@@ -165,6 +167,8 @@ func _montar() -> void:
 	_tela.add_child(_peneira_teste)
 	_confirmar = Confirmar.new()
 	_tela.add_child(_confirmar)
+	_partida = PartidaTela.new()
+	_tela.add_child(_partida)
 
 	_kombi = Kombi.new()
 	_kombi.progresso = clampf(Estado.spawn_progresso, 0.0, 0.99)
@@ -208,6 +212,7 @@ func _relayout() -> void:
 	_descoberta.area_tela = Rect2(-_tela.position.x - 10, -10, vp.x + 20, _h + 20)
 	_confirmar.area_tela = _descoberta.area_tela
 	_peneira_teste.area_tela = _descoberta.area_tela
+	_partida.area_tela = _descoberta.area_tela
 	_atualizar_evitar()
 	for b in _boleiros:
 		b.position = _prender(b.position)
@@ -448,6 +453,9 @@ func _ao_tocar(p: Vector2) -> void:
 	_dedo_pos = p
 	_alvo_toque = null
 	_botao = ""
+	if _partida.ativo:
+		_partida.tocar(p)
+		return
 	if _descoberta.ativo:
 		_descoberta.pular()
 		_dedo = -1
@@ -505,6 +513,9 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
+	if _partida.ativo:
+		_partida.arrastar(p)
+		return
 	if _arrastando:
 		_ultimo_x = rel.x
 		return
@@ -513,6 +524,9 @@ func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 
 
 func _ao_soltar(p: Vector2) -> void:
+	if _partida.ativo:
+		_partida.soltar(p)
+		return
 	if _confirmar.ativo:
 		_confirmar.soltar(p)
 		return
@@ -1033,6 +1047,7 @@ func _abrir_racha() -> void:
 	_racha.position = _pos_racha()
 	_racha.pediu_volta.connect(_voltar_do_racha)
 	_racha.acabou.connect(_fim_do_racha)
+	_racha.quer_jogar.connect(_abrir_partida)
 	_racha.sumiu.connect(func() -> void:
 		_racha = null
 		_atualizar_evitar())
@@ -1082,6 +1097,28 @@ func _voltar_do_racha(b: Boleiro) -> void:
 	_atualizar_hud()
 
 
+## BORA!: abre a tela do racha com os escalados, o time de lá e o que vale.
+func _abrir_partida() -> void:
+	if _racha == null:
+		return
+	var nossos: Array[Dictionary] = []
+	for rb: Boleiro in _racha.boleiros:
+		if is_instance_valid(rb):
+			var j := GameData.jogador_por_tier(rb.tier)
+			nossos.append({"tier": rb.tier, "id": rb.id_jogador, "nome": GameData.nome_exibido(j)})
+	_partida.nossos = nossos
+	_partida.rival_nome = _racha.rival_nome
+	_partida.rival_forca = _racha.rival_forca
+	_partida.chance = _racha.chance()
+	_partida.premio_vitoria = _racha.premio_vitoria()
+	_partida.premio_consolo = _racha.premio_consolo()
+	_ultima_partida = {}
+	_partida.abrir(func(r: Dictionary) -> void:
+		_ultima_partida = r
+		if _racha:
+			_racha.encerrar(bool(r["venceu"]), int(r["nos"]), int(r["eles"])))
+
+
 func _fim_do_racha(venceu: bool, premio: float) -> void:
 	Estado.ganhar(premio)
 	Estado.rachas += 1
@@ -1089,8 +1126,17 @@ func _fim_do_racha(venceu: bool, premio: float) -> void:
 	for rb: Boleiro in _racha.boleiros:
 		if is_instance_valid(rb):
 			niveis.append(rb.tier)
-	Estado.registrar_evento("racha", {"rival": _racha.rival_nome, "venceu": venceu, "chance": _racha.chance(),
-		"niveis": niveis, "premio": premio})
+	var ev := {"rival": _racha.rival_nome, "venceu": venceu, "chance": _racha.chance(),
+		"niveis": niveis, "premio": premio}
+	if not _ultima_partida.is_empty():
+		ev["modo"] = _ultima_partida.get("modo", "")
+		ev["placar"] = "%d x %d" % [int(_ultima_partida["nos"]), int(_ultima_partida["eles"])]
+		ev["penaltis"] = _ultima_partida.get("penaltis", "")
+		var lances: Array = []
+		for l: Dictionary in _ultima_partida.get("lances", []):
+			lances.append("%s:%s" % [l["tipo"], l["res"]])
+		ev["lances"] = lances
+	Estado.registrar_evento("racha", ev)
 	if venceu:
 		Estado.contar("racha_vitoria")
 	var topo := _racha.position + Vector2(0, -420)
@@ -1223,9 +1269,61 @@ func _rodar_captura() -> void:
 	_escalar_no_racha(_boleiros[4])
 	await _esperar(0.4)
 	await _print("08_racha")
-	_racha._comecar()
-	await _esperar(7.0)
-	await _print("09_racha_jogando")
+	# BORA!: abre a tela do racha (vs), primeiro simulado, depois jogado
+	_racha._pedir_partida()
+	await _esperar(0.6)
+	print("captura: racha abriu a tela = ", _partida.ativo and _partida.fase == PartidaTela.Fase.VS)
+	await _print("08b_racha_vs")
+	_partida._comecar_simulado()
+	await _esperar(3.5)
+	await _print("09_racha_simulando")
+	_partida._comecar_jogo({"lances": ["falta", "tabela"], "minutos": [20, 60], "gols_deles": [1, 0, 0]})
+	await _ate(func() -> bool: return _partida.fase == PartidaTela.Fase.LANCE, 8.0)
+	await _print("09b_racha_falta")
+	# chute com o dedo: risca da bola pra cima, curvando um pouco
+	var bola := _partida._tela(_partida._bola)
+	_partida.tocar(bola)
+	for k in range(1, 9):
+		_partida.arrastar(bola + Vector2(-5.0 * k + 0.6 * k * k, -58.0 * k))
+	_partida._risco_ms -= 220
+	_partida.soltar(bola + Vector2(-2, -470))
+	print("captura: chute saiu = ", _partida.fase == PartidaTela.Fase.CHUTE)
+	await _esperar(0.45)
+	await _print("09c_racha_chute")
+	await _ate(func() -> bool: return _partida.fase == PartidaTela.Fase.LANCE, 8.0)
+	print("captura: lances = ", _partida._lances_log, " | placar ", _partida._nos, " x ", _partida._eles)
+	await _print("09d_racha_tabela")
+	# passe: arrasta do carregador até o colega livre
+	var de := _partida._tela(_partida._atores[_partida._com_bola]["pos"]) + Vector2(0, -60)
+	var livre := -1
+	for i in _partida._atores.size():
+		var a: Dictionary = _partida._atores[i]
+		if a["lado"] == "nos" and a["papel"] == "jogador" and i != _partida._com_bola:
+			livre = i
+			break
+	var ate := _partida._tela(_partida._atores[livre]["pos"]) + Vector2(0, -60)
+	_partida.tocar(de)
+	_partida.arrastar(de.lerp(ate, 0.5))
+	_partida.soltar(ate)
+	print("captura: passe saiu = ", _partida.fase == PartidaTela.Fase.PASSE)
+	await _esperar(1.6)
+	print("captura: depois do passe = ", PartidaTela.Fase.keys()[_partida.fase], " | com bola ", _partida._com_bola)
+	# empate no fim vai pros pênaltis
+	_partida._nos = 1
+	_partida._eles = 1
+	_partida._limpar_lance()
+	_partida._fim_do_tempo()
+	await _ate(func() -> bool: return _partida.fase == PartidaTela.Fase.PEN_NOS, 4.0)
+	await _print("09e_racha_penalti")
+	_partida._venceu = true
+	_partida._pen_texto = "3 x 2"
+	_partida._mostrar_resultado()
+	await _esperar(0.4)
+	await _print("09f_racha_resultado")
+	var voltar: Rect2 = _partida._botoes["voltar"]["r"]
+	_toque_falso(voltar.get_center())
+	await _esperar(0.6)
+	print("captura: racha voltou pro campo = ", not _partida.ativo)
 	# dispensar: arrastando por cima da Kombi
 	var d := _boleiros[1]
 	_comecar_arrasto(d, d.position + Vector2(0, -120))
@@ -1357,6 +1455,13 @@ func _toque_falso(p: Vector2) -> void:
 
 func _esperar(s: float) -> Signal:
 	return get_tree().create_timer(s).timeout
+
+
+## Espera até `cond` ficar verdadeira (ou o limite de tempo passar).
+func _ate(cond: Callable, limite: float) -> void:
+	var fim := Time.get_ticks_msec() + int(limite * 1000.0)
+	while not bool(cond.call()) and Time.get_ticks_msec() < fim:
+		await get_tree().process_frame
 
 
 func _print(nome: String) -> void:

@@ -77,9 +77,17 @@ static func _evento(nome: String, d: Dictionary) -> String:
 		"dispensa_nao":
 			return "desistiu de dispensar (nível %d)" % int(d.get("tier", 1))
 		"racha":
-			return "racha vs %s: %s (chance %s, mandou níveis %s), +R$ %s" % [String(d.get("rival", "?")),
+			var txt := "racha vs %s: %s (chance %s, mandou níveis %s), +R$ %s" % [String(d.get("rival", "?")),
 				"GANHOU" if bool(d.get("venceu", false)) else "perdeu", Economia.porcento(float(d.get("chance", 0.0))),
 				_lista(d.get("niveis", [])), Economia.curto(float(d.get("premio", 0.0)))]
+			if d.has("modo"):
+				txt += " | %s %s" % [String(d["modo"]), String(d.get("placar", ""))]
+				if String(d.get("penaltis", "")) != "":
+					txt += " (pênaltis %s)" % String(d["penaltis"])
+				var lances: Array = d.get("lances", [])
+				if not lances.is_empty():
+					txt += " | lances " + ", ".join(PackedStringArray(lances))
+			return txt
 		"poder":
 			return "pegou o poder %s" % String(GameData.poder(String(d.get("tipo", ""))).get("nome", d.get("tipo", "")))
 		"peneira":

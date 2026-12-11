@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_testar_relatorio()
 	_testar_rumo()
 	_testar_peneira()
+	_testar_partida()
 	if _falhas == 0:
 		print("OK: todos os testes passaram")
 	else:
@@ -306,3 +307,94 @@ func _testar_peneira() -> void:
 	_checar(P.acertou(130.0, 120.0, 30.0) and not P.acertou(100.0, 120.0, 30.0) and P.acertou(118.0, 120.0, 30.0), "acerto com folga pequena")
 	var e2: Array[int] = [2, 4, 6]
 	_checar(P.premio(e2, 0) == 2 and P.premio(e2, 2) == 6 and P.premio(e2, 9) == 6, "prêmio é o degrau em que parou")
+
+
+func _testar_partida() -> void:
+	var P: GDScript = load("res://scripts/logica/partida.gd")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	# regra do Enzo: quem faz todos os lances no mínimo empata
+	var ok_teto := true
+	var ok_lances := true
+	var ok_minutos := true
+	for i in 300:
+		var chance := float(i % 10) / 10.0
+		var pl: Dictionary = P.plano(chance, rng)
+		var lances: Array = pl["lances"]
+		var minutos: Array = pl["minutos"]
+		if int(P.gols_deles_total(pl)) > lances.size():
+			ok_teto = false
+		if lances.size() < 3 or lances.size() > 4 or (pl["gols_deles"] as Array).size() != lances.size() + 1:
+			ok_lances = false
+		var vistos := {}
+		for t in lances:
+			vistos[t] = true
+		if vistos.size() != lances.size():
+			ok_lances = false
+		for k in range(1, minutos.size()):
+			if int(minutos[k]) <= int(minutos[k - 1]):
+				ok_minutos = false
+	_checar(ok_teto, "racha: o adversário nunca faz mais gols que o número de lances")
+	_checar(ok_lances, "racha: 3 ou 4 lances, sem repetir o tipo")
+	_checar(ok_minutos, "racha: os lances vêm em minutos crescentes")
+	# pênaltis: 3 cada, alternados, depois morte súbita
+	_checar(P.penaltis([true, true, true], [false, false]) == 1, "pênaltis: 3 x 0 com uma cobrança deles sobrando já acaba")
+	_checar(P.penaltis([true], [true]) == 0, "pênaltis: 1 x 1 segue")
+	_checar(P.penaltis([false, false, false], [true, true]) == -1, "pênaltis: perdeu quando não dá mais pra alcançar")
+	_checar(P.penaltis([true, true, true], [true, true, true]) == 0, "pênaltis: 3 x 3 vai pra morte súbita")
+	_checar(P.penaltis([true, true, true, true], [true, true, true, false]) == 1, "pênaltis: morte súbita decide")
+	_checar(P.penaltis([true, true, true, false], [true, true, true]) == 0, "pênaltis: morte súbita espera a cobrança deles")
+	# onde a bola para
+	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(0, 1.0, 35)])) == "dentro", "chute no meio do gol entra")
+	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(0, 3.5, 35)])) == "por_cima", "chute alto vai por cima")
+	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(6, 1.0, 35)])) == "fora", "chute aberto vai pra fora")
+	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(3.66, 1.0, 35)])) == "trave", "chute na trave")
+	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 20), Vector3(0, 0.1, 28)])) == "curto", "chute fraco não chega")
+	# risco reto pra cima, da marca do pênalti, entra no meio e embaixo do travessão
+	var pts := PackedVector2Array()
+	for k in 11:
+		pts.append(Vector2(540, 1500 - 40.0 * k))
+	var c: Dictionary = P.chute_do_risco(pts, 0.25, 11.0)
+	_checar(not c.is_empty(), "risco pra cima vira chute")
+	if not c.is_empty():
+		var cam: PackedVector3Array = P.trajetoria(Vector3(0, 0.11, 24), c["v"], float(c["curva"]))
+		_checar(P.onde_parou(cam) == "dentro", "chute reto da marca entra (%s)" % P.onde_parou(cam))
+	var pra_baixo := PackedVector2Array([Vector2(540, 1000), Vector2(540, 1300)])
+	_checar(P.chute_do_risco(pra_baixo, 0.2, 11.0).is_empty(), "risco pra baixo não chuta")
+	# curva: dedo curvo pra direita faz a bola andar pro outro lado no fim
+	var curvo := PackedVector2Array()
+	for k in 11:
+		var t := k / 10.0
+		curvo.append(Vector2(540 + 120.0 * 4.0 * t * (1.0 - t), 1500 - 45.0 * k))
+	var cc: Dictionary = P.chute_do_risco(curvo, 0.25, 11.0)
+	_checar(not cc.is_empty() and absf(float(cc["curva"])) > 0.5, "dedo curvo dá curva na bola")
+	# barreira
+	var bar := {"z": 21.15, "x_min": -1.0, "x_max": 1.0, "altura": 2.05}
+	_checar(P.barreira_bloqueia(PackedVector3Array([Vector3(0, 0.5, 20), Vector3(0, 1.0, 22)]), bar), "bola baixa bate na barreira")
+	_checar(not P.barreira_bloqueia(PackedVector3Array([Vector3(0, 2.4, 20), Vector3(0, 2.6, 22)]), bar), "bola por cima passa a barreira")
+	_checar(not P.barreira_bloqueia(PackedVector3Array([Vector3(2, 0.5, 20), Vector3(2, 1.0, 22)]), bar), "bola do lado passa a barreira")
+	# goleiro: bola no canto rápida entra, no meio ele pega
+	_checar(P.goleiro_pega(Vector3(0.3, 1.0, 35), 0.5, 0.0), "goleiro pega bola no meio")
+	_checar(not P.goleiro_pega(Vector3(3.2, 2.1, 35), 0.45, 0.0), "bola rápida no ângulo entra")
+	# simulado coerente
+	var ok_sim := true
+	for i in 100:
+		var sim: Dictionary = P.simular(0.5, ["Obinão"] as Array[String], rng)
+		var nos := 0
+		var eles := 0
+		for e: Dictionary in sim["eventos"]:
+			if e["tipo"] == "gol" or e["tipo"] == "gol_contra":
+				if e["lado"] == "nos":
+					nos += 1
+				else:
+					eles += 1
+		if nos != int(sim["nos"]) or eles != int(sim["eles"]):
+			ok_sim = false
+		var pen := String(sim["penaltis"])
+		if bool(sim["venceu"]) and pen == "" and nos <= eles:
+			ok_sim = false
+		if not bool(sim["venceu"]) and pen == "" and nos >= eles:
+			ok_sim = false
+		if pen != "" and nos != eles:
+			ok_sim = false
+	_checar(ok_sim, "racha simulado: placar bate com os gols do telão e com quem ganhou")

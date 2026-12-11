@@ -8,10 +8,12 @@ extends Node2D
 
 signal pediu_volta(boleiro: Boleiro)
 signal comecou
+## BORA! foi tocado: o campo abre a tela do racha (jogar ou simular) e chama `encerrar` no fim.
+signal quer_jogar
 signal acabou(venceu: bool, premio: float)
 signal sumiu
 
-enum Fase { ENTRANDO, ESPERANDO, JOGANDO, RESULTADO, SAINDO }
+enum Fase { ENTRANDO, ESPERANDO, NA_PARTIDA, JOGANDO, RESULTADO, SAINDO }
 
 const ESCALA := 0.84
 const QUADRO := Rect2(-174, -388, 348, 286)
@@ -142,7 +144,7 @@ func tocar(p: Vector2) -> bool:
 		if boleiros.is_empty():
 			_balancar()
 		else:
-			_comecar()
+			_pedir_partida()
 		return true
 	for i in boleiros.size():
 		var c := position + SLOTS[i] * scale
@@ -159,11 +161,44 @@ func _balancar() -> void:
 	tw.tween_property(self, "rotation", 0.0, 0.05)
 
 
+func premio_consolo() -> float:
+	return float(GameData.racha("consolo_s", 15.0)) * float(producao.call())
+
+
+## Etapa 5: o racha virou partida de verdade, numa tela à parte. A placa espera o resultado
+## (não vai embora enquanto o jogo rola).
+func _pedir_partida() -> void:
+	fase = Fase.NA_PARTIDA
+	_t = 0.0
+	comecou.emit()
+	quer_jogar.emit()
+	_atualizar_textos()
+
+
+## Resultado que veio da tela do racha (jogado ou simulado).
+func encerrar(venceu: bool, nos: int, eles: int) -> void:
+	if fase != Fase.NA_PARTIDA and fase != Fase.JOGANDO:
+		return
+	_venceu = venceu
+	_premio = premio_vitoria() if venceu else premio_consolo()
+	_gols_nos = []
+	_gols_eles = []
+	for i in nos:
+		_gols_nos.append(0.0)
+	for i in eles:
+		_gols_eles.append(0.0)
+	fase = Fase.RESULTADO
+	_t = 0.0
+	acabou.emit(_venceu, _premio)
+	_atualizar_textos()
+
+
+## Racha antigo, sorteado no tempo (fica para quem não tiver a tela do racha).
 func _comecar() -> void:
 	fase = Fase.JOGANDO
 	_t = 0.0
 	_venceu = randf() < chance()
-	_premio = premio_vitoria() if _venceu else float(GameData.racha("consolo_s", 15.0)) * float(producao.call())
+	_premio = premio_vitoria() if _venceu else premio_consolo()
 	# placar sorteado coerente com o resultado, gols espalhados pelo tempo de jogo
 	var nos := randi_range(1, 4)
 	var eles := randi_range(0, nos - 1)
@@ -260,6 +295,11 @@ func _atualizar_textos() -> void:
 				_linha2.text = "Vale R$ %s + troféu" % Economia.curto(premio_vitoria())
 			_linha3.text = "o time vai embora em %d s" % maxi(0, int(ceilf(_espera - _t)))
 			_bora.visible = true
+		Fase.NA_PARTIDA:
+			_linha1.text = "Racha rolando!"
+			_linha2.text = "vs " + rival_nome
+			_linha3.text = ""
+			_bora.visible = false
 		Fase.JOGANDO:
 			var pl := _placar_em(_t)
 			_linha1.text = "Várzea %d x %d" % [pl.x, pl.y]
