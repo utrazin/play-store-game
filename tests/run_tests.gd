@@ -183,7 +183,7 @@ func _testar_save() -> void:
 	c.desserializar(Est.migrar(JSON.parse_string(JSON.stringify(a.serializar()))))
 	_checar(int(c.estagio) == 2 and int(c.estagio_max) == 2, "save guarda o estágio")
 	_checar((c.campos.get("1", []) as Array).size() == 1 and int(c.campos["1"][0]["tier"]) == 9, "save guarda o campo da Várzea enquanto está no Estádio")
-	var v2 := Est.migrar({"versao": 2, "moedas": 10, "campo": [{"tier": 5, "x": 1.0, "y": 2.0}]})
+	var v2: Dictionary = Est.migrar({"versao": 2, "moedas": 10, "campo": [{"tier": 5, "x": 1.0, "y": 2.0}]})
 	_checar(int(v2.get("versao", 0)) == 3 and int(v2.get("estagio", 0)) == 1, "save da versão 2 vira estágio 1")
 	c.desserializar(v2)
 	_checar(int(c.estagio) == 1 and c.campo.size() == 1 and c.campos.is_empty(), "save da versão 2 mantém o campo")
