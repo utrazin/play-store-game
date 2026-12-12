@@ -2247,7 +2247,7 @@ func _rodar_captura() -> void:
 	await _esperar(0.5)
 	await _print("11_aviso")
 	await _esperar(12.0)
-	print("captura: racha terminou = ", _racha == null, " | troféus = ", Estado.trofeus)
+	print("captura: racha fechado depois de tudo = ", not _racha_tela.ativo, " | troféus = ", Estado.trofeus)
 	_conferir_textos(self)
 	# confere o caminho de toque de verdade (eventos de tela, como no celular)
 	_toque_falso(Vector2(150, _h - 162))
@@ -2305,8 +2305,8 @@ func _rodar_captura() -> void:
 
 ## Sobe para o Estádio juntando dois craques do topo da Várzea, escolhe um clube e volta.
 func _captura_estagio2() -> void:
-	if _racha and _racha.esperando():
-		_racha.cancelar()
+	if _racha_tela.ativo:
+		_racha_tela.fechar()
 		await _esperar(0.5)
 	for b in _boleiros.duplicate():
 		_remover_boleiro(b)
