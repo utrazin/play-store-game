@@ -542,6 +542,8 @@ func missoes_liberadas() -> Array:
 		var precisa := String(md.get("precisa", ""))
 		if precisa == "racha" and rachas == 0:
 			continue
+		if precisa == "peneira" and int(contagem.get("peneira", 0)) == 0:
+			continue
 		if precisa == "loja" and tiers_contrataveis(1).is_empty() and tiers_contrataveis(2).is_empty():
 			continue
 		ids.append(String(md["id"]))

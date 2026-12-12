@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_testar_relatorio()
 	_testar_rumo()
 	_testar_peneira()
+	_testar_embaixadinha()
 	_testar_partida()
 	_testar_time()
 	_testar_cachorro()
@@ -401,6 +402,41 @@ func _testar_peneira() -> void:
 	_checar(P.acertou(130.0, 120.0, 30.0) and not P.acertou(100.0, 120.0, 30.0) and P.acertou(118.0, 120.0, 30.0), "acerto com folga pequena")
 	var e2: Array[int] = [2, 4, 6]
 	_checar(P.premio(e2, 0) == 2 and P.premio(e2, 2) == 6 and P.premio(e2, 9) == 6, "prêmio é o degrau em que parou")
+
+
+func _testar_embaixadinha() -> void:
+	var E: GDScript = load("res://scripts/logica/embaixadinha.gd")
+	var cfg: Dictionary = _ler("res://data/balance.json").get("embaixadinha", {})
+	_checar(not cfg.is_empty(), "balance.json tem a configuração da embaixadinha")
+	# a primeira bola é generosa e a dificuldade sobe aos poucos
+	var j0: Dictionary = E.janela(0, cfg)
+	var j25: Dictionary = E.janela(25, cfg)
+	_checar(float(j0["ok"]) >= 0.18 and float(j0["perfeito"]) < float(j0["ok"]), "janela da 1ª bola é larga e o perfeito fica dentro dela")
+	_checar(float(j25["ok"]) < float(j0["ok"]) * 0.6 and float(j25["ok"]) >= float(cfg.get("janela_ok_min", 0.07)), "janela aperta mas não some")
+	_checar(E.queda_s(25, cfg) < E.queda_s(0, cfg) and E.queda_s(200, cfg) >= float(cfg.get("queda_min", 0.5)), "bola acelera até o piso")
+	_checar(E.queda_s(4, cfg) == E.queda_s(0, cfg) and E.queda_s(5, cfg) < E.queda_s(4, cfg), "aperta a cada 5 toques")
+	_checar(float(E.janela(10, cfg, 5)["ok"]) > float(E.janela(10, cfg)["ok"]) * 1.35 and E.queda_s(10, cfg, 5) > E.queda_s(10, cfg) * 1.3, "Bola murchinha dá folga e deixa a bola mais lenta")
+	# julgar o toque
+	_checar(E.julgar(0.0, j0) == "perfeito" and E.julgar(-0.15, j0) == "ok" and E.julgar(0.15, j0) == "ok", "toque perto do contato vale")
+	_checar(E.julgar(-0.3, j0) == "erro" and E.julgar(0.3, j0) == "erro", "toque longe deixa a bola cair")
+	_checar(is_equal_approx(E.raio_anel(0.0, 30.0, 120.0), 120.0) and is_equal_approx(E.raio_anel(1.0, 30.0, 120.0), 30.0) and is_equal_approx(E.raio_anel(2.0, 30.0, 120.0), 30.0), "anel fecha até o tamanho da bola")
+	# truques a cada 10 toques, revezando letra e carretilha
+	_checar(not E.vem_truque(0, cfg) and E.vem_truque(9, cfg) and not E.vem_truque(10, cfg) and E.vem_truque(19, cfg), "truque vem no 10º, 20º... toque")
+	_checar(E.qual_truque(9, cfg) == "letra" and E.qual_truque(19, cfg) == "carretilha" and E.qual_truque(29, cfg) == "letra", "letra e carretilha se revezam")
+	# prêmio: normal, bom de bola (10) e craque (25), nunca o melhor nem abaixo do normal
+	_checar(int(E.premio(9, 1, 7, cfg)["tier"]) == 1 and String(E.premio(9, 1, 7, cfg)["faixa"]) == "normal", "até 9 leva o normal")
+	_checar(int(E.premio(10, 1, 7, cfg)["tier"]) == 4 and String(E.premio(24, 1, 7, cfg)["faixa"]) == "bom", "10 a 24 leva um bom de bola")
+	_checar(int(E.premio(25, 1, 7, cfg)["tier"]) == 5 and String(E.premio(99, 1, 7, cfg)["faixa"]) == "craque", "25+ leva o craque, 2 abaixo do melhor")
+	var ok_limites := true
+	for normal in range(1, 5):
+		for maior in range(normal, 8):
+			for n: int in [0, 10, 25]:
+				var t := int(E.premio(n, normal, maior, cfg)["tier"])
+				if t < normal or (maior > normal and t >= maior):
+					ok_limites = false
+	_checar(ok_limites, "Peneira nunca traz o seu melhor nem menos que o moleque normal")
+	_checar(int(E.premio(30, 1, 1, cfg)["tier"]) == 1 and int(E.premio(30, 1, 2, cfg)["tier"]) == 1, "no começo do jogo a Peneira traz o nível 1")
+	_checar(int(E.premio(30, 2, 7, cfg)["tier"]) == 5 and int(E.premio(12, 4, 7, cfg)["tier"]) == 5, "craque e bom de bola nunca ficam abaixo do normal + 1 quando dá")
 
 
 func _testar_partida() -> void:

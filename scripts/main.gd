@@ -44,7 +44,7 @@ var _descoberta: Descoberta
 var _confirmar: Confirmar
 var _time_tela: TimeTela
 var _tutorial: Tutorial
-var _peneira_teste: PeneiraTeste
+var _embaixadinha: EmbaixadinhaTela
 var _partida: PartidaTela
 var _subida: SubidaTela
 var _estagios: EstagiosTela
@@ -196,8 +196,8 @@ func _montar() -> void:
 	_avisos.add_child(_aviso)
 	_descoberta = Descoberta.new()
 	_tela.add_child(_descoberta)
-	_peneira_teste = PeneiraTeste.new()
-	_tela.add_child(_peneira_teste)
+	_embaixadinha = EmbaixadinhaTela.new()
+	_tela.add_child(_embaixadinha)
 	_confirmar = Confirmar.new()
 	_tela.add_child(_confirmar)
 	_partida = PartidaTela.new()
@@ -271,7 +271,7 @@ func _relayout() -> void:
 	_painel.area_tela = Rect2(-_tela.position.x - 10, -10, vp.x + 20, _h + 20)
 	_descoberta.area_tela = Rect2(-_tela.position.x - 10, -10, vp.x + 20, _h + 20)
 	_confirmar.area_tela = _descoberta.area_tela
-	_peneira_teste.area_tela = _descoberta.area_tela
+	_embaixadinha.area_tela = _descoberta.area_tela
 	_partida.area_tela = _descoberta.area_tela
 	_time_tela.area_tela = _descoberta.area_tela
 	_tutorial.area_tela = _descoberta.area_tela
@@ -608,8 +608,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 func _tecla_acao() -> void:
 	if _tutorial.ativo:
 		_tutorial.avancar()
-	elif _peneira_teste.ativo:
-		_peneira_teste.tocar()
+	elif _embaixadinha.ativo:
+		_embaixadinha.tecla()
 	elif _partida.ativo:
 		_partida.tecla_acao()
 
@@ -653,9 +653,8 @@ func _ao_tocar(p: Vector2) -> void:
 	if _confirmar.ativo:
 		_confirmar.tocar(p)
 		return
-	if _peneira_teste.ativo:
-		_peneira_teste.tocar()
-		_dedo = -1
+	if _embaixadinha.ativo:
+		_embaixadinha.tocar(p)
 		return
 	if _painel.aberto:
 		var r := _painel.tocar(p)
@@ -719,7 +718,7 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
-	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo:
+	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo or _embaixadinha.ativo:
 		return
 	if _partida.ativo:
 		_partida.arrastar(p)
@@ -734,6 +733,9 @@ func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 func _ao_soltar(p: Vector2) -> void:
 	if _tutorial.ativo:
 		_tutorial.soltar(p)
+		return
+	if _embaixadinha.ativo:
+		_embaixadinha.soltar(p)
 		return
 	if _subida.ativo:
 		_subida.soltar(p)
@@ -1506,7 +1508,7 @@ func _passar_porteiro(delta: float) -> void:
 	if _t_porteiro > 0.0:
 		return
 	_t_porteiro = float(GameData.bal("porteiro_intervalo_s", 1.5))
-	if _ocupado() >= Estado.capacidade() or _arrastando or _peneira_teste.ativo:
+	if _ocupado() >= Estado.capacidade() or _arrastando or _embaixadinha.ativo:
 		return
 	for i in Estado.fila.size():
 		var info: Dictionary = Estado.fila[i]
@@ -1523,54 +1525,42 @@ func _avisar_meio_fio(forcar: bool) -> void:
 	_aviso.mostrar("Meio-fio lotado! Toca na molecada pra entrar em campo.", 3.0)
 
 
-## Tocou no caixote da Peneira: abre o teste do Seu Zé. O caixote fica no campo até o
+## Tocou no caixote da Peneira: abre a embaixadinha do Seu Zé. O caixote fica no campo até o
 ## fim (guarda a vaga e, se o jogo fechar no meio, a Peneira volta no próximo jogo).
 func _jogar_peneira(cx: Caixote) -> void:
 	if cx.em_teste or cx.aberto:
 		return
 	cx.em_teste = true
-	var cfg: Dictionary = GameData.bal("peneira_teste", {})
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var e := Peneira.escada(Estado.maior_no_estagio(), rng, int(cfg.get("degraus", 5)), int(cfg.get("alcance", 7)), Estado.base_estagio())
-	if not Estado.viu_tutorial("peneira"):
-		_tutorial.abrir(PeneiraTeste.paginas_tutorial(), func() -> void:
-			Estado.marcar_tutorial("peneira")
-			_abrir_peneira(cx, e))
-		return
-	_abrir_peneira(cx, e)
-
-
-## A Peneira de quem está no meio-fio: o teste do Seu Zé decide o nível de quem entra.
-func _jogar_peneira_fila(info: Dictionary) -> void:
-	info["em_teste"] = true
-	var cfg: Dictionary = GameData.bal("peneira_teste", {})
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var e := Peneira.escada(Estado.maior_no_estagio(), rng, int(cfg.get("degraus", 5)), int(cfg.get("alcance", 7)), Estado.base_estagio())
-	var abrir := func() -> void:
-		_peneira_teste.abrir(e, func(tier: int, acertos: int) -> void:
-			Estado.registrar_evento("peneira", {"tier": tier, "acertos": acertos, "escada": e})
-			info.erase("em_teste")
-			var i := Estado.fila.find(info)
-			if i >= 0:
-				_entrar_em_campo(i, tier))
-	if not Estado.viu_tutorial("peneira"):
-		_tutorial.abrir(PeneiraTeste.paginas_tutorial(), func() -> void:
-			Estado.marcar_tutorial("peneira")
-			abrir.call())
-		return
-	abrir.call()
-
-
-func _abrir_peneira(cx: Caixote, e: Array[int]) -> void:
-	_peneira_teste.abrir(e, func(tier: int, acertos: int) -> void:
-		Estado.registrar_evento("peneira", {"tier": tier, "acertos": acertos, "escada": e})
+	_abrir_embaixadinha({"tier": cx.tier}, func(tier: int, _toques: int) -> void:
 		if not is_instance_valid(cx):
 			return
 		cx.tier = tier
 		cx.em_teste = false
 		cx.abrir())
+
+
+## A Peneira de quem está no meio-fio: a embaixadinha decide o nível de quem entra.
+func _jogar_peneira_fila(info: Dictionary) -> void:
+	info["em_teste"] = true
+	_abrir_embaixadinha(info, func(tier: int, _toques: int) -> void:
+		info.erase("em_teste")
+		var i := Estado.fila.find(info)
+		if i >= 0:
+			_entrar_em_campo(i, tier))
+
+
+## Abre a embaixadinha (com o "como funciona" na primeira vez) e registra o resultado.
+func _abrir_embaixadinha(info: Dictionary, depois: Callable) -> void:
+	var abrir := func() -> void:
+		_embaixadinha.abrir(info, func(tier: int, toques: int) -> void:
+			Estado.registrar_evento("peneira", {"tier": tier, "toques": toques})
+			depois.call(tier, toques))
+	if not Estado.viu_tutorial("peneira"):
+		_tutorial.abrir(EmbaixadinhaTela.paginas_tutorial(), func() -> void:
+			Estado.marcar_tutorial("peneira")
+			abrir.call())
+		return
+	abrir.call()
 
 
 func _abriu_caixote(c: Caixote) -> void:
@@ -2244,41 +2234,56 @@ func _rodar_captura() -> void:
 	_confirmar._responder(true)
 	await _esperar(0.3)
 	print("captura: relatório tem linhas = ", DisplayServer.clipboard_get().count("\n"))
-	# Peneira: o teste do Seu Zé (acerta o primeiro, erra o segundo)
+	# Peneira: a embaixadinha do Seu Zé (12 toques, com a letra no 10º, e deixa cair)
 	var cp := {"tier": 3, "peneira": true, "sorte": 0}
 	Estado.fila.append(cp)
 	_meio_fio.sincronizar()
 	_jogar_peneira_fila(cp)
 	await _esperar(0.6)
-	print("captura: tutorial da peneira abriu = ", _tutorial.ativo and not _peneira_teste.ativo)
+	print("captura: tutorial da peneira abriu = ", _tutorial.ativo and not _embaixadinha.ativo)
 	await _print("13a_tutorial_peneira")
 	_tecla_acao()
 	await _esperar(1.2)
 	await _print("13b_tutorial_peneira_2")
 	_tecla_acao()
 	await _esperar(0.5)
-	print("captura: tutorial fechou e a peneira abriu = ", not _tutorial.ativo and _peneira_teste.ativo,
+	print("captura: tutorial fechou e a peneira abriu = ", not _tutorial.ativo and _embaixadinha.ativo,
 		" | viu = ", Estado.viu_tutorial("peneira"))
 	await _print("13_peneira_prepara")
-	await _ponteiro_no_verde()
-	_tecla_acao()  # espaço/enter também vale
-	await _esperar(0.2)
-	await _print("14_peneira_acerto")
-	print("captura: peneira acertou = ", _peneira_teste.acertos == 1)
-	await _esperar(0.6)
+	var em := _embaixadinha
+	for k in 12:
+		await _bola_no_ponto()
+		if k == 9:
+			# a letra: toca na bola e arrasta pra cima
+			var na_bola := em._palco.position + em._bola
+			em.tocar(na_bola)
+			await _esperar(0.08)
+			em.soltar(na_bola + Vector2(0, -140))
+			await _esperar(0.05)
+			await _print("14b_peneira_letra")
+		else:
+			_tecla_acao()  # espaço/enter também vale
+		if k == 2:
+			await _esperar(0.05)
+			await _print("14_peneira_acerto")
+	print("captura: embaixadinha contou com a letra = ", em.toques == 14, " | toques ", em.toques, " | perfeitos ", em.perfeitos)
+	await _esperar(0.3)
+	await _print("15_peneira_subindo")
 	for i in 400:
-		if _peneira_teste.fase == PeneiraTeste.Fase.GIRANDO and _peneira_teste._ponteiro > 5.0 \
-				and not Peneira.acertou(_peneira_teste._ponteiro, _peneira_teste._zona_ini - 25.0, _peneira_teste._zona_tam + 50.0, 0.0):
+		if em.fase == EmbaixadinhaTela.Fase.CAIU:
 			break
 		await get_tree().process_frame
-	await _print("15_peneira_girando")
-	_peneira_teste.tocar()
-	await _esperar(0.5)
+	await _esperar(0.3)
+	await _print("15b_peneira_caiu")
+	await _esperar(1.6)
+	var bom_esperado := int(EmbaixadinhaTela.premios_agora(GameData.bal("embaixadinha", {}))["bom"])
+	print("captura: resultado da peneira = ", em.fase == EmbaixadinhaTela.Fase.RESULTADO,
+		" | leva o bom de bola = ", em.premio_de(em.melhor) == bom_esperado, " | recorde ", Estado.contagem.get("embaixadinha_recorde", 0))
 	await _print("16_peneira_fim")
 	var antes_p := _boleiros.size()
+	_toque_falso(em.centro_botao("levar"))
 	await _esperar(3.0)
-	print("captura: peneira trouxe o boleiro = ", not _peneira_teste.ativo and _boleiros.size() == antes_p + 1,
-		" | escada = ", _peneira_teste.escada)
+	print("captura: peneira trouxe o boleiro = ", not em.ativo and _boleiros.size() == antes_p + 1)
 	await _esperar(1.0)
 	_aviso.mostrar("Campo cheio! Junta dois iguais.", 5.0)
 	await _esperar(0.5)
@@ -2308,10 +2313,13 @@ func _rodar_captura() -> void:
 	var antes_b := _boleiros.size()
 	var antes_f := Estado.fila.size()
 	var era_peneira := bool(Estado.fila[0].get("peneira", false))
-	_toque_falso(_meio_fio.position + _meio_fio.centro_moleque(0) + Vector2(0, -60))
+	var ponto_mf := _meio_fio.position + _meio_fio.centro_moleque(0) + Vector2(0, -60)
+	var diag := "dedo %d | moleque_em %d | prancheta %s | lateral '%s' | topo %d | ponto %s" % [_dedo, _meio_fio.moleque_em(ponto_mf),
+		str(_hud.na_prancheta(ponto_mf)), _hud.lateral_em(ponto_mf), _camada_do_topo(), str(ponto_mf)]
+	_toque_falso(ponto_mf)
 	await _esperar(0.3)
 	print("captura: toque no meio-fio pôs o moleque em campo = ", _boleiros.size() == antes_b + 1 and Estado.fila.size() == antes_f - 1,
-		" | campo ", antes_b, " de ", Estado.capacidade(), " | era peneira ", era_peneira)
+		" | campo ", antes_b, " de ", Estado.capacidade(), " | era peneira ", era_peneira, " | ", diag)
 	# meio-fio lotado: a Kombi para e o Seu Zé avisa
 	Estado.fila.clear()
 	for k in Estado.lugares_meio_fio():
@@ -2390,11 +2398,10 @@ func _captura_estagio2() -> void:
 	await _print("21_varzea_de_novo")
 
 
-## Espera o ponteiro da Peneira chegar no meio da faixa verde (só na captura).
-func _ponteiro_no_verde() -> void:
+## Espera o anel da embaixadinha encostar na bola (só na captura).
+func _bola_no_ponto() -> void:
 	for i in 600:
-		var pt := _peneira_teste
-		if pt.fase == PeneiraTeste.Fase.GIRANDO and pt._ponteiro >= pt._zona_ini + pt._zona_tam * 0.35:
+		if _embaixadinha.falta_contato() <= 0.0:
 			return
 		await get_tree().process_frame
 
@@ -2521,7 +2528,7 @@ func _captura_retorno() -> void:
 ## A tela cheia aberta mais de cima: o que estiver em camadas abaixo dela fica coberto.
 func _camada_do_topo() -> int:
 	var topo := -1
-	for t: Node in [_painel, _descoberta, _peneira_teste, _confirmar, _partida, _time_tela, _estagios, _contratar, _quadro, _volta, _testes, _subida, _tutorial]:
+	for t: Node in [_painel, _descoberta, _embaixadinha, _confirmar, _partida, _time_tela, _estagios, _contratar, _quadro, _volta, _testes, _subida, _tutorial]:
 		var aberta := false
 		if "ativo" in t:
 			aberta = bool(t.get("ativo"))

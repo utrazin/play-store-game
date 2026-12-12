@@ -28,7 +28,7 @@ const CURTO := {
 	"kombi": "Kombi", "meio_fio": "Meio-fio", "campo_maior": "Prego", "olho_clinico": "Olho clínico",
 	"vaquinha": "Vaquinha", "toque": "Toque", "gandula": "Gandula", "massagista": "Massagista",
 	"fama": "Fama", "porteiro": "Porteiro", "ima": "Capitão", "caseiro": "Caseiro",
-	"treino_chute": "Chute", "treino_passe": "Bobinho", "treino_goleiro": "Paredão", "peneira_calma": "Cronômetro",
+	"treino_chute": "Chute", "treino_passe": "Bobinho", "treino_goleiro": "Paredão", "peneira_calma": "Bola murcha",
 }
 ## Quantos comprar por toque na placa: 1, 10 ou o máximo que dá.
 const LOTES: Array[int] = [1, 10, -1]
@@ -360,7 +360,7 @@ func _efeito_texto(id: String, nv: int) -> String:
 		"treino_goleiro":
 			return "pega %s no canto certo" % Economia.porcento(Partida.pega_do_goleiro(nv))
 		"peneira_calma":
-			return "verde +%d%%, ponteiro %d%% mais lento" % [8 * nv, 7 * nv]
+			return "anel +%d%%, bola %d%% mais lenta" % [8 * nv, 7 * nv]
 	return ""
 
 

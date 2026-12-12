@@ -97,7 +97,7 @@ func _titulo(txt: String, sub: String) -> void:
 # ------------------------------------------------------------------ presente da semana
 
 func _montar_presente() -> void:
-	_titulo("PRESENTE DA SEMANA", "Um envelope por dia. Faltou um dia? A sequência só espera, não zera.")
+	_titulo("PRESENTE DA SEMANA", "Um envelope por dia. Faltou um dia? A sequência espera.")
 	var dados := GameData.retorno
 	var dia_atual := int(Estado.retorno["presente"]["dia"])
 	var pronto := Estado.presente_pronto()
@@ -181,13 +181,13 @@ func _montar_conquistas() -> void:
 	for c: Variant in lista:
 		if Estado.retorno["conquistas"].has(String((c as Dictionary)["id"])):
 			feitas += 1
-	_titulo("CONQUISTAS", "%d de %d. Os segredos de pelada só aparecem quando você descobre." % [feitas, lista.size()])
-	var tam := Vector2(440, 168)
+	_titulo("CONQUISTAS", "%d de %d. Os segredos só aparecem quando você descobre." % [feitas, lista.size()])
+	var tam := Vector2(440, 142)
 	for i in lista.size():
 		var c: Dictionary = lista[i]
 		var col := i % 2
 		var lin := floori(i / 2.0)
-		var r := Rect2(_cx - tam.x - 10 + col * (tam.x + 20), _topo + 240 + lin * (tam.y + 14), tam.x, tam.y)
+		var r := Rect2(_cx - tam.x - 10 + col * (tam.x + 20), _topo + 236 + lin * (tam.y + 12), tam.x, tam.y)
 		var resgatada: bool = Estado.retorno["conquistas"].has(String(c["id"]))
 		var prog := Retorno.progresso_conquista(c, Estado.contagem)
 		var meta := int(c.get("meta", 1))
@@ -195,19 +195,19 @@ func _montar_conquistas() -> void:
 		_cartoes.append({"r": r, "feito": resgatada})
 		var nome := "Segredo de pelada" if escondida else String(c.get("nome", ""))
 		var texto := "???" if escondida else String(c.get("texto", ""))
-		_rot(nome, Texto.BOWLBY, 28, Texto.TINTA, Vector2(r.position.x + 150, r.position.y + 44), 0, 270.0)
-		_rot(texto, Texto.KALAM, 24, Texto.TINTA, Vector2(r.position.x + 150, r.position.y + 82), 0, 270.0)
+		_rot(nome, Texto.BOWLBY, 26, Texto.TINTA, Vector2(r.position.x + 165, r.position.y + 38), 0, 300.0)
+		_rot(texto, Texto.KALAM, 22, Texto.TINTA, Vector2(r.position.x + 165, r.position.y + 72), 0, 300.0)
 		if not escondida and meta > 1:
-			_barras.append({"r": Rect2(r.position.x + 20, r.position.y + 112, 260, 22), "frac": float(prog) / float(meta), "cor": AMARELO})
-			_rot("%s de %s" % [Economia.milhar(float(prog)), Economia.milhar(float(meta))], Texto.KALAM, 22, Texto.TINTA, Vector2(r.position.x + 150, r.position.y + 158), 0, 260.0)
-		var rb := Rect2(r.end.x - 140, r.position.y + 34, 120, 100)
+			_barras.append({"r": Rect2(r.position.x + 24, r.position.y + 86, 280, 18), "frac": float(prog) / float(meta), "cor": AMARELO})
+			_rot("%s de %s" % [Economia.milhar(float(prog)), Economia.milhar(float(meta))], Texto.KALAM, 20, Texto.TINTA, Vector2(r.position.x + 165, r.position.y + 130), 0, 280.0)
+		var rb := Rect2(r.end.x - 112, r.position.y + 22, 98, 98)
 		if resgatada:
-			_rot("Feita", Texto.BOWLBY, 30, Color("#1a6b2a"), rb.get_center() + Vector2(0, 12), 0, 120.0)
+			_rot("Feita", Texto.BOWLBY, 28, Color("#1a6b2a"), rb.get_center() + Vector2(0, 12), 0, 96.0)
 		else:
 			var pronta := Retorno.conquista_pronta(Estado.retorno, c, Estado.contagem)
 			_botoes.append({"r": rb, "acao": "conquista_" + String(c["id"]), "cor": AMARELO if pronta else Color("#b9a874"), "ligado": pronta})
-			_rot("+%d" % int(c.get("figurinhas", 5)), Texto.BOWLBY, 34, Texto.TINTA, rb.get_center() + Vector2(0, 0), 0, 110.0)
-			_rot("fig.", Texto.KALAM, 22, Texto.TINTA, rb.get_center() + Vector2(0, 32), 0, 110.0)
+			_rot("+%d" % int(c.get("figurinhas", 5)), Texto.BOWLBY, 32, Texto.TINTA, rb.get_center() + Vector2(0, 0), 0, 88.0)
+			_rot("fig.", Texto.KALAM, 22, Texto.TINTA, rb.get_center() + Vector2(0, 32), 0, 88.0)
 
 
 func _rot(texto: String, fonte: Font, tam: int, cor: Color, base: Vector2, contorno: int, larg: float) -> Label:

@@ -22,6 +22,7 @@
     {"id": "comprar", "evento": "compra", "texto": "Compre %d melhorias", "metas": [3, 5, 8]},
     {"id": "racha", "evento": "racha_vitoria", "texto": "Ganhe %d racha", "texto_plural": "Ganhe %d rachas", "metas": [1, 1, 2], "precisa": "racha"},
     {"id": "peneira", "evento": "peneira", "texto": "Faça %d Peneira", "texto_plural": "Faça %d Peneiras", "metas": [1, 2, 2]},
+    {"id": "embaixadinha", "evento": "embaixadinha", "texto": "Faça %d embaixadinhas", "metas": [15, 25, 40], "precisa": "peneira"},
     {"id": "cachorro", "evento": "toque_cachorro", "texto": "Faça carinho no cachorro %d vezes", "metas": [3, 5, 5]},
     {"id": "contratar", "evento": "contratou", "texto": "Contrate %d boleiro", "texto_plural": "Contrate %d boleiros", "metas": [1, 2, 3], "precisa": "loja"}
   ],
@@ -32,14 +33,16 @@
   "conquistas": [
     {"id": "juntou_100", "tipo": "marco", "evento": "fusao", "meta": 100, "nome": "Cem junções", "texto": "Junte 100 vezes", "figurinhas": 10},
     {"id": "juntou_1000", "tipo": "marco", "evento": "fusao", "meta": 1000, "nome": "Mil junções", "texto": "Junte 1.000 vezes", "figurinhas": 25},
-    {"id": "campo_lotado", "tipo": "marco", "evento": "campo_cheio", "meta": 1, "nome": "Campo lotado", "texto": "Encha todas as vagas do campo", "figurinhas": 5},
+    {"id": "campo_lotado", "tipo": "marco", "evento": "campo_cheio", "meta": 1, "nome": "Campo lotado", "texto": "Lote todas as vagas", "figurinhas": 5},
     {"id": "craques_7", "tipo": "marco", "evento": "descoberta", "meta": 6, "nome": "Álbum começando", "texto": "Descubra 6 craques novos", "figurinhas": 10},
-    {"id": "subiu", "tipo": "marco", "evento": "subida", "meta": 1, "nome": "Subiu!", "texto": "Mande um craque para o Estádio", "figurinhas": 10},
+    {"id": "subiu", "tipo": "marco", "evento": "subida", "meta": 1, "nome": "Subiu!", "texto": "Suba um craque ao Estádio", "figurinhas": 10},
     {"id": "racha_1", "tipo": "marco", "evento": "racha_vitoria", "meta": 1, "nome": "Primeira vitória", "texto": "Ganhe um racha", "figurinhas": 5},
     {"id": "racha_10", "tipo": "marco", "evento": "racha_vitoria", "meta": 10, "nome": "Dono do bairro", "texto": "Ganhe 10 rachas", "figurinhas": 20},
     {"id": "contratou_5", "tipo": "marco", "evento": "contratou", "meta": 5, "nome": "Cartola", "texto": "Contrate 5 boleiros", "figurinhas": 10},
     {"id": "entrosou", "tipo": "marco", "evento": "entrosamento", "meta": 1, "nome": "Entrosados", "texto": "Faça um nível entrosar", "figurinhas": 5},
-    {"id": "cachorro_50", "tipo": "segredo", "evento": "toque_cachorro", "meta": 50, "nome": "Amigo dos vira-latas", "texto": "Faça carinho no cachorro 50 vezes", "figurinhas": 10},
+    {"id": "embaixadinha_25", "tipo": "marco", "evento": "embaixadinha_recorde", "meta": 25, "nome": "Pé calibrado", "texto": "25 embaixadinhas seguidas", "figurinhas": 10},
+    {"id": "embaixadinha_50", "tipo": "segredo", "evento": "embaixadinha_recorde", "meta": 50, "nome": "Bola grudada no pé", "texto": "50 embaixadinhas seguidas", "figurinhas": 15},
+    {"id": "cachorro_50", "tipo": "segredo", "evento": "toque_cachorro", "meta": 50, "nome": "Amigo dos vira-latas", "texto": "50 carinhos no cachorro", "figurinhas": 10},
     {"id": "kombi_500", "tipo": "segredo", "evento": "toque_kombi", "meta": 500, "nome": "Buzina do Seu Zé", "texto": "Apresse a Kombi 500 vezes", "figurinhas": 10},
     {"id": "meio_fio_cheio", "tipo": "segredo", "evento": "meio_fio_cheio", "meta": 1, "nome": "Arquibancada de meio-fio", "texto": "Deixe o meio-fio lotado", "figurinhas": 5}
   ],
