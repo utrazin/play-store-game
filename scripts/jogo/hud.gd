@@ -49,6 +49,7 @@ var _prefixo := ""
 var _contador: Node2D
 var _contador_txt: Label
 var _contador_n := -1
+var figurinhas: FigurinhasHud
 
 
 func _ready() -> void:
@@ -83,6 +84,11 @@ func _ready() -> void:
 	_tabua.add_child(_de_max)
 	_coletes = Node2D.new()
 	_tabua.add_child(_coletes)
+
+	figurinhas = FigurinhasHud.new()
+	figurinhas.position = Vector2(432, 372)
+	add_child(figurinhas)
+	Estado.figurinhas_mudaram.connect(figurinhas.atualizar)
 
 	_prancheta = GameData.sprite("prancheta")
 	add_child(_prancheta)
@@ -142,7 +148,9 @@ func atualizar_placar(valor: float) -> void:
 	_texto_placar = txt
 	var digitos := String(d["digitos"])
 	var sufixo := String(d["sufixo"])
-	var mesmo_formato := antigo.length() == txt.length() and not _lista_placas.is_empty()
+	# mesma forma = mesmas posições de ponto e vírgula. Só comparar o tamanho deixava "1,24 mi"
+	# virar "11,2 mi" com a vírgula no lugar velho (o "11,23 mi que aparecia como 1,12" do Enzo)
+	var mesmo_formato := Hud.forma(antigo) == Hud.forma(txt) and not _lista_placas.is_empty()
 	if mesmo_formato:
 		var idx := 0
 		for i in digitos.length():
@@ -157,6 +165,14 @@ func atualizar_placar(valor: float) -> void:
 				_balancar(placa)
 		return
 	_montar_placas(digitos, sufixo)
+
+
+## A forma do texto do placar: todo algarismo vira 0 ("11,2|mi" -> "00,0|mi").
+static func forma(txt: String) -> String:
+	var out := ""
+	for ch in txt:
+		out += "0" if ch >= "0" and ch <= "9" else ch
+	return out
 
 
 func _montar_placas(digitos: String, sufixo: String) -> void:

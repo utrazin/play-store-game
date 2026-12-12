@@ -3,6 +3,7 @@
   "cache_base_tier1": 1.0,
   "fator_cache_por_tier": 2.6,
   "capacidade_campo_inicial": 10,
+  "figurinhas_por_craque": 5,
   "meio_fio_inicial": 4,
   "meio_fio_max": 12,
   "porteiro_intervalo_s": 1.5,

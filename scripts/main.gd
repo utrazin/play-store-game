@@ -574,6 +574,10 @@ func _ao_tocar(p: Vector2) -> void:
 			_comprou(r)
 		_dedo = -1
 		return
+	if _hud.figurinhas.area().has_point(p):
+		_aviso.mostrar("Figurinhas! Você ganha descobrindo craque novo. Logo dá pra trocar por camisa, bola e campo.", 3.4)
+		_dedo = -1
+		return
 	if _hud.na_prancheta(p):
 		_botao = _hud.botao_em(p)
 		return
@@ -1264,6 +1268,7 @@ func _ao_descobrir(tier: int) -> void:
 	if tier <= 1 or _subindo:
 		return
 	Estado.registrar_evento("descoberta", {"tier": tier})
+	_flutuar("+%d figurinhas" % int(GameData.bal("figurinhas_por_craque", 5)), _hud.figurinhas.position + Vector2(60, 110), 38, Color("#ffd23f"))
 	_descoberta.mostrar(tier)
 	if not _sem_save:
 		Estado.salvar()

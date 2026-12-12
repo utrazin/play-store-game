@@ -194,6 +194,8 @@ func _draw() -> void:
 	for k in 6:
 		draw_line(Vector2(20 + k * 101, FACE_TOPO - 112), Vector2(20 + k * 101, FACE_TOPO), COR_CALCADA_ESCURA, 2.0)
 	draw_line(Vector2(20, FACE_TOPO - 56), Vector2(525, FACE_TOPO - 56), COR_CALCADA_ESCURA, 2.0)
+	# contorno de tinta, no traço do resto da arte
+	draw_rect(Rect2(20, FACE_TOPO - 112, 505, 112), Texto.TINTA, false, 4.0)
 	for i in _lugares:
 		var p := lugar(i)
 		draw_arc(Vector2(p.x, minf(p.y, FACE_TOPO - 6.0)), 24.0, 0.0, TAU, 20, Color(1, 1, 1, 0.35), 3.0)
@@ -203,7 +205,10 @@ func _draw() -> void:
 func _desenhar_frente() -> void:
 	_frente.draw_rect(Rect2(20, FACE_TOPO, 505, FACE_BASE - FACE_TOPO), COR_GUIA)
 	_frente.draw_rect(Rect2(20, FACE_BASE - 8, 505, 8), COR_GUIA_SOMBRA)
-	_frente.draw_line(Vector2(20, FACE_TOPO), Vector2(525, FACE_TOPO), Color.WHITE, 3.0)
+	_frente.draw_line(Vector2(22, FACE_TOPO + 3), Vector2(523, FACE_TOPO + 3), Color.WHITE, 3.0)
+	_frente.draw_rect(Rect2(20, FACE_TOPO, 505, FACE_BASE - FACE_TOPO), Texto.TINTA, false, 4.0)
+	# sombra da guia no barro
+	_frente.draw_rect(Rect2(24, FACE_BASE + 2, 501, 8), Color(0.165, 0.063, 0.02, 0.3))
 	for k in 5:
 		var x := 20.0 + k * 126.0
 		_frente.draw_line(Vector2(x, FACE_TOPO + 2), Vector2(x, FACE_BASE - 8), COR_GUIA_SOMBRA, 2.0)

@@ -72,6 +72,11 @@ func _testar_config() -> void:
 
 
 func _testar_economia() -> void:
+	# o placar só reaproveita as plaquinhas quando ponto e vírgula ficam no mesmo lugar
+	_checar(Hud.forma("11,2|mi") != Hud.forma("1,24|mi"), "placar remonta quando a vírgula muda de lugar")
+	_checar(Hud.forma("1,24|mi") == Hud.forma("9,87|mi"), "placar só troca os números quando a forma é a mesma")
+	_checar(String(Economia.placar(11230000.0)["digitos"]) == "11,2" and String(Economia.placar(11230000.0)["sufixo"]) == "mi", "11,23 milhões aparece como 11,2 mi")
+	_checar(Economia.curto(1234567.0) == "1,23 mi" and Economia.curto(12345.0) == "12,3 mil", "número curto com vírgula e sufixo certo")
 	var d := {"custo_base": 15, "fator_custo": 1.15, "max": 3}
 	_checar(Economia.custo(d, 0) == 15.0, "custo do nível 0 é o custo base")
 	_checar(Economia.custo(d, 2) == roundf(15.0 * 1.15 * 1.15), "custo cresce pelo fator")
@@ -165,6 +170,7 @@ func _testar_save() -> void:
 	a.trofeus = 3
 	a.poderes = {"dobro": 5.0}
 	a.campo.append({"tier": 3, "x": 500.0, "y": 1000.0, "caixote": true, "peneira": false, "sorte": 1})
+	a.figurinhas = 17
 	a.fila = [{"tier": 2, "peneira": false, "sorte": 1}, {"tier": 4, "peneira": true, "sorte": 0}]
 	var texto := JSON.stringify(a.serializar())
 	var b: Node = Est.new()
@@ -177,6 +183,7 @@ func _testar_save() -> void:
 	_checar(int(b.fusoes) == 7, "save guarda as fusões")
 	_checar(int(b.peneira) == 12 and int(b.sem_sorte) == 4, "save guarda a Peneira e a garantia")
 	_checar(int(b.trofeus) == 3, "save guarda os troféus")
+	_checar(int(b.figurinhas) == 17, "save guarda as figurinhas")
 	_checar(b.fila.size() == 2 and int(b.fila[0]["tier"]) == 2 and bool(b.fila[1]["peneira"]), "save guarda quem espera no meio-fio")
 	# meio-fio: 4 lugares no começo; com o jogo fechado a Kombi desce moleque até lotar
 	var m: Node = Est.new()
@@ -191,6 +198,12 @@ func _testar_save() -> void:
 		if int(it["tier"]) < 1 or int(it["tier"]) > 2:
 			ok_faixa = false
 	_checar(ok_faixa, "quem chega com o jogo fechado é da Várzea e nunca do nível que você ainda não tem")
+	var f0 := int(m.figurinhas)
+	m.registrar_descoberta(5)
+	_checar(int(m.figurinhas) == f0 + 5, "craque novo no álbum dá 5 figurinhas")
+	m.registrar_descoberta(5)
+	_checar(int(m.figurinhas) == f0 + 5, "craque repetido não dá figurinha de novo")
+	_checar(not m.gastar_figurinhas(999) and m.gastar_figurinhas(5) and int(m.figurinhas) == f0, "gastar figurinha só com saldo")
 	m.free()
 	_checar(is_equal_approx(float(b.poderes.get("dobro", 0.0)), 5.0), "save guarda os poderes ativos")
 	# o jogo foi refeito (versão 4): qualquer save antigo recomeça do zero

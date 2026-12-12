@@ -9,11 +9,14 @@ signal descoberta(tier: int)
 signal poderes_mudaram
 signal time_mudou
 signal estagio_mudou
+signal figurinhas_mudaram(valor: int)
 
 const VERSAO_SAVE := 4
 const ARQ_SAVE := "user://save.json"
 
 var moedas: float = 0.0
+## A segunda moeda: Figurinhas. Vêm de descobrir craque, conquistas e presentes; compram estilo e conforto.
+var figurinhas: int = 0
 var upgrades: Dictionary = {}          # id -> nível
 var descobertos: Array[int] = [1]
 ## Quem está em campo no estágio que está na tela, para salvar: [{"tier", "x", "y"}] e
@@ -88,6 +91,23 @@ func contar(nome: String, n: int = 1) -> void:
 
 
 # ------------------------------------------------------------------ economia
+
+func ganhar_figurinhas(n: int, motivo: String) -> void:
+	if n <= 0:
+		return
+	figurinhas += n
+	contar("figurinhas_" + motivo, n)
+	figurinhas_mudaram.emit(figurinhas)
+
+
+## Gasta figurinhas se tiver. Devolve false se não deu.
+func gastar_figurinhas(n: int) -> bool:
+	if n <= 0 or figurinhas < n:
+		return false
+	figurinhas -= n
+	figurinhas_mudaram.emit(figurinhas)
+	return true
+
 
 func ganhar(valor: float) -> void:
 	if valor <= 0.0:
@@ -359,6 +379,9 @@ func registrar_descoberta(tier: int) -> bool:
 		return false
 	descobertos.append(tier)
 	descobertos.sort()
+	# craque novo no álbum vale figurinha (o primeiro do jogo já vem de presente, sem prêmio)
+	if tier > 1:
+		ganhar_figurinhas(int(GameData.bal("figurinhas_por_craque", 5)), "craque")
 	descoberta.emit(tier)
 	return true
 
@@ -437,6 +460,7 @@ func serializar() -> Dictionary:
 		"versao": VERSAO_SAVE,
 		"salvo_em": int(Time.get_unix_time_from_system()),
 		"moedas": moedas,
+		"figurinhas": figurinhas,
 		"upgrades": upgrades.duplicate(),
 		"descobertos": descobertos.duplicate(),
 		"campo": campo.duplicate(true),
@@ -465,6 +489,7 @@ func serializar() -> Dictionary:
 ## Aplica um save (já migrado). Não emite sinais: a cena lê o estado depois.
 func desserializar(d: Dictionary) -> void:
 	moedas = float(d.get("moedas", 0.0))
+	figurinhas = maxi(0, int(d.get("figurinhas", 0)))
 	upgrades = {}
 	var ups: Dictionary = d.get("upgrades", {})
 	for k: Variant in ups:
@@ -619,6 +644,7 @@ func carregar() -> bool:
 
 func novo_jogo() -> void:
 	moedas = 0.0
+	figurinhas = 0
 	upgrades = {}
 	descobertos = [1]
 	campo = [{"tier": 1, "x": 380.0, "y": 1040.0}]
