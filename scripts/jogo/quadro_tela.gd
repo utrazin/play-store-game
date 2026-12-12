@@ -188,10 +188,10 @@ func _montar_conquistas() -> void:
 		var col := i % 2
 		var lin := floori(i / 2.0)
 		var r := Rect2(_cx - tam.x - 10 + col * (tam.x + 20), _topo + 240 + lin * (tam.y + 14), tam.x, tam.y)
-		var resgatada := Estado.retorno["conquistas"].has(String(c["id"]))
+		var resgatada: bool = Estado.retorno["conquistas"].has(String(c["id"]))
 		var prog := Retorno.progresso_conquista(c, Estado.contagem)
 		var meta := int(c.get("meta", 1))
-		var escondida := String(c.get("tipo", "")) == "segredo" and prog < meta and not resgatada
+		var escondida: bool = String(c.get("tipo", "")) == "segredo" and prog < meta and not resgatada
 		_cartoes.append({"r": r, "feito": resgatada})
 		var nome := "Segredo de pelada" if escondida else String(c.get("nome", ""))
 		var texto := "???" if escondida else String(c.get("texto", ""))
