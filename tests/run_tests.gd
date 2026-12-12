@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_testar_time()
 	_testar_cachorro()
 	_testar_estagios()
+	_testar_retorno()
 	if _falhas == 0:
 		print("OK: todos os testes passaram")
 	else:
@@ -712,4 +713,91 @@ func _testar_estagios() -> void:
 		for pose: String in ["parado", "stand", "run", "juggle", "celebrate"]:
 			_checar(sprites.has("jogadores/%s_%s_d" % [j["id"], pose]), "sprite de %s (%s) existe" % [j["id"], pose])
 		_checar(sprites.has("racha/%s_parado_e" % j["id"]), "sprite de racha de %s existe" % j["id"])
+
+
+func _testar_retorno() -> void:
+	var dados := _ler("res://data/retorno.json")
+	_checar(not dados.is_empty(), "data/retorno.json carregado")
+	# teste da volta depois de 3 h: rende o teto de 2 h a 50%, e a tela abre (mais de 5 min fora)
+	var prod := 120.0
+	_checar(Economia.ganho_offline(prod, 3 * 3600.0, 2.0, 0.5) == prod * 7200.0 * 0.5, "volta de 3 h rende 2 h a 50%")
+	_checar(3 * 3600.0 >= float(dados.get("volta_tela_s", 300)) and 60.0 < float(dados.get("volta_tela_s", 300)), "tela da volta abre com 3 h e não com 1 min")
+	# presente da semana: um por dia, faltar um dia só pausa
+	var r := Retorno.novo()
+	var hoje := 20000
+	_checar(Retorno.presente_pronto(r, hoje), "presente pronto no primeiro dia")
+	var p1 := Retorno.pegar_presente(dados, r, hoje)
+	_checar(int(p1.get("dia", 0)) == 1 and String(p1.get("tipo", "")) == "cache", "primeiro envelope é cachê")
+	_checar(Retorno.pegar_presente(dados, r, hoje).is_empty(), "não abre dois envelopes no mesmo dia")
+	var p2 := Retorno.pegar_presente(dados, r, hoje + 5)
+	_checar(int(p2.get("dia", 0)) == 2, "faltar dias pausa a sequência em vez de zerar")
+	for d in 5:
+		Retorno.pegar_presente(dados, r, hoje + 6 + d)
+	_checar(int(r["presente"]["dia"]) == 1, "depois do 7º envelope a semana recomeça")
+	var p7 := Retorno.presente_do_dia(dados, 7)
+	_checar(String(p7.get("tipo", "")) == "pacote" and String(p7.get("skin", "")) != "", "7º dia traz pacote com camisa")
+	_checar(Retorno.premio_cache(20.0, 0.0, 100.0) == 100.0 and Retorno.premio_cache(20.0, 10.0, 100.0) == 12000.0, "prêmio em cachê usa a produção com piso")
+	# missões: sorteio fixo no dia, progresso pela contagem, bônus só com as três
+	var cont := {"fusao": 100, "compra": 2}
+	var lib := ["juntar", "entrar", "kombi", "comprar", "peneira", "cachorro"]
+	Retorno.preparar_missoes(dados, r, hoje, cont, lib)
+	var ids: Array = (r["missoes"]["lista"] as Array).map(func(m: Dictionary) -> String: return String(m["id"]))
+	_checar(ids.size() == 3, "três missões por dia")
+	var r2 := Retorno.novo()
+	Retorno.preparar_missoes(dados, r2, hoje, cont, lib)
+	_checar(str(ids) == str((r2["missoes"]["lista"] as Array).map(func(m: Dictionary) -> String: return String(m["id"]))), "fechar e abrir não troca as missões do dia")
+	_checar(not Retorno.preparar_missoes(dados, r, hoje, cont, lib), "missões só sorteiam uma vez por dia")
+	_checar(not ("racha" in ids) and not ("contratar" in ids), "missão de racha e de contratar só depois de liberadas")
+	var m0: Dictionary = r["missoes"]["lista"][0]
+	_checar(Retorno.progresso_missao(m0, cont) == 0, "missão começa do zero mesmo com contagem antiga")
+	_checar(Retorno.pegar_missao(dados, r, 0, cont) == 0, "missão sem fazer não paga")
+	var feito := cont.duplicate()
+	for m: Dictionary in r["missoes"]["lista"]:
+		feito[String(m["evento"])] = int(feito.get(String(m["evento"]), 0)) + int(m["meta"])
+	_checar(Retorno.pegar_missao(dados, r, 0, feito) == 5 and Retorno.pegar_missao(dados, r, 0, feito) == 0, "missão feita paga 5 uma vez")
+	_checar(not Retorno.bonus_pronto(r), "bônus espera as três")
+	Retorno.pegar_missao(dados, r, 1, feito)
+	Retorno.pegar_missao(dados, r, 2, feito)
+	_checar(Retorno.pegar_bonus(dados, r) == 10 and Retorno.pegar_bonus(dados, r) == 0, "bônus das três paga uma vez")
+	Retorno.preparar_missoes(dados, r, hoje + 1, feito, lib)
+	_checar(not bool(r["missoes"]["bonus"]) and not bool(r["missoes"]["lista"][0]["pego"]), "dia novo, missões novas")
+	_checar(Retorno.texto_missao(dados, {"id": "racha", "meta": 1}) == "Ganhe 1 racha" and Retorno.texto_missao(dados, {"id": "racha", "meta": 2}) == "Ganhe 2 rachas", "texto da missão no singular e no plural")
+	# baú: 4 h de cronômetro
+	_checar(Retorno.bau_pronto(r, 1000), "baú começa pronto")
+	_checar(Retorno.abrir_bau(r, 1000, 4.0) and not Retorno.abrir_bau(r, 1001, 4.0), "baú abre uma vez e fecha")
+	_checar(Retorno.bau_falta(r, 1000) == 4 * 3600 and Retorno.bau_pronto(r, 1000 + 4 * 3600), "baú volta em 4 h")
+	# conquistas: só pagam figurinha, uma vez
+	var conqs: Array = dados.get("conquistas", [])
+	_checar(conqs.size() >= 10, "pelo menos 10 conquistas")
+	var vistos := {}
+	for c: Dictionary in conqs:
+		_checar(not vistos.has(String(c["id"])), "conquista %s com id único" % c["id"])
+		vistos[String(c["id"])] = true
+		_checar(int(c.get("figurinhas", 0)) > 0 and int(c.get("meta", 0)) > 0, "conquista %s paga figurinha e tem meta" % c["id"])
+		_checar(String(c.get("tipo", "")) in ["marco", "segredo"], "conquista %s é marco ou segredo" % c["id"])
+	var cach: Dictionary = {}
+	for c: Dictionary in conqs:
+		if String(c["id"]) == "cachorro_50":
+			cach = c
+	_checar(not Retorno.conquista_pronta(r, cach, {"toque_cachorro": 49}), "segredo do cachorro não sai com 49")
+	_checar(Retorno.resgatar_conquista(r, cach, {"toque_cachorro": 50}) == 10 and Retorno.resgatar_conquista(r, cach, {"toque_cachorro": 99}) == 0, "conquista resgata uma vez")
+	# o save aguenta lixo
+	var lido := Retorno.limpar({"presente": {"dia": 99}, "missoes": "x", "conquistas": {"a": true, "b": false}})
+	_checar(int(lido["presente"]["dia"]) == 7 and (lido["missoes"]["lista"] as Array).is_empty() and lido["conquistas"].has("a") and not lido["conquistas"].has("b"), "save do retorno ignora o que não presta")
+	# notificações: nunca de madrugada, no máximo 2 por dia, uma de cada
+	var cfg: Dictionary = dados.get("notificacoes", {})
+	var ag := Retorno.agendar([{"tipo": "meio_fio", "em": 3600.0}, {"tipo": "offline", "em": 2 * 3600.0},
+		{"tipo": "racha", "em": 3 * 3600.0}, {"tipo": "meio_fio", "em": 4 * 3600.0}], 23.0, cfg)
+	_checar(ag.size() == 3, "uma notificação de cada tipo")
+	var madrugada := false
+	var por_dia := {}
+	for a: Dictionary in ag:
+		var abs_h := 23.0 + float(a["em"]) / 3600.0
+		var hora := fmod(abs_h, 24.0)
+		if hora < 9.0 or hora >= 22.0:
+			madrugada = true
+		var dia := floori(abs_h / 24.0)
+		por_dia[dia] = int(por_dia.get(dia, 0)) + 1
+	_checar(not madrugada, "nenhuma notificação de madrugada")
+	_checar(por_dia.values().max() <= 2, "no máximo 2 notificações por dia")
 

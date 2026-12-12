@@ -93,6 +93,13 @@ func saiu(i: int) -> Vector2:
 
 
 ## Qual moleque está debaixo do dedo (`p` no campo), ou -1.
+## Onde está desenhado o moleque `i` agora (relativo ao meio-fio).
+func centro_moleque(i: int) -> Vector2:
+	if i >= 0 and i < _sprites.size():
+		return _sprites[i].position
+	return lugar(i)
+
+
 func moleque_em(p: Vector2) -> int:
 	var melhor := -1
 	var dist := INF

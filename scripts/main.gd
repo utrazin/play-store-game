@@ -49,6 +49,11 @@ var _partida: PartidaTela
 var _subida: SubidaTela
 var _estagios: EstagiosTela
 var _contratar: ContratarTela
+var _volta: VoltaTela
+var _quadro: QuadroTela
+var _t_laterais := 0.0
+## Cachê da última volta (para o x3 da tela "Enquanto você tava fora").
+var _ganho_volta := 0.0
 var _testes: TestesTela
 ## Durante a subida de estágio a faixa de "novo boleiro" não aparece (a festa é outra).
 var _subindo := false
@@ -204,6 +209,14 @@ func _montar() -> void:
 	_contratar = ContratarTela.new()
 	_contratar.pedir_contrato = _contratar_boleiro
 	_tela.add_child(_contratar)
+	_quadro = QuadroTela.new()
+	_quadro.producao = func() -> float: return _prod_cache
+	_quadro.pegou.connect(_ao_pegar_premio)
+	_tela.add_child(_quadro)
+	_volta = VoltaTela.new()
+	_volta.preco_x3 = int(GameData.retorno.get("volta_x3_figurinhas", 15))
+	_volta.escolheu.connect(_ao_escolher_volta)
+	_tela.add_child(_volta)
 	_testes = TestesTela.new()
 	_tela.add_child(_testes)
 	_subida = SubidaTela.new()
@@ -264,6 +277,8 @@ func _relayout() -> void:
 	_tutorial.area_tela = _descoberta.area_tela
 	_estagios.area_tela = _descoberta.area_tela
 	_contratar.area_tela = _descoberta.area_tela
+	_quadro.area_tela = _descoberta.area_tela
+	_volta.area_tela = _descoberta.area_tela
 	_testes.area_tela = _descoberta.area_tela
 	_subida.area_tela = _descoberta.area_tela
 	if _time_tela.ativo:
@@ -438,6 +453,10 @@ func _process(delta: float) -> void:
 		_prod_cache = _producao() + Estado.producao_fora()
 		_hud.atualizar_por_segundo(_prod_cache)
 		_hud.atualizar_contador(Estado.quantos_da_pra_comprar())
+	_t_laterais -= delta
+	if _t_laterais <= 0.0:
+		_t_laterais = 0.5
+		_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta())
 	if _prod_cache > 0.0:
 		Estado.ganhar(_prod_cache * delta)
 	_t_aviso_cheio = maxf(0.0, _t_aviso_cheio - delta)
@@ -496,12 +515,68 @@ func _ganho_offline(segundos: float) -> void:
 		_meio_fio.sincronizar()
 		Estado.registrar_evento("chegaram_offline", {"quantos": chegaram})
 	var ganho := Economia.ganho_offline(_producao() + Estado.producao_fora(), segundos, Estado.horas_offline(), Estado.taxa_offline())
+	# o cachê entra já, para fechar o jogo na tela da volta não perder nada
+	if ganho >= 1.0:
+		Estado.ganhar(ganho)
+		Estado.registrar_evento("offline", {"valor": ganho})
+	if segundos >= float(GameData.retorno.get("volta_tela_s", 300)):
+		_ganho_volta = ganho
+		_volta.abrir({"segundos": segundos, "ganho": ganho, "fila": Estado.fila.size(), "racha": _racha != null,
+			"presente": Estado.presente_pronto(), "bau": Estado.bau_pronto()})
+		return
 	if ganho < 1.0:
 		return
-	Estado.ganhar(ganho)
-	Estado.registrar_evento("offline", {"valor": ganho})
 	_aviso.mostrar("Enquanto você tava fora, a pelada rendeu R$ %s" % Economia.curto(ganho), 3.6)
 	_hud.pulsar_placar()
+
+
+## Pegar na tela da volta: a lata despeja as moedas no placar; o x3 paga o dobro a mais.
+func _ao_escolher_volta(mult: float) -> void:
+	var extra := 0.0
+	if mult > 1.0 and Estado.gastar_figurinhas(_volta.preco_x3):
+		extra = _ganho_volta * (mult - 1.0)
+		Estado.ganhar(extra)
+		Estado.registrar_evento("volta_x3", {"extra": extra})
+	var total := _ganho_volta + extra
+	if total >= 1.0:
+		_flutuar("+" + Texto.dinheiro(total), Vector2(540, 380), 60)
+		Faiscas.soltar(_voo, Vector2(540, 300), Faiscas.Tipo.MOEDAS, 16, 1.0)
+	_hud.pulsar_placar()
+	Juice.som("moeda")
+	_ganho_volta = 0.0
+	var lembrar: Array[String] = []
+	if Estado.presente_pronto():
+		lembrar.append("o presente do dia")
+	if Estado.bau_pronto():
+		lembrar.append("o baú")
+	if not lembrar.is_empty():
+		_aviso.mostrar("Na lateral esquerda tem %s esperando." % " e ".join(lembrar), 3.0)
+
+
+## Baú do vestiário: abre na hora se o cronômetro zerou; senão diz quanto falta.
+func _abrir_bau() -> void:
+	var r := Estado.abrir_bau(_prod_cache)
+	var onde := _hud.centro_lateral("bau")
+	if r.is_empty():
+		_aviso.mostrar("O baú do vestiário abre de novo em %s." % Economia.segundos(float(Estado.bau_falta())), 2.6)
+		return
+	var txt := "+" + Texto.dinheiro(float(r["cache"]))
+	if int(r["figurinhas"]) > 0:
+		txt += " e %d figurinhas" % int(r["figurinhas"])
+	_ao_pegar_premio(txt, onde + Vector2(150, 0), int(r["figurinhas"]), float(r["cache"]))
+	Juice.som("compra")
+	_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta())
+
+
+## Um prêmio saiu da lousa ou do baú: texto subindo, faíscas e placar pulando.
+func _ao_pegar_premio(texto: String, onde: Vector2, figurinhas: int, cache: float) -> void:
+	_flutuar(texto, onde + Vector2(0, -60), 44, Color("#fff3dc"))
+	if cache > 0.0:
+		Faiscas.soltar(_voo, onde, Faiscas.Tipo.MOEDAS, 10, 0.9)
+		_hud.pulsar_placar()
+	if figurinhas > 0:
+		Faiscas.soltar(_voo, onde, Faiscas.Tipo.ESTRELAS, 10, 0.9)
+	_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta())
 
 
 # ------------------------------------------------------------------ toque
@@ -555,6 +630,12 @@ func _ao_tocar(p: Vector2) -> void:
 		return
 	if _contratar.ativo:
 		_contratar.tocar(p)
+		return
+	if _volta.ativo:
+		_volta.tocar(p)
+		return
+	if _quadro.ativo:
+		_quadro.tocar(p)
 		return
 	if _testes.ativo:
 		_testes.tocar(p)
@@ -629,6 +710,7 @@ func _ao_tocar(p: Vector2) -> void:
 		return
 	if _cachorro and _cachorro.area_toque().has_point(p):
 		_cachorro.latir()
+		Estado.contar("toque_cachorro")
 		_flutuar("au au!", _cachorro.position + Vector2(0, -110), 40, Color("#fff3dc"))
 		return
 	if _kombi.area_toque().has_point(p):
@@ -637,7 +719,7 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
-	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo:
+	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo:
 		return
 	if _partida.ativo:
 		_partida.arrastar(p)
@@ -661,6 +743,12 @@ func _ao_soltar(p: Vector2) -> void:
 		return
 	if _contratar.ativo:
 		_contratar.soltar(p)
+		return
+	if _volta.ativo:
+		_volta.soltar(p)
+		return
+	if _quadro.ativo:
+		_quadro.soltar(p)
 		return
 	if _testes.ativo:
 		_testes.soltar(p)
@@ -781,6 +869,12 @@ func _apertar_botao(id: String) -> void:
 			_abrir_time(false)
 		"album":
 			_aviso.mostrar("O álbum de figurinhas chega numa próxima etapa.")
+		"torcida":
+			_aviso.mostrar("Torcida inflamada: cachê em dobro por 2 h assistindo um vídeo. Chega junto com os vídeos.", 3.2)
+		"bau":
+			_abrir_bau()
+		"presente", "missoes", "conquistas":
+			_quadro.abrir(id)
 		"ajustes":
 			_confirmar.perguntar_relatorio(func(sim: bool) -> void:
 				if sim:
@@ -2204,6 +2298,7 @@ func _rodar_captura() -> void:
 	_toque_falso(_kombi.position + Vector2(-60, -120))
 	await _esperar(0.1)
 	print("captura: toque na Kombi contou = ", Estado.toques_kombi == antes + 1)
+	await _captura_retorno()
 	# toque de verdade num moleque do meio-fio: ele levanta e corre pro campo
 	while _ocupado() >= Estado.capacidade():
 		_remover_boleiro(_boleiros[0])
@@ -2212,10 +2307,11 @@ func _rodar_captura() -> void:
 		await _esperar(0.8)
 	var antes_b := _boleiros.size()
 	var antes_f := Estado.fila.size()
-	_toque_falso(_meio_fio.position + MeioFio.lugar(0) + Vector2(0, -60))
+	var era_peneira := bool(Estado.fila[0].get("peneira", false))
+	_toque_falso(_meio_fio.position + _meio_fio.centro_moleque(0) + Vector2(0, -60))
 	await _esperar(0.3)
 	print("captura: toque no meio-fio pôs o moleque em campo = ", _boleiros.size() == antes_b + 1 and Estado.fila.size() == antes_f - 1,
-		" | campo ", antes_b, " de ", Estado.capacidade())
+		" | campo ", antes_b, " de ", Estado.capacidade(), " | era peneira ", era_peneira)
 	# meio-fio lotado: a Kombi para e o Seu Zé avisa
 	Estado.fila.clear()
 	for k in Estado.lugares_meio_fio():
@@ -2364,10 +2460,68 @@ func _camada(n: Node) -> int:
 	return c.get_index() if c != null else -1
 
 
+## Etapa 6: a volta depois de 3 h, o presente, as missões, o baú e as conquistas.
+func _captura_retorno() -> void:
+	# a volta depois de 3 h: rende 2 h (o teto) a 50% e abre a tela da Tia
+	var prod := _producao() + Estado.producao_fora()
+	var antes_m := Estado.moedas
+	Estado.ganhar_figurinhas(20, "teste")
+	_ganho_offline(3 * 3600.0)
+	await _esperar(0.6)
+	await _print("21a_volta")
+	var esperado := prod * 7200.0 * 0.5
+	print("captura: volta de 3 h abriu a tela = ", _volta.ativo, " | rendeu o teto de 2 h = ", is_equal_approx(_ganho_volta, esperado),
+		" | ", Economia.curto(_ganho_volta))
+	_conferir_textos(_volta)
+	var fig_antes := Estado.figurinhas
+	_volta.escolher("x3")
+	await _esperar(0.4)
+	print("captura: x3 pagou o triplo = ", absf(Estado.moedas - antes_m - esperado * 3.0) <= prod * 5.0 + 1.0, " | gastou ", fig_antes - Estado.figurinhas, " figurinhas")
+	# presente da semana: abre o de hoje e não abre de novo
+	_apertar_botao("presente")
+	await _esperar(0.4)
+	await _print("21b_presente")
+	_conferir_textos(_quadro)
+	var abriu := _quadro.acionar("abrir_presente")
+	await _esperar(0.3)
+	await _print("21c_presente_aberto")
+	print("captura: presente abriu uma vez = ", abriu and not _quadro.acionar("abrir_presente"), " | próximo dia ", int(Estado.retorno["presente"]["dia"]))
+	_quadro.fechar()
+	# missões: completa a primeira e resgata
+	_apertar_botao("missoes")
+	await _esperar(0.3)
+	var ms := Estado.missoes()
+	print("captura: missões do dia = ", ms.size() == 3, " | ", ms.map(func(m: Dictionary) -> String: return Retorno.texto_missao(GameData.retorno, m)))
+	Estado.contar(String(ms[0]["evento"]), int(ms[0]["meta"]))
+	_quadro.abrir("missoes")
+	await _esperar(0.3)
+	await _print("21d_missoes")
+	_conferir_textos(_quadro)
+	print("captura: missão pronta pagou = ", _quadro.acionar("missao_0"), " | não paga duas vezes ", not _quadro.acionar("missao_0"))
+	_quadro.fechar()
+	# conquistas: o segredo do cachorro aparece quando completa
+	Estado.contar("toque_cachorro", 50)
+	_apertar_botao("conquistas")
+	await _esperar(0.3)
+	await _print("21e_conquistas")
+	_conferir_textos(_quadro)
+	print("captura: conquista do cachorro resgatou = ", _quadro.acionar("conquista_cachorro_50"))
+	_quadro.fechar()
+	# baú: abre agora e liga o cronômetro de 4 h
+	var bau_pronto := Estado.bau_pronto()
+	_apertar_botao("bau")
+	await _esperar(0.3)
+	print("captura: baú abriu = ", bau_pronto and not Estado.bau_pronto(), " | volta em ", Estado.bau_falta(), " s")
+	_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta())
+	await _esperar(0.2)
+	await _print("21f_laterais")
+	_conferir_textos(self)
+
+
 ## A tela cheia aberta mais de cima: o que estiver em camadas abaixo dela fica coberto.
 func _camada_do_topo() -> int:
 	var topo := -1
-	for t: Node in [_painel, _descoberta, _peneira_teste, _confirmar, _partida, _time_tela, _estagios, _contratar, _testes, _subida, _tutorial]:
+	for t: Node in [_painel, _descoberta, _peneira_teste, _confirmar, _partida, _time_tela, _estagios, _contratar, _quadro, _volta, _testes, _subida, _tutorial]:
 		var aberta := false
 		if "ativo" in t:
 			aberta = bool(t.get("ativo"))

@@ -36,6 +36,12 @@ var fila: Array = []
 var juncoes: Dictionary = {}
 ## Contratações feitas de cada nível ("5" -> 2): cada uma encarece a próxima.
 var contratados: Dictionary = {}
+## Presente da semana, missões do dia, baú e conquistas (ver Retorno).
+var retorno: Dictionary = Retorno.novo()
+## Skins ganhas (o pacote do 7º dia do presente). O Vestiário da etapa 10 usa.
+var skins: Array[String] = []
+## Notificações só se o jogador ligar (Opções, etapa 11). Desligadas por padrão.
+var notificacoes: bool = false
 var spawn_progresso: float = 0.0
 var toques_kombi: int = 0
 var fusoes: int = 0
@@ -484,6 +490,138 @@ func mult_festa() -> float:
 	return pow(float(GameData.bal("festa_mundo", 4.0)), mundos_alcancados())
 
 
+# ------------------------------------------------------------------ motivos para voltar
+
+## Horário de agora (a captura e os testes podem adiantar o relógio com `relogio_extra`).
+var relogio_extra: int = 0
+
+
+func agora() -> int:
+	return int(Time.get_unix_time_from_system()) + relogio_extra
+
+
+func hoje() -> int:
+	return Retorno.dia_de(agora(), int(Time.get_time_zone_from_system().get("bias", 0)))
+
+
+func presente_pronto() -> bool:
+	return Retorno.presente_pronto(retorno, hoje())
+
+
+## Abre o envelope do dia. `producao_s` é o cachê por segundo de agora (para os prêmios em cachê).
+## Devolve {"tipo", "dia", "cache", "figurinhas", "skin"} ou vazio se já abriu hoje.
+func abrir_presente(producao_s: float) -> Dictionary:
+	var dados := GameData.retorno
+	var p := Retorno.pegar_presente(dados, retorno, hoje())
+	if p.is_empty():
+		return {}
+	var out := {"tipo": String(p.get("tipo", "")), "dia": int(p.get("dia", 1)), "cache": 0.0, "figurinhas": 0, "skin": ""}
+	match out["tipo"]:
+		"cache":
+			out["cache"] = Retorno.premio_cache(float(p.get("minutos", 20)), producao_s, float(dados.get("cache_min_premio", 100)))
+			ganhar(out["cache"])
+		"figurinhas":
+			out["figurinhas"] = int(p.get("qtd", 10))
+			ganhar_figurinhas(out["figurinhas"], "presente")
+		"pacote":
+			out["figurinhas"] = int(p.get("qtd", 25))
+			ganhar_figurinhas(out["figurinhas"], "presente")
+			var sk := String(p.get("skin", ""))
+			if sk != "" and not (sk in skins):
+				skins.append(sk)
+				out["skin"] = sk
+	registrar_evento("presente", {"dia": out["dia"], "tipo": out["tipo"]})
+	return out
+
+
+## Missões que já fazem sentido: racha só depois do primeiro racha, contratar só com a loja aberta.
+func missoes_liberadas() -> Array:
+	var ids: Array = []
+	for m: Variant in GameData.retorno.get("missoes", []):
+		var md: Dictionary = m
+		var precisa := String(md.get("precisa", ""))
+		if precisa == "racha" and rachas == 0:
+			continue
+		if precisa == "loja" and tiers_contrataveis(1).is_empty() and tiers_contrataveis(2).is_empty():
+			continue
+		ids.append(String(md["id"]))
+	return ids
+
+
+## As missões de hoje (sorteia na primeira olhada do dia).
+func missoes() -> Array:
+	Retorno.preparar_missoes(GameData.retorno, retorno, hoje(), contagem, missoes_liberadas())
+	return retorno["missoes"]["lista"]
+
+
+func pegar_missao(i: int) -> int:
+	missoes()
+	var n := Retorno.pegar_missao(GameData.retorno, retorno, i, contagem)
+	ganhar_figurinhas(n, "missao")
+	return n
+
+
+func pegar_bonus_missoes() -> int:
+	var n := Retorno.pegar_bonus(GameData.retorno, retorno)
+	ganhar_figurinhas(n, "missao")
+	return n
+
+
+## Quantas coisas dá para resgatar nas missões agora (as prontas e o bônus).
+func missoes_prontas() -> int:
+	var n := 0
+	for m: Dictionary in missoes():
+		if Retorno.missao_pronta(m, contagem):
+			n += 1
+	if Retorno.bonus_pronto(retorno):
+		n += 1
+	return n
+
+
+func bau_pronto() -> bool:
+	return Retorno.bau_pronto(retorno, agora())
+
+
+func bau_falta() -> int:
+	return Retorno.bau_falta(retorno, agora())
+
+
+## Abre o baú do vestiário: cachê de meia hora e às vezes figurinha. Vazio se ainda não dava.
+func abrir_bau(producao_s: float) -> Dictionary:
+	var dados := GameData.retorno
+	if not Retorno.abrir_bau(retorno, agora(), float(dados.get("bau_horas", 4))):
+		return {}
+	var cache := Retorno.premio_cache(float(dados.get("bau_minutos_cache", 30)), producao_s, float(dados.get("cache_min_premio", 100)))
+	ganhar(cache)
+	var fig := 0
+	if randf() < float(dados.get("bau_chance_figurinha", 0.3)):
+		fig = int(dados.get("bau_figurinhas", 3))
+		ganhar_figurinhas(fig, "bau")
+	registrar_evento("bau", {"cache": cache, "figurinhas": fig})
+	return {"cache": cache, "figurinhas": fig}
+
+
+func conquistas_prontas() -> int:
+	return Retorno.conquistas_prontas(GameData.retorno, retorno, contagem)
+
+
+func resgatar_conquista(id: String) -> int:
+	for c: Variant in GameData.retorno.get("conquistas", []):
+		if String((c as Dictionary).get("id", "")) == id:
+			var n := Retorno.resgatar_conquista(retorno, c, contagem)
+			ganhar_figurinhas(n, "conquista")
+			if n > 0:
+				registrar_evento("conquista", {"id": id})
+			return n
+	return 0
+
+
+## O que tem para pegar agora, para as bolinhas vermelhas das laterais.
+func novidades() -> Dictionary:
+	return {"presente": presente_pronto(), "missoes": missoes_prontas() > 0,
+		"bau": bau_pronto(), "conquistas": conquistas_prontas() > 0}
+
+
 # ------------------------------------------------------------------ contratação
 
 ## Níveis que dá para contratar no mundo `e`: do primeiro até 3 abaixo do melhor de lá.
@@ -514,7 +652,6 @@ func contratar(t: int) -> bool:
 	if not gastar(preco_contrato(t)):
 		return false
 	contratados[str(t)] = int(contratados.get(str(t), 0)) + 1
-	contar("contratou")
 	return true
 
 
@@ -615,6 +752,9 @@ func serializar() -> Dictionary:
 		"fila": fila.duplicate(true),
 		"juncoes": juncoes.duplicate(),
 		"contratados": contratados.duplicate(),
+		"retorno": retorno.duplicate(true),
+		"skins": skins.duplicate(),
+		"notificacoes": notificacoes,
 		"spawn_progresso": spawn_progresso,
 		"toques_kombi": toques_kombi,
 		"fusoes": fusoes,
@@ -670,6 +810,12 @@ func desserializar(d: Dictionary) -> void:
 				fila.append({"tier": maxi(1, int(it.get("tier", 1))), "peneira": bool(it.get("peneira", false)), "sorte": int(it.get("sorte", 0))})
 	juncoes = _ler_contagem(d.get("juncoes", {}))
 	contratados = _ler_contagem(d.get("contratados", {}))
+	retorno = Retorno.limpar(d.get("retorno", {}))
+	skins = []
+	for sk: Variant in d.get("skins", []):
+		if not (String(sk) in skins):
+			skins.append(String(sk))
+	notificacoes = bool(d.get("notificacoes", false))
 	spawn_progresso = float(d.get("spawn_progresso", 0.0))
 	toques_kombi = int(d.get("toques_kombi", 0))
 	fusoes = int(d.get("fusoes", 0))
@@ -811,6 +957,9 @@ func novo_jogo() -> void:
 	fila = []
 	juncoes = {}
 	contratados = {}
+	retorno = Retorno.novo()
+	skins = []
+	notificacoes = false
 	spawn_progresso = float(GameData.bal("spawn_progresso_inicial", 0.7))
 	toques_kombi = 0
 	fusoes = 0

@@ -8,6 +8,7 @@ const ARQ_BALANCO := "res://data/balance.json"
 const ARQ_UPGRADES := "res://data/upgrades.json"
 const ARQ_ESTAGIOS := "res://data/stages.json"
 const ARQ_CLUBES := "res://data/clubes.json"
+const ARQ_RETORNO := "res://data/retorno.json"
 const ARQ_SPRITES := "res://art/varzea/sprites.json"
 const PASTA_ARTE := "res://art/varzea/"
 
@@ -23,6 +24,8 @@ var clubes: Dictionary = {}
 var sprites: Dictionary = {}
 ## tier -> cachê por segundo (cache_base de players.json)
 var cache_por_tier: Dictionary = {}
+## Presente da semana, missões, baú e conquistas (data/retorno.json).
+var retorno: Dictionary = {}
 
 var _texturas: Dictionary = {}
 const SHADER_UNIFORME := preload("res://scripts/jogo/uniforme.gdshader")
@@ -56,6 +59,7 @@ func carregar() -> void:
 	for e: Variant in _ler_json(ARQ_ESTAGIOS).get("estagios", []):
 		estagios.append(e as Dictionary)
 	clubes = _ler_json(ARQ_CLUBES)
+	retorno = _ler_json(ARQ_RETORNO)
 
 
 func nome_exibido(jogador: Dictionary) -> String:

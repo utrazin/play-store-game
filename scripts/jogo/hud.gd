@@ -27,18 +27,27 @@ const BOTOES: Array[Dictionary] = [
 	{"id": "racha", "x": 735.0},
 	{"id": "vestiario", "x": 930.0},
 ]
-## Botões redondos da lateral direita (Álbum e Ajustes), até a etapa dos menus.
+## Botões redondos das laterais, por cima da borda do campo (abaixo da estante de troféus
+## e das bolinhas de poder). Esquerda: o que se pega todo dia. Direita: álbum, conquistas e ajustes.
 const LATERAIS: Array[Dictionary] = [
-	{"id": "album", "nome": "Álbum", "y": 524.0},
-	{"id": "ajustes", "nome": "Ajustes", "y": 662.0},
+	{"id": "torcida", "nome": "Torcida", "x": 68.0, "y": 790.0},
+	{"id": "bau", "nome": "Baú", "x": 68.0, "y": 930.0},
+	{"id": "presente", "nome": "Presente", "x": 68.0, "y": 1070.0},
+	{"id": "missoes", "nome": "Missões", "x": 68.0, "y": 1210.0},
+	{"id": "album", "nome": "Álbum", "x": 1012.0, "y": 790.0},
+	{"id": "conquistas", "nome": "Conquistas", "x": 1012.0, "y": 930.0},
+	{"id": "ajustes", "nome": "Ajustes", "x": 1012.0, "y": 1070.0},
 ]
-const LATERAL_X := 1006.0
-const LATERAL_R := 46.0
+const LATERAL_R := 44.0
 
 var altura: float = 1920.0
 
 var _placas: Node2D
 var _laterais: Node2D
+## id do botão lateral -> true quando tem algo para pegar (bolinha vermelha).
+var _marcas: Dictionary = {}
+var _rotulos_laterais: Dictionary = {}
+var _t_lateral := 0.0
 var _lista_placas: Array[Sprite2D] = []
 var _escala_placas := 1.0
 var _texto_placar := ""
@@ -105,8 +114,10 @@ func _ready() -> void:
 	_laterais.draw.connect(_desenhar_laterais)
 	add_child(_laterais)
 	for b: Dictionary in LATERAIS:
-		_laterais.add_child(Texto.rotulo(String(b["nome"]), Texto.KALAM, 26, Texto.CREME,
-			Vector2(LATERAL_X, float(b["y"]) + LATERAL_R + 26), Texto.Ancora.MEIO, 6, Texto.TINTA, 130.0))
+		var rl := Texto.rotulo(String(b["nome"]), Texto.KALAM, 25, Texto.CREME,
+			Vector2(float(b["x"]), float(b["y"]) + LATERAL_R + 26), Texto.Ancora.MEIO, 6, Texto.TINTA, 132.0)
+		_laterais.add_child(rl)
+		_rotulos_laterais[String(b["id"])] = rl
 
 	_prancheta = GameData.sprite("prancheta")
 	add_child(_prancheta)
@@ -387,38 +398,124 @@ func botao_em(p: Vector2) -> String:
 	return ""
 
 
-## Botão da lateral direita no ponto (Álbum, Ajustes), ou "".
+## Botão lateral no ponto (Baú, Presente, Álbum...), ou "".
 func lateral_em(p: Vector2) -> String:
 	for b: Dictionary in LATERAIS:
-		if p.distance_to(Vector2(LATERAL_X, float(b["y"]))) < LATERAL_R + 22.0:
+		if p.distance_to(centro_lateral(String(b["id"]))) < LATERAL_R + 22.0:
 			return String(b["id"])
 	return ""
 
 
+func centro_lateral(id: String) -> Vector2:
+	for b: Dictionary in LATERAIS:
+		if String(b["id"]) == id:
+			return Vector2(float(b["x"]), float(b["y"]))
+	return Vector2(540, 960)
+
+
+## O que tem para pegar (bolinha vermelha) e quanto falta para o baú abrir.
+func atualizar_laterais(marcas: Dictionary, bau_falta_s: int) -> void:
+	_marcas = marcas
+	var rb: Label = _rotulos_laterais.get("bau")
+	if rb:
+		rb.text = "Baú" if bau_falta_s <= 0 else _relogio(bau_falta_s)
+	_laterais.queue_redraw()
+
+
+func _relogio(s: int) -> String:
+	var h := floori(s / 3600.0)
+	var m := floori((s % 3600) / 60.0)
+	if h > 0:
+		return "%dh %02dm" % [h, m]
+	return "%dm %02ds" % [m, s % 60]
+
+
+func _process(delta: float) -> void:
+	if _marcas.values().has(true):
+		_t_lateral += delta
+		_laterais.queue_redraw()
+
+
 func _desenhar_laterais() -> void:
 	for b: Dictionary in LATERAIS:
-		var c := Vector2(LATERAL_X, float(b["y"]))
+		var id := String(b["id"])
+		var c := Vector2(float(b["x"]), float(b["y"]))
+		var pulo := 0.0
+		if bool(_marcas.get(id, false)):
+			pulo = -absf(sin(_t_lateral * 4.0)) * 6.0
+		c.y += pulo
 		_laterais.draw_circle(c + Vector2(4, 7), LATERAL_R, Color(0, 0, 0, 0.4))
 		_laterais.draw_circle(c, LATERAL_R, Color("#b0743a"))
 		_laterais.draw_circle(c, LATERAL_R - 10, Color("#1f3b2c"))
 		_laterais.draw_arc(c, LATERAL_R, 0.0, TAU, 40, Texto.TINTA, 6.0, true)
 		_laterais.draw_arc(c, LATERAL_R - 10, 0.0, TAU, 40, Texto.TINTA, 3.0, true)
 		var giz := Color("#f6f1e4")
-		if String(b["id"]) == "album":
-			# álbum aberto
-			var esq := PackedVector2Array([c + Vector2(-20, -14), c + Vector2(-2, -18), c + Vector2(-2, 16), c + Vector2(-20, 20), c + Vector2(-20, -14)])
-			var dir := PackedVector2Array([c + Vector2(2, -18), c + Vector2(20, -14), c + Vector2(20, 20), c + Vector2(2, 16), c + Vector2(2, -18)])
-			_laterais.draw_polyline(esq, giz, 4.0, true)
-			_laterais.draw_polyline(dir, giz, 4.0, true)
-			_laterais.draw_line(c + Vector2(-15, -6), c + Vector2(-7, -8), giz, 3.0, true)
-			_laterais.draw_line(c + Vector2(7, -8), c + Vector2(15, -6), giz, 3.0, true)
-		else:
-			# apito do Prof.
-			var corpo := PackedVector2Array([c + Vector2(-20, -6), c + Vector2(6, -6), c + Vector2(16, -2), c + Vector2(20, 8),
-				c + Vector2(14, 18), c + Vector2(2, 20), c + Vector2(-6, 12), c + Vector2(-6, 6), c + Vector2(-20, 6), c + Vector2(-20, -6)])
-			_laterais.draw_polyline(corpo, giz, 4.0, true)
-			_laterais.draw_arc(c + Vector2(6, 8), 5.0, 0.0, TAU, 12, giz, 3.0, true)
-			_laterais.draw_arc(c + Vector2(14, -16), 8.0, PI, PI * 1.8, 8, giz, 3.0, true)
+		_icone_lateral(id, c, giz)
+		if bool(_marcas.get(id, false)):
+			var bc := c + Vector2(LATERAL_R * 0.72, -LATERAL_R * 0.72)
+			_laterais.draw_circle(bc, 14.0, Texto.TINTA)
+			_laterais.draw_circle(bc, 11.0, Color("#e0241b"))
+			_laterais.draw_circle(bc + Vector2(-3, -3), 3.5, Color(1, 1, 1, 0.55))
+
+
+func _icone_lateral(id: String, c: Vector2, giz: Color) -> void:
+	match id:
+		"torcida":
+			# bandeira de torcida tremulando
+			_laterais.draw_line(c + Vector2(-16, 22), c + Vector2(-16, -22), giz, 4.0, true)
+			var onda := PackedVector2Array([c + Vector2(-16, -22), c + Vector2(0, -26), c + Vector2(20, -18),
+				c + Vector2(20, 2), c + Vector2(2, -4), c + Vector2(-16, 0), c + Vector2(-16, -22)])
+			_laterais.draw_colored_polygon(onda, Color("#d8361f"))
+			_laterais.draw_polyline(onda, giz, 3.0, true)
+			return
+		"bau":
+			# baú de madeira com tampa arredondada
+			_laterais.draw_rect(Rect2(c + Vector2(-20, -4), Vector2(40, 22)), Color("#8a5a2b"), true)
+			_laterais.draw_rect(Rect2(c + Vector2(-20, -4), Vector2(40, 22)), giz, false, 3.0)
+			_laterais.draw_arc(c + Vector2(0, -4), 20.0, PI, TAU, 16, giz, 3.0, true)
+			_laterais.draw_line(c + Vector2(-20, -4), c + Vector2(20, -4), giz, 3.0, true)
+			_laterais.draw_rect(Rect2(c + Vector2(-4, -8), Vector2(8, 10)), Color("#ffd23f"), true)
+			return
+		"presente":
+			# envelope de figurinha com laço
+			_laterais.draw_rect(Rect2(c + Vector2(-20, -14), Vector2(40, 32)), Color("#ffd23f"), true)
+			_laterais.draw_rect(Rect2(c + Vector2(-20, -14), Vector2(40, 32)), giz, false, 3.0)
+			_laterais.draw_line(c + Vector2(0, -14), c + Vector2(0, 18), Color("#d8361f"), 5.0, true)
+			_laterais.draw_line(c + Vector2(-20, 2), c + Vector2(20, 2), Color("#d8361f"), 5.0, true)
+			_laterais.draw_arc(c + Vector2(-7, -18), 7.0, 0.0, TAU, 12, giz, 3.0, true)
+			_laterais.draw_arc(c + Vector2(7, -18), 7.0, 0.0, TAU, 12, giz, 3.0, true)
+			return
+		"missoes":
+			# prancheta com três tiques
+			_laterais.draw_rect(Rect2(c + Vector2(-17, -20), Vector2(34, 42)), giz, false, 3.0)
+			for i in 3:
+				var y := -9.0 + i * 11.0
+				_laterais.draw_polyline(PackedVector2Array([c + Vector2(-11, y), c + Vector2(-7, y + 4), c + Vector2(-1, y - 4)]), giz, 3.0, true)
+				_laterais.draw_line(c + Vector2(3, y), c + Vector2(12, y), giz, 3.0, true)
+			return
+		"conquistas":
+			# medalha com fita
+			_laterais.draw_line(c + Vector2(-10, -22), c + Vector2(0, -2), Color("#2f8fd8"), 6.0, true)
+			_laterais.draw_line(c + Vector2(10, -22), c + Vector2(0, -2), Color("#d8361f"), 6.0, true)
+			_laterais.draw_circle(c + Vector2(0, 8), 14.0, Color("#ffd23f"))
+			_laterais.draw_arc(c + Vector2(0, 8), 14.0, 0.0, TAU, 20, giz, 3.0, true)
+			_laterais.draw_arc(c + Vector2(0, 8), 7.0, 0.0, TAU, 12, Color("#b8860b"), 2.5, true)
+			return
+	if id == "album":
+		# álbum aberto
+		var esq := PackedVector2Array([c + Vector2(-20, -14), c + Vector2(-2, -18), c + Vector2(-2, 16), c + Vector2(-20, 20), c + Vector2(-20, -14)])
+		var dir := PackedVector2Array([c + Vector2(2, -18), c + Vector2(20, -14), c + Vector2(20, 20), c + Vector2(2, 16), c + Vector2(2, -18)])
+		_laterais.draw_polyline(esq, giz, 4.0, true)
+		_laterais.draw_polyline(dir, giz, 4.0, true)
+		_laterais.draw_line(c + Vector2(-15, -6), c + Vector2(-7, -8), giz, 3.0, true)
+		_laterais.draw_line(c + Vector2(7, -8), c + Vector2(15, -6), giz, 3.0, true)
+	else:
+		# apito do Prof.
+		var corpo := PackedVector2Array([c + Vector2(-20, -6), c + Vector2(6, -6), c + Vector2(16, -2), c + Vector2(20, 8),
+			c + Vector2(14, 18), c + Vector2(2, 20), c + Vector2(-6, 12), c + Vector2(-6, 6), c + Vector2(-20, 6), c + Vector2(-20, -6)])
+		_laterais.draw_polyline(corpo, giz, 4.0, true)
+		_laterais.draw_arc(c + Vector2(6, 8), 5.0, 0.0, TAU, 12, giz, 3.0, true)
+		_laterais.draw_arc(c + Vector2(14, -16), 8.0, PI, PI * 1.8, 8, giz, 3.0, true)
 
 
 ## Área da prancheta (toques aqui nunca vão pro campo).
