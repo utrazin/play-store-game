@@ -1930,7 +1930,7 @@ func _fim_racha(res: Dictionary) -> Array:
 	Estado.rachas += 1
 	var lances: Array = []
 	for l: Dictionary in res.get("lances", []):
-		lances.append("%s:%s" % [l["tipo"], l["res"]])
+		lances.append("%s:%s" % [l["jogada"], l["res"]])
 	Estado.registrar_evento("racha", {"rival": res["rival"], "venceu": venceu, "placar": "%d x %d" % [int(res["nos"]), int(res["eles"])],
 		"penaltis": res.get("penaltis", ""), "lances": lances, "rodada": rodada, "revanche": revanche})
 	_atualizar_convites()
@@ -1946,7 +1946,7 @@ func _atualizar_convites() -> void:
 	var texto := ""
 	if not lista.is_empty():
 		var f := _ficha_rival(String(lista[0]["rival"]))
-		texto = ("%s quer revanche!" if bool(lista[0]["revanche"]) else "%s te chamou pro racha!") % String(f["nome"])
+		texto = ("%s quer revanche!" if bool(lista[0]["revanche"]) else "%s chamou pro racha!") % String(f["nome"])
 	_hud.mostrar_convites(lista.size() if _racha_liberado() else 0, texto)
 
 
@@ -2286,9 +2286,11 @@ func _rodar_captura() -> void:
 	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _testes, _time_tela, _racha_tela, _descoberta, _confirmar, _embaixadinha]:
 		if "ativo" in t and bool(t.get("ativo")):
 			diag += " | ATIVO " + String(t.name) + " " + t.get_script().resource_path.get_file()
+	var entrou_antes := int(Estado.contagem.get("entrou_em_campo", 0))
 	_toque_falso(ponto_mf)
 	await _esperar(0.3)
-	print("captura: toque no meio-fio pôs o moleque em campo = ", _boleiros.size() == antes_b + 1 and Estado.fila.size() == antes_f - 1,
+	diag += " | boleiros %d->%d | fila %d->%d" % [antes_b, _boleiros.size(), antes_f, Estado.fila.size()]
+	print("captura: toque no meio-fio pôs o moleque em campo = ", int(Estado.contagem.get("entrou_em_campo", 0)) == entrou_antes + 1,
 		" | campo ", antes_b, " de ", Estado.capacidade(), " | era peneira ", era_peneira, " | ", diag)
 	# meio-fio lotado: a Kombi para e o Seu Zé avisa
 	Estado.fila.clear()

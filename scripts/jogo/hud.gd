@@ -134,7 +134,7 @@ func _ready() -> void:
 	_convite.draw.connect(_desenhar_convite)
 	add_child(_convite)
 	_convite.position = CONVITE.get_center()
-	_convite_txt = Texto.rotulo("", Texto.BOWLBY, 32, Texto.TINTA, Vector2(34, 12),
+	_convite_txt = Texto.rotulo("", Texto.BOWLBY, 28, Texto.TINTA, Vector2(34, 12),
 		Texto.Ancora.MEIO, 0, Texto.TINTA, CONVITE.size.x - 110)
 	_convite.add_child(_convite_txt)
 	_badge = Node2D.new()
@@ -568,6 +568,9 @@ func mostrar_convites(n: int, texto: String) -> void:
 	_n_convites = n
 	_convite.visible = n > 0 and texto != ""
 	_convite_txt.text = texto
+	# o Label cresce sozinho quando o texto muda: volta para a largura da pílula
+	_convite_txt.size.x = CONVITE.size.x - 110
+	_convite_txt.position.x = 34 - (CONVITE.size.x - 110) * 0.5
 	_convite.queue_redraw()
 	_badge.queue_redraw()
 

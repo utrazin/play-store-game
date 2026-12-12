@@ -182,12 +182,16 @@ func _montar_conquistas() -> void:
 		if Estado.retorno["conquistas"].has(String((c as Dictionary)["id"])):
 			feitas += 1
 	_titulo("CONQUISTAS", "%d de %d. Os segredos só aparecem quando você descobre." % [feitas, lista.size()])
-	var tam := Vector2(440, 142)
+	# o cartão encolhe para todas caberem acima do VOLTAR
+	var linhas := ceili(lista.size() / 2.0)
+	var passo := minf(154.0, (LOUSA.y - 150.0 - 236.0 - 16.0) / maxf(1.0, linhas))
+	var tam := Vector2(440, passo - 12.0)
+	var k := tam.y / 142.0
 	for i in lista.size():
 		var c: Dictionary = lista[i]
 		var col := i % 2
 		var lin := floori(i / 2.0)
-		var r := Rect2(_cx - tam.x - 10 + col * (tam.x + 20), _topo + 236 + lin * (tam.y + 12), tam.x, tam.y)
+		var r := Rect2(_cx - tam.x - 10 + col * (tam.x + 20), _topo + 236 + lin * passo, tam.x, tam.y)
 		var resgatada: bool = Estado.retorno["conquistas"].has(String(c["id"]))
 		var prog := Retorno.progresso_conquista(c, Estado.contagem)
 		var meta := int(c.get("meta", 1))
@@ -195,19 +199,20 @@ func _montar_conquistas() -> void:
 		_cartoes.append({"r": r, "feito": resgatada})
 		var nome := "Segredo de pelada" if escondida else String(c.get("nome", ""))
 		var texto := "???" if escondida else String(c.get("texto", ""))
-		_rot(nome, Texto.BOWLBY, 26, Texto.TINTA, Vector2(r.position.x + 165, r.position.y + 38), 0, 300.0)
-		_rot(texto, Texto.KALAM, 22, Texto.TINTA, Vector2(r.position.x + 165, r.position.y + 72), 0, 300.0)
+		_rot(nome, Texto.BOWLBY, 26, Texto.TINTA, Vector2(r.position.x + 165, r.position.y + 38 * k), 0, 300.0)
+		_rot(texto, Texto.KALAM, 22, Texto.TINTA, Vector2(r.position.x + 165, r.position.y + 72 * k), 0, 300.0)
 		if not escondida and meta > 1:
-			_barras.append({"r": Rect2(r.position.x + 24, r.position.y + 86, 280, 18), "frac": float(prog) / float(meta), "cor": AMARELO})
-			_rot("%s de %s" % [Economia.milhar(float(prog)), Economia.milhar(float(meta))], Texto.KALAM, 20, Texto.TINTA, Vector2(r.position.x + 165, r.position.y + 130), 0, 280.0)
-		var rb := Rect2(r.end.x - 112, r.position.y + 22, 98, 98)
+			_barras.append({"r": Rect2(r.position.x + 24, r.position.y + 86 * k, 280, 18 * k), "frac": float(prog) / float(meta), "cor": AMARELO})
+			_rot("%s de %s" % [Economia.milhar(float(prog)), Economia.milhar(float(meta))], Texto.KALAM, 20, Texto.TINTA, Vector2(r.position.x + 165, r.position.y + 126 * k), 0, 280.0)
+		var lado := 98.0 * k
+		var rb := Rect2(r.end.x - 14 - lado, r.position.y + (tam.y - lado) * 0.5, lado, lado)
 		if resgatada:
 			_rot("Feita", Texto.BOWLBY, 28, Color("#1a6b2a"), rb.get_center() + Vector2(0, 12), 0, 96.0)
 		else:
 			var pronta := Retorno.conquista_pronta(Estado.retorno, c, Estado.contagem)
 			_botoes.append({"r": rb, "acao": "conquista_" + String(c["id"]), "cor": AMARELO if pronta else Color("#b9a874"), "ligado": pronta})
-			_rot("+%d" % int(c.get("figurinhas", 5)), Texto.BOWLBY, 32, Texto.TINTA, rb.get_center() + Vector2(0, 0), 0, 88.0)
-			_rot("fig.", Texto.KALAM, 22, Texto.TINTA, rb.get_center() + Vector2(0, 32), 0, 88.0)
+			_rot("+%d" % int(c.get("figurinhas", 5)), Texto.BOWLBY, 32, Texto.TINTA, rb.get_center() + Vector2(0, 2), 0, 88.0)
+			_rot("fig.", Texto.KALAM, 20, Texto.TINTA, rb.get_center() + Vector2(0, 30 * k), 0, 88.0)
 
 
 func _rot(texto: String, fonte: Font, tam: int, cor: Color, base: Vector2, contorno: int, larg: float) -> Label:
