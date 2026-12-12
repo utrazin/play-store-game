@@ -1898,6 +1898,9 @@ func _soltar_cachorro() -> void:
 
 
 func _flutuar(texto: String, pos: Vector2, tamanho: int = 56, cor: Color = Color("#ffe14d")) -> void:
+	# texto que nasce perto da borda (lateral, Kombi) desliza pra dentro da tela
+	var meia := minf(Texto.LUCKIEST.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho).x * 0.5 + 24.0, 500.0)
+	pos.x = clampf(pos.x, meia, 1080.0 - meia)
 	_voo.add_child(Flutuante.criar(texto, pos, tamanho, cor))
 
 
@@ -2314,8 +2317,17 @@ func _rodar_captura() -> void:
 	var antes_f := Estado.fila.size()
 	var era_peneira := bool(Estado.fila[0].get("peneira", false))
 	var ponto_mf := _meio_fio.position + _meio_fio.centro_moleque(0) + Vector2(0, -60)
-	var diag := "dedo %d | moleque_em %d | prancheta %s | lateral '%s' | topo %d | ponto %s" % [_dedo, _meio_fio.moleque_em(ponto_mf),
-		str(_hud.na_prancheta(ponto_mf)), _hud.lateral_em(ponto_mf), _camada_do_topo(), str(ponto_mf)]
+	var moeda_no_ponto := false
+	for m in _moedas:
+		if is_instance_valid(m) and m.area_toque().grow(14).has_point(ponto_mf):
+			moeda_no_ponto = true
+	var bolinha_no_ponto := false
+	for bo in _bolinhas:
+		if is_instance_valid(bo) and bo.area_toque().has_point(ponto_mf):
+			bolinha_no_ponto = true
+	var diag := "dedo %d | moleque_em %d | prancheta %s | lateral '%s' | topo %d | ponto %s | moeda %s | bolinha %s | figurinhas %s | ocupado %d | em_teste %s | painel %s" % [_dedo, _meio_fio.moleque_em(ponto_mf),
+		str(_hud.na_prancheta(ponto_mf)), _hud.lateral_em(ponto_mf), _camada_do_topo(), str(ponto_mf), str(moeda_no_ponto), str(bolinha_no_ponto),
+		str(_hud.figurinhas.area().has_point(ponto_mf)), _ocupado(), str(Estado.fila[0].get("em_teste", false)), str(_painel.aberto)]
 	_toque_falso(ponto_mf)
 	await _esperar(0.3)
 	print("captura: toque no meio-fio pôs o moleque em campo = ", _boleiros.size() == antes_b + 1 and Estado.fila.size() == antes_f - 1,

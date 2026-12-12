@@ -168,6 +168,8 @@ func _comecar() -> void:
 	_bola = Vector2(CONTATO.x - 40, ALTO_Y - 40)
 	_alto = _bola
 	_contador.text = "0"
+	for n: CanvasItem in [_metas, _contador, _ze_fala]:
+		n.visible = true
 	_ze_fala.text = "Bora, moleque!"
 	_grito.visible = false
 	_aviso_truque.visible = false
@@ -353,6 +355,9 @@ func _mostrar_resultado() -> void:
 	fase = Fase.RESULTADO
 	_t = 0.0
 	_dica.text = ""
+	# o cartão do resultado cobre o palco: o que ficava em volta sai de cena
+	for n: CanvasItem in [_metas, _contador, _ze_fala, _grito, _aviso_truque]:
+		n.visible = false
 	_resultado.visible = true
 	for c in _resultado.get_children():
 		_resultado.remove_child(c)
