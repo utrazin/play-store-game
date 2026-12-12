@@ -54,6 +54,7 @@ var _quadro: QuadroTela
 var _vestiario: VestiarioTela
 var _ajustes: AjustesTela
 var _almanaque: AlmanaqueTela
+var _loja: LojaTela
 var _t_laterais := 0.0
 ## Cachê da última volta (para o x3 da tela "Enquanto você tava fora").
 var _ganho_volta := 0.0
@@ -223,6 +224,8 @@ func _montar() -> void:
 	_tela.add_child(_vestiario)
 	_almanaque = AlmanaqueTela.new()
 	_tela.add_child(_almanaque)
+	_loja = LojaTela.new()
+	_tela.add_child(_loja)
 	_ajustes = AjustesTela.new()
 	_ajustes.versao = "versão %s  ·  %s" % [String(ProjectSettings.get_setting("application/config/version", "dev")), OS.get_name()]
 	_ajustes.pediu.connect(_ao_pedir_ajuste)
@@ -293,6 +296,7 @@ func _relayout() -> void:
 	_quadro.area_tela = _descoberta.area_tela
 	_vestiario.area_tela = _descoberta.area_tela
 	_almanaque.area_tela = _descoberta.area_tela
+	_loja.area_tela = _descoberta.area_tela
 	_ajustes.area_tela = _descoberta.area_tela
 	_volta.area_tela = _descoberta.area_tela
 	_testes.area_tela = _descoberta.area_tela
@@ -657,6 +661,9 @@ func _ao_tocar(p: Vector2) -> void:
 	if _almanaque.ativo:
 		_almanaque.tocar(p)
 		return
+	if _loja.ativo:
+		_loja.tocar(p)
+		return
 	if _ajustes.ativo:
 		_ajustes.tocar(p)
 		return
@@ -743,7 +750,7 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
-	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo or _vestiario.ativo or _almanaque.ativo or _ajustes.ativo or _embaixadinha.ativo:
+	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo or _vestiario.ativo or _almanaque.ativo or _loja.ativo or _ajustes.ativo or _embaixadinha.ativo:
 		return
 	if _racha_tela.ativo:
 		_racha_tela.arrastar(p)
@@ -782,6 +789,9 @@ func _ao_soltar(p: Vector2) -> void:
 		return
 	if _almanaque.ativo:
 		_almanaque.soltar(p)
+		return
+	if _loja.ativo:
+		_loja.soltar(p)
 		return
 	if _ajustes.ativo:
 		_ajustes.soltar(p)
@@ -902,12 +912,14 @@ func _apertar_botao(id: String) -> void:
 			_vestiario.abrir()
 		"album":
 			_almanaque.abrir()
+		"loja":
+			_loja.abrir("pacotes")
 		"torcida":
 			var falta := Estado.torcida_falta()
 			if falta > 0:
 				_aviso.mostrar("Torcida inflamada! Cachê x%s por mais %d min. Ganhe outro racha para esticar." % [Economia.curto(float(GameData.racha("torcida_mult", 2.0))), ceili(falta / 60.0)], 3.2)
 			else:
-				_aviso.mostrar("Ganhe um racha e a torcida inflama: cachê em dobro por %d min. O vídeo que dá 2 h chega depois." % int(GameData.racha("torcida_min", 10)), 3.4)
+				_aviso.mostrar("Ganhe um racha e a torcida inflama: cachê em dobro por %d min. Na Banca, o vídeo de 2 h chega no lançamento." % int(GameData.racha("torcida_min", 10)), 3.4)
 		"bau":
 			_abrir_bau()
 		"presente", "missoes", "conquistas":
@@ -1033,6 +1045,7 @@ func _aplicar_tema() -> void:
 	_meio_fio.visible = Estado.estagio == 1
 	_hud.aplicar_tema(prefixo)
 	_kombi.aplicar_tema(prefixo)
+	Juice.tocar_musica("mundo_%d" % Estado.estagio)
 	_aplicar_skin_campo()
 	_ceu.color = COR_CEU if prefixo == "" else Color("#2f6fd0")
 	_hud.atualizar_placar(Estado.moedas)
@@ -2367,7 +2380,7 @@ func _rodar_captura() -> void:
 	var diag := "dedo %d | moleque_em %d | prancheta %s | lateral '%s' | topo %d | ponto %s | moeda %s | bolinha %s | figurinhas %s | ocupado %d | em_teste %s | painel %s" % [_dedo, _meio_fio.moleque_em(ponto_mf),
 		str(_hud.na_prancheta(ponto_mf)), _hud.lateral_em(ponto_mf), _camada_do_topo(), str(ponto_mf), str(moeda_no_ponto), str(bolinha_no_ponto),
 		str(_hud.figurinhas.area().has_point(ponto_mf)), _ocupado(), str(Estado.fila[0].get("em_teste", false)), str(_painel.aberto)]
-	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _vestiario, _almanaque, _ajustes, _testes, _time_tela, _racha_tela, _descoberta, _confirmar, _embaixadinha]:
+	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _vestiario, _almanaque, _loja, _ajustes, _testes, _time_tela, _racha_tela, _descoberta, _confirmar, _embaixadinha]:
 		if "ativo" in t and bool(t.get("ativo")):
 			diag += " | ATIVO " + String(t.name) + " " + t.get_script().resource_path.get_file()
 	var entrou_antes := int(Estado.contagem.get("entrou_em_campo", 0))
@@ -2532,8 +2545,12 @@ func _captura_ajustes() -> void:
 	await _print("12_ajustes")
 	_conferir_textos(_ajustes)
 	_ajustes.acionar("opcao_sons")
-	var som_off := not Juice.som_ligado
+	var sons_medio := Juice.nivel_sons == 2 and Juice.som_ligado
 	_ajustes.acionar("opcao_sons")
+	_ajustes.acionar("opcao_sons")
+	var som_off := not Juice.som_ligado and Juice.nivel_sons == 0
+	_ajustes.acionar("opcao_sons")
+	print("captura: volume dos sons em 4 níveis = ", sons_medio and som_off and Juice.nivel_sons == 3, " | música nível ", Juice.nivel_musica)
 	_ajustes.acionar("opcao_efeitos")
 	var efeitos := Juice.particulas
 	_ajustes.acionar("opcao_efeitos")
@@ -2576,6 +2593,23 @@ func _captura_ajustes() -> void:
 	_conferir_textos(_almanaque)
 	_almanaque.acionar("voltar")
 	print("captura: almanaque fechou = ", not _almanaque.ativo)
+	# Banca: loja e vídeos só de layout, nada cobra
+	var fig_banca := Estado.figurinhas
+	_apertar_botao("loja")
+	await _esperar(0.4)
+	print("captura: banca abriu pelo botão = ", _loja.ativo and _camada_do_topo() == _loja.get_index())
+	await _print("27a_banca_pacotes")
+	_conferir_textos(_loja)
+	var comprou_banca := _loja.acionar("comprar_iniciante")
+	print("captura: banca não cobra nada = ", not comprou_banca and _loja.ultimo_pedido == "comprar_iniciante" and Estado.figurinhas == fig_banca and _loja.ativo)
+	_loja.acionar("aba_videos")
+	await _esperar(0.3)
+	var viu := _loja.acionar("video_torcida")
+	print("captura: vídeos só de layout = ", not viu and _loja.ultimo_pedido == "video_torcida", " | itens ", (GameData.loja.get("videos", []) as Array).size())
+	await _print("27b_banca_videos")
+	_conferir_textos(_loja)
+	_loja.acionar("voltar")
+	print("captura: banca fechou = ", not _loja.ativo)
 
 
 ## Captura do Vestiário: abre pelo botão, compra uma skin de cada categoria e vê a tela mudar.
@@ -2698,7 +2732,7 @@ func _captura_retorno() -> void:
 ## A tela cheia aberta mais de cima: o que estiver em camadas abaixo dela fica coberto.
 func _camada_do_topo() -> int:
 	var topo := -1
-	for t: Node in [_painel, _descoberta, _embaixadinha, _confirmar, _racha_tela, _time_tela, _estagios, _contratar, _quadro, _vestiario, _almanaque, _ajustes, _volta, _testes, _subida, _tutorial]:
+	for t: Node in [_painel, _descoberta, _embaixadinha, _confirmar, _racha_tela, _time_tela, _estagios, _contratar, _quadro, _vestiario, _almanaque, _loja, _ajustes, _volta, _testes, _subida, _tutorial]:
 		var aberta := false
 		if "ativo" in t:
 			aberta = bool(t.get("ativo"))
@@ -2783,6 +2817,7 @@ func _captura_racha() -> void:
 	_toque_falso(_hud.area_convite().get_center())
 	await _esperar(0.5)
 	print("captura: vestiário do racha abriu = ", _racha_tela.ativo and _racha_tela.fase == RachaTela.Fase.LOBBY)
+	print("captura: no racha sai a música e entra o campo = ", Juice.no_campo, " | trilha ", Juice.trilha, " tocando ", Juice.trilha_tocando)
 	await _print("24b_vestiario_racha")
 	_toque_falso(_racha_tela.centro_botao("convite_0"))
 	await _esperar(0.6)

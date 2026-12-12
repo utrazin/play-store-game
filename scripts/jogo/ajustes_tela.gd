@@ -20,6 +20,7 @@ const CINZA := Color("#5b6b5e")
 const AZUL := Color("#2c4a6b")
 const ABAS := [["opcoes", "OPÇÕES"], ["numeros", "NÚMEROS"], ["sobre", "SOBRE"]]
 const NOMES_EFEITO := ["Desligados", "Poucos", "Todos"]
+const NOMES_VOLUME := ["Mudo", "Baixo", "Médio", "Alto"]
 
 var area_tela := Rect2(0, 0, 1080, 1920)
 var ativo := false
@@ -101,8 +102,8 @@ func _montar() -> void:
 func _montar_opcoes() -> void:
 	var o := Estado.opcoes
 	var linhas := [
-		["sons", "Sons", "Ligados" if bool(o["sons"]) else "Desligados", bool(o["sons"])],
-		["musica", "Música", "Ligada" if bool(o["musica"]) else "Desligada", bool(o["musica"])],
+		["sons", "Sons", String(NOMES_VOLUME[int(o["sons"])]), int(o["sons"]) > 0],
+		["musica", "Música", String(NOMES_VOLUME[int(o["musica"])]), int(o["musica"]) > 0],
 		["vibrar", "Vibração", "Ligada" if bool(o["vibrar"]) else "Desligada", bool(o["vibrar"])],
 		["efeitos", "Efeitos (faíscas)", String(NOMES_EFEITO[int(o["efeitos"])]), int(o["efeitos"]) > 0],
 		["numeros", "Números grandes", "1,23 mi" if String(o["numeros"]) == "curto" else "1,23e6", true],
@@ -271,7 +272,10 @@ func acionar(acao: String) -> void:
 		var chave := acao.trim_prefix("opcao_")
 		var o := Estado.opcoes
 		match chave:
-			"sons", "musica", "vibrar":
+			"sons", "musica":
+				# alto, médio, baixo, desligado e de volta pro alto
+				Estado.mudar_opcao(chave, (int(o[chave]) + 3) % 4)
+			"vibrar":
 				Estado.mudar_opcao(chave, not bool(o[chave]))
 			"efeitos":
 				Estado.mudar_opcao(chave, (int(o["efeitos"]) + 2) % 3)

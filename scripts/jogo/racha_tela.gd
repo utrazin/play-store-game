@@ -190,6 +190,7 @@ func abrir_lobby(dados: Dictionary) -> void:
 		ativo = true
 		visible = true
 		_escuro = 0.0
+		Juice.entrar_no_campo()
 		var tw := create_tween()
 		tw.tween_property(self, "_escuro", 1.0, 0.2)
 	fase = Fase.LOBBY
@@ -639,6 +640,7 @@ func _redesenhar() -> void:
 
 func _fechar() -> void:
 	ativo = false
+	Juice.sair_do_campo()
 	fase = Fase.FECHADO
 	var tw := create_tween()
 	tw.tween_property(self, "_escuro", 0.0, 0.18)

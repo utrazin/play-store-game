@@ -37,6 +37,7 @@ const LATERAIS: Array[Dictionary] = [
 	{"id": "album", "nome": "Álbum", "x": 1012.0, "y": 790.0},
 	{"id": "conquistas", "nome": "Conquistas", "x": 1012.0, "y": 930.0},
 	{"id": "ajustes", "nome": "Ajustes", "x": 1012.0, "y": 1070.0},
+	{"id": "loja", "nome": "Banca", "x": 1012.0, "y": 1210.0},
 ]
 const LATERAL_R := 44.0
 ## Pílula do convite do racha (toque abre o vestiário do racha).
@@ -518,6 +519,16 @@ func _icone_lateral(id: String, c: Vector2, giz: Color) -> void:
 				var y := -9.0 + i * 11.0
 				_laterais.draw_polyline(PackedVector2Array([c + Vector2(-11, y), c + Vector2(-7, y + 4), c + Vector2(-1, y - 4)]), giz, 3.0, true)
 				_laterais.draw_line(c + Vector2(3, y), c + Vector2(12, y), giz, 3.0, true)
+			return
+		"loja":
+			# banquinha de jornal: toldo listrado e envelope no balcão
+			for i in 4:
+				_laterais.draw_rect(Rect2(c + Vector2(-22 + i * 11, -22), Vector2(11, 14)), Color("#d8361f") if i % 2 == 0 else giz, true)
+			_laterais.draw_rect(Rect2(c + Vector2(-22, -22), Vector2(44, 14)), giz, false, 3.0)
+			_laterais.draw_rect(Rect2(c + Vector2(-18, -8), Vector2(36, 28)), Color("#1f6b3a"), true)
+			_laterais.draw_rect(Rect2(c + Vector2(-18, -8), Vector2(36, 28)), giz, false, 3.0)
+			_laterais.draw_rect(Rect2(c + Vector2(-10, 0), Vector2(20, 13)), Color("#ffd23f"), true)
+			_laterais.draw_polyline(PackedVector2Array([c + Vector2(-10, 0), c + Vector2(0, 7), c + Vector2(10, 0)]), Texto.TINTA, 2.0, true)
 			return
 		"conquistas":
 			# medalha com fita

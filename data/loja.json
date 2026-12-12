@@ -1,0 +1,16 @@
+{
+  "_doc": "Banca (loja) e vídeos com prêmio. Etapa 12: só layout, nada cobra nem toca vídeo. Ligar na etapa da loja de verdade (Google Play Billing e rede de vídeo).",
+  "pacotes": [
+    {"id": "iniciante", "nome": "Pacote de iniciante", "texto": "150 figurinhas, Kombi vermelha e 2 h de Torcida", "qtd": 150, "icone": "iniciante", "destaque": true, "selo": "SÓ UMA VEZ"},
+    {"id": "sem_anuncios", "nome": "Sem anúncios", "texto": "Os prêmios dos vídeos saem direto, sem assistir", "icone": "sem_anuncios"},
+    {"id": "envelope", "nome": "Envelope", "texto": "50 figurinhas", "qtd": 50, "icone": "envelope"},
+    {"id": "maco", "nome": "Maço de envelopes", "texto": "300 figurinhas", "qtd": 300, "icone": "maco"},
+    {"id": "caixa", "nome": "Caixa da banca", "texto": "1.000 figurinhas", "qtd": 1000, "icone": "caixa"}
+  ],
+  "videos": [
+    {"id": "torcida", "nome": "Torcida inflamada", "texto": "Cachê x2 por 2 h", "onde": "Botão da Torcida, no campo", "icone": "torcida"},
+    {"id": "offline", "nome": "Dobrar o ganho de fora", "texto": "O que o time fez sem você, em dobro", "onde": "Tela de quando você volta", "icone": "offline"},
+    {"id": "contratar", "nome": "Contratação grátis", "texto": "Um por dia de cada nível", "onde": "Tela de contratar", "icone": "contratar"},
+    {"id": "peneira", "nome": "Nova tentativa na Peneira", "texto": "Errou a embaixadinha? Tenta de novo", "onde": "Fim da Peneira", "icone": "peneira"}
+  ]
+}

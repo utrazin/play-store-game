@@ -21,6 +21,8 @@ func _initialize() -> void:
 	_testar_embaixadinha()
 	_testar_racha_jogo()
 	_testar_skins()
+	_testar_loja()
+	_testar_mixagem()
 	_testar_time()
 	_testar_cachorro()
 	_testar_estagios()
@@ -438,6 +440,37 @@ func _testar_embaixadinha() -> void:
 	_checar(ok_limites, "Peneira nunca traz o seu melhor nem menos que o moleque normal")
 	_checar(int(E.premio(30, 1, 1, cfg)["tier"]) == 1 and int(E.premio(30, 1, 2, cfg)["tier"]) == 1, "no começo do jogo a Peneira traz o nível 1")
 	_checar(int(E.premio(30, 2, 7, cfg)["tier"]) == 5 and int(E.premio(12, 4, 7, cfg)["tier"]) == 5, "craque e bom de bola nunca ficam abaixo do normal + 1 quando dá")
+
+
+func _testar_mixagem() -> void:
+	var J: GDScript = load("res://scripts/autoload/juice.gd")
+	var j: Node = J.new()
+	var tocou := 0
+	for k in 10:
+		if j.pode_tocar("moeda", 1000 + k * 50):
+			tocou += 1
+	_checar(tocou == 3, "som: o mesmo som no máximo 3 vezes por segundo (tocou %d de 10)" % tocou)
+	_checar(j.pode_tocar("moeda", 2100), "som: depois de 1 s o som volta a tocar")
+	_checar(j.pode_tocar("rede", 1000), "som: o limite é por som, não geral")
+	_checar(J.db_musica(0, 1.0, 0.0) <= -79.0, "som: música no Mudo some")
+	_checar(J.db_musica(3, 1.0, -10.0) < J.db_musica(3, 1.0, 0.0), "som: som importante abaixa a música")
+	_checar(J.db_musica(1, 1.0, 0.0) < J.db_musica(3, 1.0, 0.0), "som: nível baixo é mais baixo que alto")
+	j.free()
+	var E: GDScript = load("res://scripts/autoload/estado.gd")
+	var velho: Dictionary = E.limpar_opcoes({"sons": false, "musica": true})
+	_checar(int(velho["sons"]) == 0 and int(velho["musica"]) == 3, "opções: save antigo (ligado/desligado) vira nível de volume")
+
+
+func _testar_loja() -> void:
+	var dados := _ler("res://data/loja.json")
+	var pacotes: Array = dados.get("pacotes", [])
+	var videos: Array = dados.get("videos", [])
+	_checar(pacotes.size() == 5, "loja: 5 pacotes cabem na Banca (1 destaque + 2x2)")
+	var destaques := 0
+	for p: Dictionary in pacotes:
+		destaques += 1 if bool(p.get("destaque", false)) else 0
+	_checar(destaques == 1, "loja: só o pacote de iniciante em destaque")
+	_checar(videos.size() == 4, "loja: 4 vídeos com prêmio (torcida, offline, contratação, peneira)")
 
 
 func _testar_skins() -> void:

@@ -20,6 +20,12 @@ var _visto_alt := -1.0
 var _tam := 0
 
 
+func _init() -> void:
+	# Sem isso o Label cresce até a largura do texto assim que nasce, e aí "cabe" sempre:
+	# a fonte não diminui e o texto vaza da plaquinha. Cortado, o tamanho fica o pedido.
+	clip_text = true
+
+
 func _draw() -> void:
 	if text == _visto and size.x == _visto_larg and caixa_alt == _visto_alt:
 		return

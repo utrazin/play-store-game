@@ -131,7 +131,7 @@ func gastar_figurinhas(n: int) -> bool:
 
 
 static func opcoes_padrao() -> Dictionary:
-	return {"sons": true, "musica": true, "vibrar": true, "efeitos": 2, "numeros": "curto", "idioma": "pt"}
+	return {"sons": 3, "musica": 3, "vibrar": true, "efeitos": 2, "numeros": "curto", "idioma": "pt"}
 
 
 ## Opções salvas completadas e conferidas (save velho ou mexido).
@@ -140,9 +140,16 @@ static func limpar_opcoes(v: Variant) -> Dictionary:
 	if not v is Dictionary:
 		return r
 	var d := v as Dictionary
-	for k in ["sons", "musica", "vibrar"]:
+	# sons e música: nível de 0 (desligado) a 3 (alto); save antigo guardava ligado/desligado
+	for k in ["sons", "musica"]:
 		if d.has(k):
-			r[k] = bool(d[k])
+			var v_k: Variant = d[k]
+			if v_k is bool:
+				r[k] = 3 if bool(v_k) else 0
+			else:
+				r[k] = clampi(int(v_k), 0, 3)
+	if d.has("vibrar"):
+		r["vibrar"] = bool(d["vibrar"])
 	r["efeitos"] = clampi(int(d.get("efeitos", 2)), 0, 2)
 	r["numeros"] = "cientifico" if String(d.get("numeros", "")) == "cientifico" else "curto"
 	var idi := String(d.get("idioma", "pt"))

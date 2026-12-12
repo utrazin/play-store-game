@@ -83,7 +83,10 @@ func _montar_grade() -> void:
 		var r := Rect2(_cx - 452 + i * 228, _topo + 186, 214, 76)
 		var nome := String(GameData.estagios[i].get("nome", "Mundo %d" % e)) if i < GameData.estagios.size() else "Mundo %d" % e
 		_botoes.append({"r": r, "acao": "mundo_%d" % e, "cor": AMARELO if e == mundo else AZUL})
-		_rot(nome.to_upper(), Texto.BOWLBY, 24, Texto.TINTA if e == mundo else GIZ, r.get_center() + Vector2(0, 10), 0 if e == mundo else 5, 200.0)
+		var l_aba := _rot(nome.to_upper(), Texto.BOWLBY, 24, Texto.TINTA if e == mundo else GIZ, r.get_center() + Vector2(0, 10), 0 if e == mundo else 5, 196.0)
+		Texto.quebrar(l_aba, 64.0)
+		l_aba.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l_aba.position.y = r.position.y + 6
 	var lista: Array[Dictionary] = []
 	for j: Dictionary in GameData.jogadores:
 		if int(j["estagio"]) == mundo:

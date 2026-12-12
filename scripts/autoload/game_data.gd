@@ -10,6 +10,7 @@ const ARQ_ESTAGIOS := "res://data/stages.json"
 const ARQ_CLUBES := "res://data/clubes.json"
 const ARQ_RETORNO := "res://data/retorno.json"
 const ARQ_SKINS := "res://data/skins.json"
+const ARQ_LOJA := "res://data/loja.json"
 const ARQ_SPRITES := "res://art/varzea/sprites.json"
 const PASTA_ARTE := "res://art/varzea/"
 
@@ -29,6 +30,8 @@ var cache_por_tier: Dictionary = {}
 var retorno: Dictionary = {}
 ## Skins do Vestiário (data/skins.json).
 var skins: Dictionary = {}
+## Banca (loja) e vídeos com prêmio: só layout por enquanto.
+var loja: Dictionary = {}
 
 var _texturas: Dictionary = {}
 const SHADER_UNIFORME := preload("res://scripts/jogo/uniforme.gdshader")
@@ -67,6 +70,7 @@ func carregar() -> void:
 	clubes = _ler_json(ARQ_CLUBES)
 	retorno = _ler_json(ARQ_RETORNO)
 	skins = _ler_json(ARQ_SKINS)
+	loja = _ler_json(ARQ_LOJA)
 
 
 func nome_exibido(jogador: Dictionary) -> String:
