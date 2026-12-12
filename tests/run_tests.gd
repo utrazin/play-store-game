@@ -165,6 +165,7 @@ func _testar_save() -> void:
 	a.trofeus = 3
 	a.poderes = {"dobro": 5.0}
 	a.campo.append({"tier": 3, "x": 500.0, "y": 1000.0, "caixote": true, "peneira": false, "sorte": 1})
+	a.fila = [{"tier": 2, "peneira": false, "sorte": 1}, {"tier": 4, "peneira": true, "sorte": 0}]
 	var texto := JSON.stringify(a.serializar())
 	var b: Node = Est.new()
 	b.desserializar(Est.migrar(JSON.parse_string(texto)))
@@ -176,6 +177,21 @@ func _testar_save() -> void:
 	_checar(int(b.fusoes) == 7, "save guarda as fusões")
 	_checar(int(b.peneira) == 12 and int(b.sem_sorte) == 4, "save guarda a Peneira e a garantia")
 	_checar(int(b.trofeus) == 3, "save guarda os troféus")
+	_checar(b.fila.size() == 2 and int(b.fila[0]["tier"]) == 2 and bool(b.fila[1]["peneira"]), "save guarda quem espera no meio-fio")
+	# meio-fio: 4 lugares no começo; com o jogo fechado a Kombi desce moleque até lotar
+	var m: Node = Est.new()
+	var vistos: Array[int] = [1, 2, 3]
+	m.descobertos = vistos
+	_checar(m.lugares_meio_fio() == 4 and m.capacidade() == 10, "meio-fio com 4 lugares e campo com 10 vagas no começo")
+	_checar(m.chegadas_offline(5.0) == 0, "em 5 segundos fora ninguém chega")
+	_checar(m.chegadas_offline(3600.0) == 4 and m.fila.size() == 4 and m.meio_fio_cheio(), "em uma hora fora o meio-fio lota")
+	_checar(m.chegadas_offline(3600.0) == 0, "meio-fio lotado não recebe mais ninguém")
+	var ok_faixa := true
+	for it: Dictionary in m.fila:
+		if int(it["tier"]) < 1 or int(it["tier"]) > 2:
+			ok_faixa = false
+	_checar(ok_faixa, "quem chega com o jogo fechado é da Várzea e nunca do nível que você ainda não tem")
+	m.free()
 	_checar(is_equal_approx(float(b.poderes.get("dobro", 0.0)), 5.0), "save guarda os poderes ativos")
 	# o jogo foi refeito (versão 4): qualquer save antigo recomeça do zero
 	_checar(Est.migrar({"moedas": 10}).is_empty(), "save sem versão é descartado")

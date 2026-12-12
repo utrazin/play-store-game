@@ -26,6 +26,8 @@ var estagio_max: int = 1
 var campos: Dictionary = {}
 ## Quem subiu para um mundo que estava com o campo cheio: "2" -> [tier, ...]. Entra quando abrir vaga.
 var espera: Dictionary = {}
+## Quem desceu da Kombi e espera no meio-fio da Várzea: [{"tier", "peneira", "sorte"}, ...].
+var fila: Array = []
 var spawn_progresso: float = 0.0
 var toques_kombi: int = 0
 var fusoes: int = 0
@@ -268,7 +270,27 @@ func intervalo_spawn() -> float:
 
 
 func capacidade() -> int:
-	return int(efeito("capacidade", float(GameData.bal("capacidade_campo_inicial", 6))))
+	return int(efeito("capacidade", float(GameData.bal("capacidade_campo_inicial", 10))))
+
+
+## Quantos moleques cabem esperando no meio-fio (4 no começo, até 12 com melhoria).
+func lugares_meio_fio() -> int:
+	return clampi(int(efeito("meio_fio", float(GameData.bal("meio_fio_inicial", 4)))), 1, int(GameData.bal("meio_fio_max", 12)))
+
+
+func meio_fio_cheio() -> bool:
+	return fila.size() >= lugares_meio_fio()
+
+
+## Enquanto o jogo estava fechado a Kombi continuou descendo moleque até lotar o meio-fio.
+## Devolve quantos chegaram.
+func chegadas_offline(segundos: float) -> int:
+	var horas := horas_offline()
+	var n := int(minf(segundos, horas * 3600.0) / maxf(0.3, intervalo_spawn()))
+	n = mini(n, lugares_meio_fio() - fila.size())
+	for i in maxi(0, n):
+		fila.append(sortear_caixote())
+	return maxi(0, n)
 
 
 ## Multiplicador do cachê: melhoria, troféus do racha e bolinha de cachê em dobro.
@@ -346,8 +368,9 @@ func registrar_descoberta(tier: int) -> bool:
 ## Sorteia o próximo caixote da Kombi.
 ## Devolve {"tier": int, "peneira": bool, "sorte": 0 (comum), 1 ou 2 (níveis acima)}.
 func sortear_caixote() -> Dictionary:
-	var maior := maior_no_estagio()
-	var base := base_estagio()
+	# a Kombi só desce na Várzea, então o sorteio é sempre de lá, esteja você onde estiver
+	var maior := maior_no_estagio(1)
+	var base := base_estagio(1)
 	if peneira_cheia():
 		peneira = 0
 		var faixa: Array = GameData.bal("peneira_faixa", [5, 3])
@@ -421,6 +444,7 @@ func serializar() -> Dictionary:
 		"estagio_max": estagio_max,
 		"campos": campos.duplicate(true),
 		"espera": espera.duplicate(true),
+		"fila": fila.duplicate(true),
 		"spawn_progresso": spawn_progresso,
 		"toques_kombi": toques_kombi,
 		"fusoes": fusoes,
@@ -467,6 +491,12 @@ func desserializar(d: Dictionary) -> void:
 			for t: Variant in es[k]:
 				l.append(int(t))
 			espera[str(int(str(k)))] = l
+	fila = []
+	var fl: Variant = d.get("fila", [])
+	if fl is Array:
+		for it: Variant in fl:
+			if it is Dictionary:
+				fila.append({"tier": maxi(1, int(it.get("tier", 1))), "peneira": bool(it.get("peneira", false)), "sorte": int(it.get("sorte", 0))})
 	spawn_progresso = float(d.get("spawn_progresso", 0.0))
 	toques_kombi = int(d.get("toques_kombi", 0))
 	fusoes = int(d.get("fusoes", 0))
@@ -596,6 +626,7 @@ func novo_jogo() -> void:
 	estagio_max = 1
 	campos = {}
 	espera = {}
+	fila = []
 	spawn_progresso = float(GameData.bal("spawn_progresso_inicial", 0.7))
 	toques_kombi = 0
 	fusoes = 0

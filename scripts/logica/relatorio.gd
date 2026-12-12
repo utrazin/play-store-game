@@ -23,7 +23,7 @@ static func gerar(extras: Dictionary) -> String:
 	var em_campo: Array = extras.get("em_campo", [])
 	em_campo.sort()
 	l.append("Em campo: %d de %d | níveis: %s" % [em_campo.size(), int(extras.get("vagas", 0)), _lista(em_campo)])
-	l.append("Peneira: %d de %d | caixotes sem sorte seguidos: %d | troféus: %d" % [Estado.peneira, Estado.meta_peneira(), Estado.sem_sorte, Estado.trofeus])
+	l.append("Peneira: %d de %d | moleques sem sorte seguidos: %d | troféus: %d" % [Estado.peneira, Estado.meta_peneira(), Estado.sem_sorte, Estado.trofeus])
 	var ups: PackedStringArray = []
 	for id: String in Estado.upgrades:
 		ups.append("%s %d" % [String(GameData.upgrade(id).get("nome", id)), int(Estado.upgrades[id])])
@@ -31,7 +31,7 @@ static func gerar(extras: Dictionary) -> String:
 	l.append("")
 	l.append("TOTAIS")
 	var c := Estado.contagem
-	l.append("Juntou: %d | caixotes abertos: %d (sorte %d, sorte grande %d, Peneira %d)" % [
+	l.append("Juntou: %d | moleques que entraram: %d (sorte %d, sorte grande %d, Peneira %d)" % [
 		int(c.get("fusao", 0)), int(c.get("caixote", 0)), int(c.get("caixote_sorte", 0)),
 		int(c.get("caixote_sorte2", 0)), int(c.get("caixote_peneira", 0))])
 	l.append("Toques: Kombi %d, boleiro %d | moedas pegas: %d (gandula %d)" % [
@@ -59,14 +59,14 @@ static func _evento(nome: String, d: Dictionary) -> String:
 			return "abriu o jogo" + (" (ficou fora %s)" % _tempo(fora) if fora > 60.0 else "")
 		"offline":
 			return "rendeu R$ %s enquanto estava fora" % Economia.curto(float(d.get("valor", 0.0)))
-		"caixote":
+		"caixote", "entrou":
 			var t := int(d.get("tier", 1))
 			var extra := ""
 			if bool(d.get("peneira", false)):
 				extra = " [Peneira]"
 			elif int(d.get("sorte", 0)) > 0:
 				extra = " [sorte +%d]" % int(d.get("sorte", 0))
-			return "caixote: %s (nível %d)%s" % [_nome(t), t, extra]
+			return "entrou em campo: %s (nível %d)%s" % [_nome(t), t, extra]
 		"fusao":
 			var t := int(d.get("tier", 2))
 			return "juntou dois nível %d: virou %s (nível %d)" % [t - 1, _nome(t), t]

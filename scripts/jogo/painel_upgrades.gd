@@ -284,11 +284,11 @@ func _efeito_texto(id: String, nv: int) -> String:
 	var soma := float(e.get("soma", 0.0))
 	match id:
 		"olheiro_rapido":
-			return "caixote a cada %s" % Economia.segundos(float(GameData.bal("spawn_intervalo_s", 11.0)) * pow(fator, nv))
+			return "moleque a cada %s" % Economia.segundos(float(GameData.bal("spawn_intervalo_s", 10.0)) * pow(fator, nv))
 		"olho_clinico":
 			return "%s de sorte" % Economia.porcento(float(GameData.bal("sorte_base", 0.03)) + soma * nv)
 		"peneira":
-			return "Peneira a cada %d caixotes" % maxi(5, int(GameData.bal("peneira_meta", 40)) + int(soma) * nv)
+			return "Peneira a cada %d moleques" % maxi(5, int(GameData.bal("peneira_meta", 30)) + int(soma) * nv)
 		"olheiro_esperto":
 			return "%s de sorte dupla" % _pct1(soma * nv)
 		"vaquinha":

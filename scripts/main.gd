@@ -53,6 +53,8 @@ var _testes: TestesTela
 var _subindo := false
 var _ultima_partida: Dictionary = {}
 var _kombi: Kombi
+var _meio_fio: MeioFio
+var _t_porteiro := 0.0
 var _dica_dispensa: Label
 
 var _boleiros: Array[Boleiro] = []
@@ -209,10 +211,12 @@ func _montar() -> void:
 
 	_kombi = Kombi.new()
 	_kombi.progresso = clampf(Estado.spawn_progresso, 0.0, 0.99)
-	_kombi.tem_vaga = func() -> bool: return _ocupado() < Estado.capacidade()
+	_kombi.tem_vaga = func() -> bool: return not Estado.meio_fio_cheio()
 	_kombi.soltou.connect(_kombi_soltou)
-	_kombi.lotado.connect(func() -> void: _avisar_cheio(false))
+	_kombi.lotado.connect(func() -> void: _avisar_meio_fio(false))
 	_campo.add_child(_kombi)
+	_meio_fio = MeioFio.new()
+	_campo.add_child(_meio_fio)
 	_dica_dispensa = Texto.rotulo("solta pra dispensar", Texto.KALAM, 36, Texto.CREME, Vector2.ZERO, Texto.Ancora.MEIO, 10, Color("#b3001e"), 460.0)
 	_dica_dispensa.visible = false
 	_efeitos.add_child(_dica_dispensa)
@@ -238,6 +242,7 @@ func _relayout() -> void:
 	_placa_peneira.arame_ini = Vector2(POSTES_X[0] - PENEIRA_NO_FUNDO.x, -6)
 	_placa_peneira.arame_fim = Vector2(POSTES_X[1] - PENEIRA_NO_FUNDO.x, -6)
 	_kombi.position = Vector2(806, _h - 412)
+	_meio_fio.position = Vector2(0, _h - 404)
 	_dica_dispensa.position = _kombi.position + Vector2(-210, -470 - Texto.KALAM.get_ascent(36))
 	if not _kombi.has_meta("balao"):
 		_kombi.montar_balao(_efeitos)
@@ -304,6 +309,8 @@ func _prender(p: Vector2) -> Vector2:
 ## Áreas onde boleiro e caixote não param: a Kombi e a placa do racha.
 func _areas_evitar() -> Array[Rect2]:
 	var r: Array[Rect2] = [_kombi.area_corpo().grow_individual(40, 60, 40, 30)]
+	if _meio_fio and _meio_fio.visible:
+		r.append(_meio_fio.area().grow_individual(0, 30, 0, 0))
 	if _racha:
 		r.append(_racha.area_ocupada())
 	return r
@@ -351,6 +358,7 @@ func _carregar_campo() -> void:
 			_criar_boleiro(t, pos, false)
 	if _ocupado() == 0:
 		_criar_boleiro(Estado.base_estagio(), _prender(Vector2(380, 1040)), false)
+	_meio_fio.sincronizar()
 	_atualizar_peneira()
 	_atualizar_hud()
 
@@ -435,6 +443,7 @@ func _process(delta: float) -> void:
 		_soltar_cachorro()
 	_passar_poderes(delta)
 	_passar_ajudantes(delta)
+	_passar_porteiro(delta)
 	_passar_racha(delta)
 	_kombi_transparente()
 	if not _sem_save:
@@ -477,6 +486,10 @@ func _notification(what: int) -> void:
 
 
 func _ganho_offline(segundos: float) -> void:
+	var chegaram := Estado.chegadas_offline(segundos)
+	if chegaram > 0:
+		_meio_fio.sincronizar()
+		Estado.registrar_evento("chegaram_offline", {"quantos": chegaram})
 	var ganho := Economia.ganho_offline(_producao() + Estado.producao_fora(), segundos, Estado.horas_offline(), float(GameData.bal("offline_taxa", 0.5)))
 	if ganho < 1.0:
 		return
@@ -573,6 +586,13 @@ func _ao_tocar(p: Vector2) -> void:
 	for m in _moedas:
 		if is_instance_valid(m) and m.area_toque().grow(14).has_point(p):
 			_pegar_moeda(m)
+			_dedo = -1
+			return
+	# o meio-fio fica na frente de todo mundo
+	if _meio_fio.visible:
+		var i := _meio_fio.moleque_em(p)
+		if i >= 0:
+			_tocar_meio_fio(i)
 			_dedo = -1
 			return
 	# boleiro ou caixote: vale o que está mais à frente
@@ -690,7 +710,7 @@ func _tocar_kombi() -> void:
 		return
 	Juice.som("sem_grana")
 	Juice.vibrar(40, 0.4)
-	_avisar_cheio(true)
+	_avisar_meio_fio(true)
 
 
 func _avisar_cheio(forcar: bool) -> void:
@@ -779,8 +799,13 @@ func _teste(id: String) -> void:
 			Estado.peneira = Estado.meta_peneira()
 			var info := Estado.sortear_caixote()
 			_abrir_vaga(1)
-			var c := _criar_caixote(info, _ponto_livre(true))
-			c.chegar(_kombi.position + Vector2(-120, -60))
+			if Estado.estagio != 1:
+				_aviso.mostrar("A Peneira é na Várzea.", 2.0)
+				return
+			if Estado.meio_fio_cheio():
+				Estado.fila.pop_back()
+				_meio_fio.sincronizar()
+			_kombi_soltou(info, _kombi.position + Kombi.PORTA)
 			_atualizar_peneira()
 		"cachorro":
 			if _cachorro == null:
@@ -844,6 +869,7 @@ func _aplicar_tema() -> void:
 	var prefixo := GameData.prefixo_arte(Estado.estagio)
 	# só a Várzea tem Kombi trazendo moleque; nos mundos de cima só chega quem sobe
 	_kombi.ativa = Estado.estagio == 1
+	_meio_fio.visible = Estado.estagio == 1
 	_hud.aplicar_tema(prefixo)
 	_kombi.aplicar_tema(prefixo)
 	_ceu.color = COR_CEU if prefixo == "" else Color("#2f6fd0")
@@ -1245,10 +1271,82 @@ func _ao_descobrir(tier: int) -> void:
 
 # ------------------------------------------------------------------ Kombi e caixote
 
+## A Kombi encostou: o moleque desce e vai sentar no meio-fio.
 func _kombi_soltou(info: Dictionary, porta: Vector2) -> void:
-	var c := _criar_caixote(info, _ponto_livre(true))
-	c.chegar(porta)
+	Estado.fila.append(info)
+	_meio_fio.chegou(porta)
+	Estado.registrar_evento("chegou", {"tier": int(info["tier"]), "sorte": int(info.get("sorte", 0)), "peneira": bool(info.get("peneira", false))})
+	if bool(info.get("peneira", false)):
+		_flutuar("Peneira!", porta + Vector2(-60, -260), 50, Color("#9fd8ff"))
+	elif int(info.get("sorte", 0)) > 0:
+		_flutuar("Sorte!", porta + Vector2(-60, -260), 46, Color("#ffd23f"))
 	_atualizar_hud()
+
+
+## Tocou num moleque do meio-fio: ele levanta e corre pro campo (ou faz a Peneira).
+func _tocar_meio_fio(i: int) -> void:
+	if i < 0 or i >= Estado.fila.size():
+		return
+	var info: Dictionary = Estado.fila[i]
+	if bool(info.get("em_teste", false)):
+		return
+	if _ocupado() >= Estado.capacidade():
+		_meio_fio.negar(i)
+		Juice.som("sem_grana")
+		Juice.vibrar(30, 0.3)
+		_avisar_cheio(true)
+		return
+	if bool(info.get("peneira", false)):
+		_jogar_peneira_fila(info)
+		return
+	_entrar_em_campo(i, int(info["tier"]))
+
+
+## O moleque `i` da fila entra em campo como nível `tier`.
+func _entrar_em_campo(i: int, tier: int) -> void:
+	var info: Dictionary = Estado.fila[i]
+	Estado.fila.remove_at(i)
+	var de := _meio_fio.saiu(i)
+	var peneira := bool(info.get("peneira", false))
+	var sorte := int(info.get("sorte", 0))
+	Estado.abriu_caixote(peneira)
+	Estado.registrar_evento("entrou", {"tier": tier, "sorte": sorte, "peneira": peneira})
+	Estado.contar("entrou_em_campo")
+	_atualizar_peneira()
+	var b := _criar_boleiro(tier, Vector2(clampf(de.x, 90.0, 990.0), _limites().end.y), false)
+	b.correr_para(_ponto_livre())
+	Juice.som("caixote_abre", 1.0 + sorte * 0.06)
+	Juice.vibrar(20 + sorte * 15, 0.3 + sorte * 0.15)
+	_poeira(b.position, sorte > 0 or peneira)
+	if sorte > 0 or peneira:
+		Faiscas.soltar(_efeitos, b.position + Vector2(0, -90), Faiscas.Tipo.CONFETE, 14, 0.9)
+	Estado.registrar_descoberta(tier)
+	_atualizar_hud()
+
+
+## O Porteiro manda o primeiro da fila entrar sozinho quando abre vaga (quem é da Peneira espera você).
+func _passar_porteiro(delta: float) -> void:
+	if Estado.estagio != 1 or Estado.efeito("porteiro", 0.0) <= 0.0 or Estado.fila.is_empty():
+		return
+	_t_porteiro -= delta
+	if _t_porteiro > 0.0:
+		return
+	_t_porteiro = float(GameData.bal("porteiro_intervalo_s", 1.5))
+	if _ocupado() >= Estado.capacidade() or _arrastando or _peneira_teste.ativo:
+		return
+	for i in Estado.fila.size():
+		var info: Dictionary = Estado.fila[i]
+		if not bool(info.get("peneira", false)):
+			_entrar_em_campo(i, int(info["tier"]))
+			return
+
+
+func _avisar_meio_fio(forcar: bool) -> void:
+	if (_t_aviso_cheio > 0.0 and not forcar) or (_painel.aberto and not forcar):
+		return
+	_t_aviso_cheio = 4.0
+	Estado.contar("meio_fio_cheio")
+	_aviso.mostrar("Meio-fio lotado! Toca na molecada pra entrar em campo.", 3.0)
 
 
 ## Tocou no caixote da Peneira: abre o teste do Seu Zé. O caixote fica no campo até o
@@ -1267,6 +1365,28 @@ func _jogar_peneira(cx: Caixote) -> void:
 			_abrir_peneira(cx, e))
 		return
 	_abrir_peneira(cx, e)
+
+
+## A Peneira de quem está no meio-fio: o teste do Seu Zé decide o nível de quem entra.
+func _jogar_peneira_fila(info: Dictionary) -> void:
+	info["em_teste"] = true
+	var cfg: Dictionary = GameData.bal("peneira_teste", {})
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var e := Peneira.escada(Estado.maior_no_estagio(), rng, int(cfg.get("degraus", 5)), int(cfg.get("alcance", 7)), Estado.base_estagio())
+	var abrir := func() -> void:
+		_peneira_teste.abrir(e, func(tier: int, acertos: int) -> void:
+			Estado.registrar_evento("peneira", {"tier": tier, "acertos": acertos, "escada": e})
+			info.erase("em_teste")
+			var i := Estado.fila.find(info)
+			if i >= 0:
+				_entrar_em_campo(i, tier))
+	if not Estado.viu_tutorial("peneira"):
+		_tutorial.abrir(PeneiraTeste.paginas_tutorial(), func() -> void:
+			Estado.marcar_tutorial("peneira")
+			abrir.call())
+		return
+	abrir.call()
 
 
 func _abrir_peneira(cx: Caixote, e: Array[int]) -> void:
@@ -1631,6 +1751,8 @@ func _comprou(id: String) -> void:
 
 
 func _ao_comprar() -> void:
+	if _meio_fio._lugares != Estado.lugares_meio_fio():
+		_meio_fio.sincronizar()
 	_atualizar_evitar()
 	_atualizar_peneira()
 	_atualizar_hud()
@@ -1648,17 +1770,19 @@ func _rodar_captura() -> void:
 		c.queue_free()
 	Estado.moedas = 48720.0
 	Estado.upgrades = {"olheiro_rapido": 6, "olho_clinico": 2, "vaquinha": 5, "toque": 3, "campo_maior": 6, "gandula": 1}
-	Estado.descobertos = [1, 2, 3, 4, 5, 6, 7, 8]
-	Estado.peneira = 31
+	Estado.descobertos = [1, 2, 3, 4, 5, 6, 7]
+	Estado.peneira = 21
 	Estado.trofeus = 2
 	Estado.toques_kombi = 0
 	Estado.upgrades_mudaram.emit()
-	var elenco := [[8, 270, 930], [2, 840, 880], [3, 600, 1250], [1, 330, 1300], [4, 640, 1040],
+	var elenco := [[7, 270, 930], [2, 840, 880], [3, 600, 1250], [1, 330, 1300], [4, 640, 1040],
 		[6, 540, 790], [7, 470, 1440], [5, 930, 1020], [3, 260, 1110]]
 	for e: Array in elenco:
 		_criar_boleiro(int(e[0]), Vector2(float(e[1]), float(e[2])), false)
-	_criar_caixote({"tier": 1, "sorte": 0}, Vector2(400, 1180)).ja_no_chao()
-	_criar_caixote({"tier": 3, "sorte": 1}, Vector2(760, 1180)).ja_no_chao()
+	Estado.fila = [{"tier": 1, "peneira": false, "sorte": 0}, {"tier": 3, "peneira": false, "sorte": 1},
+		{"tier": 2, "peneira": false, "sorte": 0}]
+	_meio_fio.sincronizar()
+	_atualizar_evitar()
 	for b in _boleiros:
 		b.parar()
 	Estado.ativar_poder("dobro")
@@ -1931,9 +2055,10 @@ func _rodar_captura() -> void:
 	await _esperar(0.3)
 	print("captura: relatório tem linhas = ", DisplayServer.clipboard_get().count("\n"))
 	# Peneira: o teste do Seu Zé (acerta o primeiro, erra o segundo)
-	var cp := _criar_caixote({"tier": 3, "peneira": true}, Vector2(420, 1150))
-	cp.ja_no_chao()
-	_jogar_peneira(cp)
+	var cp := {"tier": 3, "peneira": true, "sorte": 0}
+	Estado.fila.append(cp)
+	_meio_fio.sincronizar()
+	_jogar_peneira_fila(cp)
 	await _esperar(0.6)
 	print("captura: tutorial da peneira abriu = ", _tutorial.ativo and not _peneira_teste.ativo)
 	await _print("13a_tutorial_peneira")
@@ -1983,23 +2108,26 @@ func _rodar_captura() -> void:
 	_toque_falso(_kombi.position + Vector2(-60, -120))
 	await _esperar(0.1)
 	print("captura: toque na Kombi contou = ", Estado.toques_kombi == antes + 1)
-	# o caixote vai num canto sem boleiro em cima, para o toque não pegar outra coisa
-	var onde := Vector2(500, 1000)
-	var melhor := -1.0
-	for cx in [300.0, 420.0, 540.0, 660.0, 780.0]:
-		for cy in [900.0, 1000.0, 1100.0, 1200.0]:
-			var perto := INF
-			for b: Node2D in _boleiros:
-				perto = minf(perto, b.position.distance_to(Vector2(cx, cy)))
-			if perto > melhor:
-				melhor = perto
-				onde = Vector2(cx, cy)
-	var caixa := _criar_caixote({"tier": 2, "sorte": 1}, onde)
-	caixa.ja_no_chao()
+	# toque de verdade num moleque do meio-fio: ele levanta e corre pro campo
+	while _ocupado() >= Estado.capacidade():
+		_remover_boleiro(_boleiros[0])
+	if Estado.fila.is_empty():
+		_kombi_soltou({"tier": 2, "peneira": false, "sorte": 1}, _kombi.position + Kombi.PORTA)
+		await _esperar(0.8)
 	var antes_b := _boleiros.size()
-	_toque_falso(onde - Vector2(0, 50))
+	var antes_f := Estado.fila.size()
+	_toque_falso(_meio_fio.position + MeioFio.lugar(0) + Vector2(0, -60))
 	await _esperar(0.3)
-	print("captura: toque abriu o caixote = ", _boleiros.size() == antes_b + 1, " | campo ", antes_b, " de ", Estado.capacidade())
+	print("captura: toque no meio-fio pôs o moleque em campo = ", _boleiros.size() == antes_b + 1 and Estado.fila.size() == antes_f - 1,
+		" | campo ", antes_b, " de ", Estado.capacidade())
+	# meio-fio lotado: a Kombi para e o Seu Zé avisa
+	Estado.fila.clear()
+	for k in Estado.lugares_meio_fio():
+		Estado.fila.append({"tier": 1 + k % 3, "peneira": false, "sorte": 0})
+	_meio_fio.sincronizar()
+	print("captura: meio-fio lotado trava a Kombi = ", not _kombi.tem_vaga.call())
+	await _esperar(0.6)
+	await _print("16b_meio_fio_lotado")
 	await _captura_estagio2()
 	print("captura: textos vazando = ", _vazamentos)
 	get_tree().quit()

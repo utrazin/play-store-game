@@ -21,7 +21,7 @@ const ACOES: Array[Dictionary] = [
 	{"id": "racha", "txt": "RACHA AGORA", "sub": "chama um time pro racha"},
 	{"id": "racha_vence", "txt": "VENCER RACHA", "sub": "o racha aberto acaba ganho"},
 	{"id": "racha_perde", "txt": "PERDER RACHA", "sub": "o racha aberto acaba perdido"},
-	{"id": "peneira", "txt": "PENEIRA AGORA", "sub": "caixote da peneira no campo"},
+	{"id": "peneira", "txt": "PENEIRA AGORA", "sub": "moleque da peneira no meio-fio"},
 	{"id": "cachorro", "txt": "CACHORRO AGORA", "sub": "um vira-lata entra no campo"},
 	{"id": "poder", "txt": "BOLINHA DE PODER", "sub": "cai uma bolinha agora"},
 	{"id": "melhorias", "txt": "MELHORIAS +5", "sub": "sobe 5 níveis de cada"},

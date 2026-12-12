@@ -204,6 +204,12 @@ func ir_para(p: Vector2) -> void:
 	_t_modo = 0.0
 
 
+## Sai correndo (quem levanta do meio-fio e entra em campo).
+func correr_para(p: Vector2) -> void:
+	ir_para(p)
+	_vel = 330.0
+
+
 func _andar(delta: float) -> void:
 	var d := _alvo - position
 	if d.length() < 6.0:
