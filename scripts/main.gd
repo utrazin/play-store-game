@@ -2322,8 +2322,8 @@ func _rodar_captura() -> void:
 		if is_instance_valid(m) and m.area_toque().grow(14).has_point(ponto_mf):
 			moeda_no_ponto = true
 	var bolinha_no_ponto := false
-	for bo in _bolinhas:
-		if is_instance_valid(bo) and bo.area_toque().has_point(ponto_mf):
+	for bol in _bolinhas:
+		if is_instance_valid(bol) and bol.area_toque().has_point(ponto_mf):
 			bolinha_no_ponto = true
 	var diag := "dedo %d | moleque_em %d | prancheta %s | lateral '%s' | topo %d | ponto %s | moeda %s | bolinha %s | figurinhas %s | ocupado %d | em_teste %s | painel %s" % [_dedo, _meio_fio.moleque_em(ponto_mf),
 		str(_hud.na_prancheta(ponto_mf)), _hud.lateral_em(ponto_mf), _camada_do_topo(), str(ponto_mf), str(moeda_no_ponto), str(bolinha_no_ponto),
