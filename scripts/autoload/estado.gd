@@ -10,6 +10,7 @@ signal poderes_mudaram
 signal time_mudou
 signal estagio_mudou
 signal figurinhas_mudaram(valor: int)
+signal skins_mudaram
 signal entrosou(tier: int, mult: float)
 
 const VERSAO_SAVE := 4
@@ -40,6 +41,8 @@ var contratados: Dictionary = {}
 var retorno: Dictionary = Retorno.novo()
 ## Skins ganhas (o pacote do 7º dia do presente). O Vestiário da etapa 10 usa.
 var skins: Array[String] = []
+## Skin em uso por categoria do Vestiário ({"bola": "bola_laranja"}). Falta = a padrão.
+var skins_usando: Dictionary = {}
 ## Notificações só se o jogador ligar (Opções, etapa 11). Desligadas por padrão.
 var notificacoes: bool = false
 var spawn_progresso: float = 0.0
@@ -120,6 +123,34 @@ func gastar_figurinhas(n: int) -> bool:
 	figurinhas -= n
 	figurinhas_mudaram.emit(figurinhas)
 	return true
+
+
+## Compra uma skin do Vestiário com figurinhas e já passa a usar. Devolve o resultado de Skins.comprar.
+func comprar_skin(id: String) -> Dictionary:
+	var r := Skins.comprar(GameData.skins, skins, figurinhas, id)
+	if not bool(r["ok"]):
+		return r
+	gastar_figurinhas(int(r["custo"]))
+	skins.append(id)
+	contar("skins_compradas")
+	usar_skin(id)
+	registrar_evento("skin", {"id": id, "custo": int(r["custo"])})
+	return r
+
+
+## Passa a usar uma skin que a pessoa tem. Devolve false se não tem.
+func usar_skin(id: String) -> bool:
+	var s := Skins.pegar(GameData.skins, id)
+	if not Skins.tem(skins, s):
+		return false
+	skins_usando[String(s["cat"])] = id
+	skins_mudaram.emit()
+	return true
+
+
+## A skin em uso numa categoria (sempre devolve uma, a padrão se nada foi escolhido).
+func skin(cat: String) -> Dictionary:
+	return Skins.usando(GameData.skins, skins, skins_usando, cat)
 
 
 func ganhar(valor: float) -> void:
@@ -765,6 +796,7 @@ func serializar() -> Dictionary:
 		"contratados": contratados.duplicate(),
 		"retorno": retorno.duplicate(true),
 		"skins": skins.duplicate(),
+		"skins_usando": skins_usando.duplicate(),
 		"racha": racha.duplicate(true),
 		"notificacoes": notificacoes,
 		"spawn_progresso": spawn_progresso,
@@ -828,6 +860,7 @@ func desserializar(d: Dictionary) -> void:
 	for sk: Variant in d.get("skins", []):
 		if not (String(sk) in skins):
 			skins.append(String(sk))
+	skins_usando = Skins.limpar_uso(GameData.skins, skins, d.get("skins_usando", {}))
 	notificacoes = bool(d.get("notificacoes", false))
 	spawn_progresso = float(d.get("spawn_progresso", 0.0))
 	toques_kombi = int(d.get("toques_kombi", 0))
@@ -973,6 +1006,7 @@ func novo_jogo() -> void:
 	retorno = Retorno.novo()
 	racha = RachaJogo.novo()
 	skins = []
+	skins_usando = {}
 	notificacoes = false
 	spawn_progresso = float(GameData.bal("spawn_progresso_inicial", 0.7))
 	toques_kombi = 0

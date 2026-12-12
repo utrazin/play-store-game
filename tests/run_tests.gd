@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_testar_peneira()
 	_testar_embaixadinha()
 	_testar_racha_jogo()
+	_testar_skins()
 	_testar_time()
 	_testar_cachorro()
 	_testar_estagios()
@@ -437,6 +438,40 @@ func _testar_embaixadinha() -> void:
 	_checar(ok_limites, "Peneira nunca traz o seu melhor nem menos que o moleque normal")
 	_checar(int(E.premio(30, 1, 1, cfg)["tier"]) == 1 and int(E.premio(30, 1, 2, cfg)["tier"]) == 1, "no começo do jogo a Peneira traz o nível 1")
 	_checar(int(E.premio(30, 2, 7, cfg)["tier"]) == 5 and int(E.premio(12, 4, 7, cfg)["tier"]) == 5, "craque e bom de bola nunca ficam abaixo do normal + 1 quando dá")
+
+
+func _testar_skins() -> void:
+	var S: GDScript = load("res://scripts/logica/skins.gd")
+	var dados := _ler("res://data/skins.json")
+	var cats: Array = S.categorias(dados)
+	_checar(cats.size() == 6, "skins: 6 categorias no Vestiário")
+	var ids := {}
+	for c: Dictionary in cats:
+		var cat := String(c["id"])
+		var lista: Array = S.da_categoria(dados, cat)
+		_checar(lista.size() >= 4 and lista.size() <= 6, "skins: %s tem de 4 a 6 skins (cabem no armário)" % cat)
+		var padrao: Dictionary = S.padrao(dados, cat)
+		_checar(int(padrao.get("preco", -1)) == 0, "skins: %s tem uma padrão de graça" % cat)
+		for sk: Dictionary in lista:
+			_checar(not ids.has(String(sk["id"])), "skins: id repetido %s" % String(sk["id"]))
+			ids[String(sk["id"])] = true
+			_checar(sk.has("cor"), "skins: %s tem cor pra prévia" % String(sk["id"]))
+	var dono: Array = []
+	var r: Dictionary = S.comprar(dados, dono, 10, "bola_laranja")
+	_checar(not bool(r["ok"]) and String(r["motivo"]) == "falta", "skins: sem figurinha não compra")
+	r = S.comprar(dados, dono, 100, "bola_laranja")
+	_checar(bool(r["ok"]) and int(r["custo"]) == 45, "skins: com figurinha compra pelo preço")
+	dono.append("bola_laranja")
+	_checar(String(S.comprar(dados, dono, 100, "bola_laranja")["motivo"]) == "ja_tem", "skins: não compra duas vezes")
+	_checar(String(S.comprar(dados, dono, 100, "bola_classica")["motivo"]) == "ja_tem", "skins: a padrão já é sua")
+	var uso: Dictionary = S.limpar_uso(dados, dono, {"bola": "bola_laranja", "kombi": "kombi_roxa", "xyz": "a"})
+	_checar(uso.size() == 1 and String(uso["bola"]) == "bola_laranja", "skins: uso limpo guarda só o que é seu")
+	_checar(String(S.usando(dados, dono, uso, "kombi")["id"]) == "kombi_azul", "skins: sem escolha usa a padrão")
+	_checar(String(S.usando(dados, dono, uso, "bola")["id"]) == "bola_laranja", "skins: usa a escolhida")
+	var ret := _ler("res://data/retorno.json")
+	for pr: Dictionary in ret.get("presente", []):
+		if pr.has("skin"):
+			_checar(not (S.pegar(dados, String(pr["skin"])) as Dictionary).is_empty(), "skins: o presente dá uma skin que existe (%s)" % String(pr["skin"]))
 
 
 func _testar_racha_jogo() -> void:

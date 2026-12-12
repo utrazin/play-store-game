@@ -802,11 +802,45 @@ func _mover_atores(d: float) -> void:
 			sp.set_meta("arte", nome)
 			GameData.aplicar(sp, nome)
 		sp.position = novo
+		_festejar(a, sp, d)
 	# quem está mais embaixo fica na frente
 	var ordem := _atores.duplicate()
 	ordem.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return (x["pos"] as Vector2).y < (y["pos"] as Vector2).y)
 	for k in ordem.size():
 		_gente.move_child(ordem[k]["sp"], k)
+
+
+## Comemoração do gol escolhida no Vestiário (só mexe no sprite; a pose é a de comemorar).
+func _festejar(a: Dictionary, sp: Sprite2D, d: float) -> void:
+	var f := float(a.get("festa", 0.0))
+	if f <= 0.0:
+		if sp.rotation != 0.0:
+			sp.rotation = 0.0
+		return
+	f = maxf(0.0, f - d)
+	a["festa"] = f
+	var tt := 2.2 - f
+	var lado := 1.0 if a["olhar"] == "d" else -1.0
+	var meio := Vector2(0, -70)
+	match String(a.get("festa_tipo", "braco")):
+		"aviao":
+			sp.rotation = sin(tt * 6.0) * 0.3
+			sp.position += Vector2(sin(tt * 3.0) * 70.0, -absf(sin(tt * 6.0)) * 8.0)
+		"cambalhota":
+			var k := clampf(tt / 0.7, 0.0, 1.0)
+			sp.rotation = k * TAU * lado
+			sp.position += meio - meio.rotated(sp.rotation) + Vector2(0, -sin(k * PI) * 90.0)
+		"joelho":
+			var k := clampf(tt / 0.6, 0.0, 1.0)
+			sp.position += Vector2((1.0 - pow(1.0 - k, 2.0)) * 150.0 * lado, 10.0 * k)
+			sp.rotation = -0.18 * lado * k
+		"danca":
+			sp.position += Vector2(sin(tt * 10.0) * 14.0, -absf(sin(tt * 10.0)) * 24.0)
+			sp.rotation = sin(tt * 10.0) * 0.16
+		_:
+			sp.position += Vector2(0, -absf(sin(tt * 7.0)) * 30.0)
+	if f <= 0.0:
+		sp.rotation = 0.0
 
 
 func _pose(k: int, pose: String, dur: float) -> void:
@@ -1336,6 +1370,8 @@ func _gol(lado: String, quem: int) -> void:
 		_lento = 0.3
 		_torcida_t = 2.4
 		_pose(quem, "comemora", 2.2)
+		_atores[quem]["festa"] = 2.2
+		_atores[quem]["festa_tipo"] = String(Estado.skin("comemoracao").get("pose", "braco"))
 		for k in _atores.size():
 			if _atores[k]["lado"] == "nos" and k != quem and int(_atores[k]["i"]) != 4:
 				_atores[k]["alvo"] = (_atores[quem]["pos"] as Vector2) + Vector2(_rng.randf_range(-90, 90), _rng.randf_range(30, 90))
@@ -1543,16 +1579,28 @@ func _desenhar_gol(topo: bool) -> void:
 	var balanca := 0.0
 	if _rede_t > 0.0 and ((topo and _rede_lado < 0) or (not topo and _rede_lado > 0)):
 		balanca = sin(_rede_t * 30.0) * 14.0 * _rede_t
-	var rede := Color(1, 1, 1, 0.55)
+	var cores_rede := _cores_rede()
 	for i in 11:
 		var x := x0 + GOL_L * i / 10.0
-		_chao.draw_line(Vector2(x, y), Vector2(x, y + fundo + balanca * sin(i * 0.6)), rede, 2.0)
+		_chao.draw_line(Vector2(x, y), Vector2(x, y + fundo + balanca * sin(i * 0.6)), cores_rede[i % 2], 2.5)
 	for j in 5:
 		var yy := y + fundo * j / 4.0 + balanca * 0.5
-		_chao.draw_line(Vector2(x0, yy), Vector2(x0 + GOL_L, yy), rede, 2.0)
+		_chao.draw_line(Vector2(x0, yy), Vector2(x0 + GOL_L, yy), cores_rede[(j + 1) % 2], 2.5)
 	_chao.draw_rect(Rect2(x0 - 8, y - 8, 16, 16), Color.WHITE, true)
 	_chao.draw_rect(Rect2(x0 + GOL_L - 8, y - 8, 16, 16), Color.WHITE, true)
 	_chao.draw_line(Vector2(x0, y), Vector2(x0 + GOL_L, y), Color.WHITE, 8.0)
+
+
+## As duas cores da rede (skin do Vestiário). "time" usa as cores do seu time.
+func _cores_rede() -> Array[Color]:
+	var s := Estado.skin("rede")
+	var c := String(s.get("cor", "#ffffff"))
+	if c == "time":
+		var t := MeuTime.limpar(Estado.meu_time)
+		return [Color(Color(String(t["cor1"])), 0.8), Color(Color(String(t["cor2"])), 0.8)]
+	var a := Color(Color(c), 0.55 if c.to_lower() == "#ffffff" else 0.8)
+	var b := Color(Color(String(s.get("cor2", c))), a.a)
+	return [a, b]
 
 
 func _desenhar_torcida(h: float) -> void:
@@ -1576,7 +1624,7 @@ func _desenhar_bola() -> void:
 	_bola_no.draw_circle(_bola + Vector2(4, 6), 13.0, Color(0, 0, 0, 0.3))
 	var p := _bola + Vector2(0, -_bola_alt)
 	_bola_no.draw_circle(p, 15.0, Texto.TINTA)
-	_bola_no.draw_circle(p, 12.0, Color("#f6f1e4"))
+	_bola_no.draw_circle(p, 12.0, GameData.cor_skin("bola", Color("#f6f1e4")))
 	_bola_no.draw_circle(p + Vector2(-3, -3), 4.0, Color("#2b2b2b"))
 
 

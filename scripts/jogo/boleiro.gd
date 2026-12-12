@@ -55,6 +55,7 @@ func _ready() -> void:
 	_corpo.centered = false
 	add_child(_corpo)
 	_bola = GameData.sprite("bola")
+	_bola.material = GameData.material_skin("bola")
 	_bola.visible = false
 	_bola.scale = Vector2.ONE * 0.9
 	add_child(_bola)

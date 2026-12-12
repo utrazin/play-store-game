@@ -1,0 +1,49 @@
+{
+  "_sobre": "Skins do Vestiário, compradas com figurinhas. A primeira de cada categoria (preço 0) é a que já vem com o jogo. Tinta: matiz, saturação e luz de destino (0 a 1). O campo só muda a Várzea.",
+  "categorias": [
+    {"id": "campo", "nome": "Campo", "texto": "O chão do campinho da Várzea"},
+    {"id": "bola", "nome": "Bola", "texto": "A bola da Kombi, dos boleiros e do racha"},
+    {"id": "kombi", "nome": "Kombi", "texto": "A pintura da Kombi do Seu Zé"},
+    {"id": "rede", "nome": "Rede", "texto": "A rede do gol no racha"},
+    {"id": "comemoracao", "nome": "Gol", "texto": "Como seu time comemora o gol no racha"},
+    {"id": "numero", "nome": "Número", "texto": "A cor do número na camisa do seu time"}
+  ],
+  "skins": [
+    {"id": "campo_terrao", "cat": "campo", "nome": "Terrão", "preco": 0, "cor": "#bb6134"},
+    {"id": "campo_society", "cat": "campo", "nome": "Society", "preco": 60, "cor": "#5fb546", "matiz": 0.29, "sat": 0.62, "luz": 1.0},
+    {"id": "campo_grama", "cat": "campo", "nome": "Grama de verdade", "preco": 120, "cor": "#3f8a33", "matiz": 0.27, "sat": 0.64, "luz": 0.8},
+    {"id": "campo_areia", "cat": "campo", "nome": "Areia de praia", "preco": 90, "cor": "#e8c27a", "matiz": 0.11, "sat": 0.45, "luz": 1.28},
+    {"id": "campo_barro", "cat": "campo", "nome": "Barro de chuva", "preco": 40, "cor": "#6e3f22", "matiz": 0.06, "sat": 0.7, "luz": 0.62},
+
+    {"id": "bola_classica", "cat": "bola", "nome": "Clássica", "preco": 0, "cor": "#ffffff"},
+    {"id": "bola_capotao", "cat": "bola", "nome": "Capotão", "preco": 35, "cor": "#b07a45"},
+    {"id": "bola_laranja", "cat": "bola", "nome": "Laranja de chuva", "preco": 45, "cor": "#ff8a1f"},
+    {"id": "bola_amarela", "cat": "bola", "nome": "Amarela de futsal", "preco": 45, "cor": "#ffe14a"},
+    {"id": "bola_rosa", "cat": "bola", "nome": "Rosa choque", "preco": 60, "cor": "#ff5fa8"},
+    {"id": "bola_dourada", "cat": "bola", "nome": "Dourada de final", "preco": 150, "cor": "#f0c040"},
+
+    {"id": "kombi_azul", "cat": "kombi", "nome": "Azul de fábrica", "preco": 0, "cor": "#3f9cc4"},
+    {"id": "kombi_vermelha", "cat": "kombi", "nome": "Vermelha", "preco": 30, "cor": "#c8302a", "matiz": 0.005, "sat": 0.75, "luz": 0.95},
+    {"id": "kombi_amarela", "cat": "kombi", "nome": "Amarela escolar", "preco": 30, "cor": "#f2c230", "matiz": 0.13, "sat": 0.8, "luz": 1.18},
+    {"id": "kombi_verde", "cat": "kombi", "nome": "Verde e branca", "preco": 30, "cor": "#2f8a45", "matiz": 0.37, "sat": 0.66, "luz": 0.85},
+    {"id": "kombi_laranja", "cat": "kombi", "nome": "Laranja de feira", "preco": 40, "cor": "#f07a22", "matiz": 0.07, "sat": 0.82, "luz": 1.15},
+    {"id": "kombi_roxa", "cat": "kombi", "nome": "Roxa da quebrada", "preco": 50, "cor": "#7a4fb0", "matiz": 0.74, "sat": 0.55, "luz": 0.95},
+
+    {"id": "rede_branca", "cat": "rede", "nome": "Branca", "preco": 0, "cor": "#ffffff"},
+    {"id": "rede_amarela", "cat": "rede", "nome": "Amarela", "preco": 25, "cor": "#ffd23f"},
+    {"id": "rede_preta", "cat": "rede", "nome": "Preta de estádio", "preco": 30, "cor": "#2a2a2a"},
+    {"id": "rede_verde_amarela", "cat": "rede", "nome": "Verde e amarela", "preco": 45, "cor": "#2fa84f", "cor2": "#ffd23f"},
+    {"id": "rede_do_time", "cat": "rede", "nome": "Cores do seu time", "preco": 60, "cor": "time"},
+
+    {"id": "gol_braco", "cat": "comemoracao", "nome": "Braço pro alto", "preco": 0, "cor": "#ffd23f", "pose": "braco"},
+    {"id": "gol_aviaozinho", "cat": "comemoracao", "nome": "Aviãozinho", "preco": 50, "cor": "#55a8e0", "pose": "aviao"},
+    {"id": "gol_cambalhota", "cat": "comemoracao", "nome": "Cambalhota", "preco": 70, "cor": "#ff6a00", "pose": "cambalhota"},
+    {"id": "gol_joelho", "cat": "comemoracao", "nome": "Deslize de joelho", "preco": 70, "cor": "#39b54a", "pose": "joelho"},
+    {"id": "gol_dancinha", "cat": "comemoracao", "nome": "Dancinha do bairro", "preco": 90, "cor": "#ff5fa8", "pose": "danca"},
+
+    {"id": "numero_normal", "cat": "numero", "nome": "Do jeito do time", "preco": 0, "cor": "time"},
+    {"id": "numero_prata", "cat": "numero", "nome": "Prata", "preco": 50, "cor": "#d9dde2"},
+    {"id": "numero_neon", "cat": "numero", "nome": "Verde neon", "preco": 60, "cor": "#b6ff2e"},
+    {"id": "numero_dourado", "cat": "numero", "nome": "Dourado de campeão", "preco": 80, "cor": "#f0c040"}
+  ]
+}

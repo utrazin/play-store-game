@@ -642,7 +642,7 @@ func _desenhar_bola(n: Node2D) -> void:
 		n.draw_arc(c, RAIO_BOLA + 4.0, 0.0, TAU, 40, Color(1, 1, 1, 0.35), 3.0, true)
 	n.draw_circle(c + Vector2(3, 5), RAIO_BOLA, Color(0, 0, 0, 0.25))
 	n.draw_circle(c, RAIO_BOLA + 4.0, Texto.TINTA)
-	n.draw_circle(c, RAIO_BOLA, Color("#f6f1e4"))
+	n.draw_circle(c, RAIO_BOLA, GameData.cor_skin("bola", Color("#f6f1e4")))
 	# gomos girando
 	for k in 5:
 		var a := _giro + k * TAU / 5.0

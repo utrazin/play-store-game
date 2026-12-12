@@ -9,6 +9,7 @@ const ARQ_UPGRADES := "res://data/upgrades.json"
 const ARQ_ESTAGIOS := "res://data/stages.json"
 const ARQ_CLUBES := "res://data/clubes.json"
 const ARQ_RETORNO := "res://data/retorno.json"
+const ARQ_SKINS := "res://data/skins.json"
 const ARQ_SPRITES := "res://art/varzea/sprites.json"
 const PASTA_ARTE := "res://art/varzea/"
 
@@ -26,9 +27,14 @@ var sprites: Dictionary = {}
 var cache_por_tier: Dictionary = {}
 ## Presente da semana, missões, baú e conquistas (data/retorno.json).
 var retorno: Dictionary = {}
+## Skins do Vestiário (data/skins.json).
+var skins: Dictionary = {}
 
 var _texturas: Dictionary = {}
 const SHADER_UNIFORME := preload("res://scripts/jogo/uniforme.gdshader")
+const SHADER_TINTA := preload("res://scripts/jogo/tinta.gdshader")
+## De onde vem a cor que cada skin troca na arte (matiz, faixa, saturação mínima).
+const TINTA_ORIGEM := {"kombi": [0.547, 0.05, 0.55], "campo": [0.055, 0.035, 0.6]}
 ## Sprites de boleiro já vestidos com o uniforme do time (para trocar quando o time muda).
 var _vestidos: Array[WeakRef] = []
 
@@ -60,6 +66,7 @@ func carregar() -> void:
 		estagios.append(e as Dictionary)
 	clubes = _ler_json(ARQ_CLUBES)
 	retorno = _ler_json(ARQ_RETORNO)
+	skins = _ler_json(ARQ_SKINS)
 
 
 func nome_exibido(jogador: Dictionary) -> String:
@@ -216,8 +223,61 @@ func _vestir(sp: Sprite2D, nome: String) -> void:
 	mat.set_shader_parameter("mascara", textura(masc))
 	mat.set_shader_parameter("cor1", kit["cor1"])
 	mat.set_shader_parameter("cor2", kit["cor2"])
-	mat.set_shader_parameter("cor_num", kit["num"])
+	var num: Color = kit["num"]
+	if not sp.has_meta("kit"):
+		# skin de número só vale para o time da casa
+		var sn := String(Estado.skin("numero").get("cor", "time"))
+		if sn != "time":
+			num = Color(sn)
+	mat.set_shader_parameter("cor_num", num)
 	sp.set_meta("arte", nome)
+
+
+## Material compartilhado da skin em uso de uma categoria ("bola", "kombi" ou "campo").
+## Quem usa a arte põe este material uma vez; trocar a skin só muda os parâmetros.
+var _mats_skin: Dictionary = {}
+
+
+func material_skin(cat: String) -> ShaderMaterial:
+	if not _mats_skin.has(cat):
+		var m := ShaderMaterial.new()
+		m.shader = SHADER_TINTA
+		_mats_skin[cat] = m
+		_ajustar_skin(cat)
+	return _mats_skin[cat]
+
+
+## Releia as skins em uso (depois de comprar ou trocar no Vestiário).
+func atualizar_skins() -> void:
+	for cat: String in _mats_skin.keys():
+		_ajustar_skin(cat)
+	revestir()
+
+
+func _ajustar_skin(cat: String) -> void:
+	var m: ShaderMaterial = _mats_skin[cat]
+	var s := Estado.skin(cat)
+	if cat == "bola":
+		m.set_shader_parameter("modo", 1)
+		m.set_shader_parameter("cor", Color(String(s.get("cor", "#ffffff"))))
+		return
+	var o: Array = TINTA_ORIGEM.get(cat, [0.0, 0.0, 1.0])
+	m.set_shader_parameter("modo", 0)
+	m.set_shader_parameter("matiz_de", float(o[0]))
+	m.set_shader_parameter("sat_min", float(o[2]))
+	# a padrão não tem "matiz": faixa zero não troca nada
+	m.set_shader_parameter("faixa", float(o[1]) if s.has("matiz") else 0.0)
+	m.set_shader_parameter("matiz_para", float(s.get("matiz", 0.0)))
+	m.set_shader_parameter("sat_para", float(s.get("sat", 0.7)))
+	m.set_shader_parameter("luz", float(s.get("luz", 1.0)))
+
+
+## Cor de skin para quem desenha por código (bola do racha e da embaixadinha, rede).
+func cor_skin(cat: String, senao: Color) -> Color:
+	var c := String(Estado.skin(cat).get("cor", ""))
+	if c == "" or c == "time" or c.to_lower() == "#ffffff":
+		return senao
+	return Color(c)
 
 
 ## O time mudou: veste de novo todo boleiro que usa o uniforme da casa.

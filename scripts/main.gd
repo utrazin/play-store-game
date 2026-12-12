@@ -51,6 +51,7 @@ var _estagios: EstagiosTela
 var _contratar: ContratarTela
 var _volta: VoltaTela
 var _quadro: QuadroTela
+var _vestiario: VestiarioTela
 var _t_laterais := 0.0
 ## Cachê da última volta (para o x3 da tela "Enquanto você tava fora").
 var _ganho_volta := 0.0
@@ -214,6 +215,10 @@ func _montar() -> void:
 	_quadro.producao = func() -> float: return _prod_cache
 	_quadro.pegou.connect(_ao_pegar_premio)
 	_tela.add_child(_quadro)
+	_vestiario = VestiarioTela.new()
+	_vestiario.mudou.connect(_ao_mudar_skin)
+	_vestiario.quer_time.connect(func() -> void: _abrir_time(false, true))
+	_tela.add_child(_vestiario)
 	_volta = VoltaTela.new()
 	_volta.preco_x3 = int(GameData.retorno.get("volta_x3_figurinhas", 15))
 	_volta.escolheu.connect(_ao_escolher_volta)
@@ -252,6 +257,7 @@ func _relayout() -> void:
 			alt = a
 	GameData.aplicar(_fundo, "%sfundo_%d" % [GameData.prefixo_arte(Estado.estagio), alt])
 	_fundo.position = Vector2(0, _h - alt)
+	_aplicar_skin_campo(alt)
 	_ceu.position = Vector2(-2000, -10)
 	_ceu.size = Vector2(LARG + 4000, _h - alt + 12)
 	_placa_peneira.position = _fundo.position + PENEIRA_NO_FUNDO
@@ -275,6 +281,7 @@ func _relayout() -> void:
 	_estagios.area_tela = _descoberta.area_tela
 	_contratar.area_tela = _descoberta.area_tela
 	_quadro.area_tela = _descoberta.area_tela
+	_vestiario.area_tela = _descoberta.area_tela
 	_volta.area_tela = _descoberta.area_tela
 	_testes.area_tela = _descoberta.area_tela
 	_subida.area_tela = _descoberta.area_tela
@@ -632,6 +639,9 @@ func _ao_tocar(p: Vector2) -> void:
 	if _quadro.ativo:
 		_quadro.tocar(p)
 		return
+	if _vestiario.ativo:
+		_vestiario.tocar(p)
+		return
 	if _testes.ativo:
 		_testes.tocar(p)
 		return
@@ -715,7 +725,7 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
-	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo or _embaixadinha.ativo:
+	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo or _vestiario.ativo or _embaixadinha.ativo:
 		return
 	if _racha_tela.ativo:
 		_racha_tela.arrastar(p)
@@ -748,6 +758,9 @@ func _ao_soltar(p: Vector2) -> void:
 		return
 	if _quadro.ativo:
 		_quadro.soltar(p)
+		return
+	if _vestiario.ativo:
+		_vestiario.soltar(p)
 		return
 	if _testes.ativo:
 		_testes.soltar(p)
@@ -862,7 +875,7 @@ func _apertar_botao(id: String) -> void:
 		"racha":
 			_abrir_vestiario_racha()
 		"vestiario":
-			_abrir_time(false)
+			_vestiario.abrir()
 		"album":
 			_aviso.mostrar("O álbum de figurinhas chega numa próxima etapa.")
 		"torcida":
@@ -981,6 +994,19 @@ func _teste_racha(venceu: bool) -> void:
 
 # ------------------------------------------------------------------ estágios
 
+## O chão do Vestiário só vale para o campinho da Várzea. A linha de cima do campo
+## fica a 560 px do pé do céu no fundo de 1920; o que está acima (casas, muro) não muda.
+func _aplicar_skin_campo(alt: int = -1) -> void:
+	if alt < 0:
+		alt = int(_fundo.texture.get_height()) if _fundo.texture else 1920
+	if GameData.prefixo_arte(Estado.estagio) != "":
+		_fundo.material = null
+		return
+	var m := GameData.material_skin("campo")
+	m.set_shader_parameter("y_min", float(560 + alt - 1920) / float(alt))
+	_fundo.material = m
+
+
 ## Fundo, Kombi, placar e céu do estágio na tela.
 func _aplicar_tema() -> void:
 	var prefixo := GameData.prefixo_arte(Estado.estagio)
@@ -989,6 +1015,7 @@ func _aplicar_tema() -> void:
 	_meio_fio.visible = Estado.estagio == 1
 	_hud.aplicar_tema(prefixo)
 	_kombi.aplicar_tema(prefixo)
+	_aplicar_skin_campo()
 	_ceu.color = COR_CEU if prefixo == "" else Color("#2f6fd0")
 	_hud.atualizar_placar(Estado.moedas)
 
@@ -1144,11 +1171,23 @@ func _clube_por_nome(nome: String) -> Dictionary:
 
 
 ## Tela do time (primeira vez ou pelos Ajustes).
-func _abrir_time(primeira: bool) -> void:
+func _abrir_time(primeira: bool, volta_vestiario: bool = false) -> void:
 	_time_tela.abrir(primeira, func(salvou: bool) -> void:
 		if salvou:
 			Estado.salvar()
-			_aviso.mostrar("%s em campo!" % String(Estado.meu_time["nome"]), 2.6))
+			_aviso.mostrar("%s em campo!" % String(Estado.meu_time["nome"]), 2.6)
+		if volta_vestiario:
+			_vestiario.abrir())
+
+
+## Comprou ou trocou skin no Vestiário: a tela inteira já muda (Kombi, bola, campo, camisa).
+func _ao_mudar_skin(id: String, comprou: bool) -> void:
+	GameData.atualizar_skins()
+	_aplicar_skin_campo()
+	Estado.salvar()
+	if comprou:
+		var s := Skins.pegar(GameData.skins, id)
+		_aviso.mostrar("%s é sua!" % String(s.get("nome", "Skin nova")), 2.2)
 
 
 # ------------------------------------------------------------------ arrastar, juntar, dispensar
@@ -2272,6 +2311,7 @@ func _rodar_captura() -> void:
 	await _esperar(0.1)
 	print("captura: toque na Kombi contou = ", Estado.toques_kombi == antes + 1)
 	await _captura_retorno()
+	await _captura_vestiario()
 	# toque de verdade num moleque do meio-fio: ele levanta e corre pro campo
 	while _ocupado() >= Estado.capacidade():
 		_remover_boleiro(_boleiros[0])
@@ -2293,7 +2333,7 @@ func _rodar_captura() -> void:
 	var diag := "dedo %d | moleque_em %d | prancheta %s | lateral '%s' | topo %d | ponto %s | moeda %s | bolinha %s | figurinhas %s | ocupado %d | em_teste %s | painel %s" % [_dedo, _meio_fio.moleque_em(ponto_mf),
 		str(_hud.na_prancheta(ponto_mf)), _hud.lateral_em(ponto_mf), _camada_do_topo(), str(ponto_mf), str(moeda_no_ponto), str(bolinha_no_ponto),
 		str(_hud.figurinhas.area().has_point(ponto_mf)), _ocupado(), str(Estado.fila[0].get("em_teste", false)), str(_painel.aberto)]
-	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _testes, _time_tela, _racha_tela, _descoberta, _confirmar, _embaixadinha]:
+	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _vestiario, _testes, _time_tela, _racha_tela, _descoberta, _confirmar, _embaixadinha]:
 		if "ativo" in t and bool(t.get("ativo")):
 			diag += " | ATIVO " + String(t.name) + " " + t.get_script().resource_path.get_file()
 	var entrou_antes := int(Estado.contagem.get("entrou_em_campo", 0))
@@ -2450,6 +2490,66 @@ func _camada(n: Node) -> int:
 
 
 ## Etapa 6: a volta depois de 3 h, o presente, as missões, o baú e as conquistas.
+## Captura do Vestiário: abre pelo botão, compra uma skin de cada categoria e vê a tela mudar.
+func _captura_vestiario() -> void:
+	Estado.ganhar_figurinhas(600, "teste")
+	_apertar_botao("vestiario")
+	await _esperar(0.4)
+	print("captura: vestiário abriu pelo botão = ", _vestiario.ativo and _camada_do_topo() == _vestiario.get_index())
+	await _print("25a_vestiario")
+	_conferir_textos(_vestiario)
+	var fig := Estado.figurinhas
+	var comprou_k := _vestiario.acionar("aba_kombi") or _vestiario.acionar("comprar_kombi_vermelha")
+	var mat_k := _kombi._corpo.material as ShaderMaterial
+	print("captura: comprou e pintou a Kombi = ", comprou_k and Estado.figurinhas == fig - 30 and String(Estado.skin("kombi")["id"]) == "kombi_vermelha"
+		and mat_k != null and float(mat_k.get_shader_parameter("faixa")) > 0.0, " | figurinhas ", fig, " -> ", Estado.figurinhas)
+	await _esperar(0.3)
+	await _print("25b_vestiario_kombi")
+	_conferir_textos(_vestiario)
+	var compras := {"campo": "campo_society", "bola": "bola_laranja", "rede": "rede_verde_amarela", "comemoracao": "gol_cambalhota", "numero": "numero_dourado"}
+	var todas := true
+	for cat: String in compras.keys():
+		_vestiario.acionar("aba_" + cat)
+		await _esperar(0.25)
+		_conferir_textos(_vestiario)
+		await _print("25c_vestiario_" + cat)
+		var id := String(compras[cat])
+		var ja := Skins.tem(Estado.skins, Skins.pegar(GameData.skins, id))
+		var ok := _vestiario.acionar("usar_" + id) if ja else _vestiario.acionar("comprar_" + id)
+		if not ok or String(Estado.skin(cat)["id"]) != id:
+			todas = false
+			print("captura: skin não entrou: ", cat, " ", id)
+	print("captura: uma skin de cada categoria = ", todas)
+	var mat_c := _fundo.material as ShaderMaterial
+	var mat_b := GameData.material_skin("bola")
+	print("captura: campo virou society = ", mat_c != null and is_equal_approx(float(mat_c.get_shader_parameter("matiz_para")), 0.29),
+		" | bola laranja = ", (mat_b.get_shader_parameter("cor") as Color).is_equal_approx(Color("#ff8a1f")))
+	await _print("25d_vestiario_numero")
+	# sem figurinha não compra
+	Estado.gastar_figurinhas(Estado.figurinhas)
+	_vestiario.acionar("aba_bola")
+	print("captura: sem figurinha não compra = ", not _vestiario.acionar("comprar_bola_dourada"))
+	# MEU TIME leva pra tela do time e volta pro armário
+	_vestiario.acionar("meu_time")
+	await _esperar(0.3)
+	print("captura: MEU TIME abre o time = ", _time_tela.ativo and not _vestiario.ativo)
+	_time_tela._fechar(false)
+	await _esperar(0.3)
+	print("captura: fechar o time volta pro armário = ", _vestiario.ativo)
+	_vestiario.acionar("voltar")
+	await _esperar(0.5)
+	await _print("25e_campo_com_skins")
+	# o save guarda o que está em uso
+	var uso := Estado.skins_usando.duplicate()
+	var d := Estado.serializar()
+	var lido := JSON.parse_string(JSON.stringify(d)) as Dictionary
+	print("captura: skins vão pro save = ", Skins.limpar_uso(GameData.skins, lido["skins"], lido["skins_usando"]) == uso and (lido["skins"] as Array).has("campo_society"))
+	# volta tudo pro padrão, para os prints seguintes ficarem como antes
+	for c: Variant in Skins.categorias(GameData.skins):
+		Estado.usar_skin(String(Skins.padrao(GameData.skins, String((c as Dictionary)["id"]))["id"]))
+	_ao_mudar_skin("", false)
+
+
 func _captura_retorno() -> void:
 	# a volta depois de 3 h: rende 2 h (o teto) a 50% e abre a tela da Tia
 	var prod := _producao() + Estado.producao_fora()
@@ -2510,7 +2610,7 @@ func _captura_retorno() -> void:
 ## A tela cheia aberta mais de cima: o que estiver em camadas abaixo dela fica coberto.
 func _camada_do_topo() -> int:
 	var topo := -1
-	for t: Node in [_painel, _descoberta, _embaixadinha, _confirmar, _racha_tela, _time_tela, _estagios, _contratar, _quadro, _volta, _testes, _subida, _tutorial]:
+	for t: Node in [_painel, _descoberta, _embaixadinha, _confirmar, _racha_tela, _time_tela, _estagios, _contratar, _quadro, _vestiario, _volta, _testes, _subida, _tutorial]:
 		var aberta := false
 		if "ativo" in t:
 			aberta = bool(t.get("ativo"))

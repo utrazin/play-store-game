@@ -121,7 +121,7 @@ func _montar_presente() -> void:
 			"figurinhas":
 				premio = "%d figurinhas" % int(p.get("qtd", 10))
 			"pacote":
-				premio = "%d fig. + camisa" % int(p.get("qtd", 25))
+				premio = "%d fig. + skin" % int(p.get("qtd", 25))
 		_rot(premio, Texto.KALAM, 28, cor_txt, Vector2(r.get_center().x, r.end.y - 24), 0, r.size.x - 18)
 	var rb := Rect2(_cx - 300, _topo + 1110, 600, 130)
 	if pronto:
@@ -256,7 +256,7 @@ func acionar(acao: String) -> bool:
 		cache = float(r["cache"])
 		texto = "+" + Texto.dinheiro(cache) if cache > 0.0 else "+%d figurinhas" % fig
 		if String(r.get("skin", "")) != "":
-			texto += " e camisa nova!"
+			texto += " e skin nova no Vestiário!"
 	elif acao.begins_with("missao_"):
 		fig = Estado.pegar_missao(int(acao.trim_prefix("missao_")))
 		texto = "+%d figurinhas" % fig

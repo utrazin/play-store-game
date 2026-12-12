@@ -9,7 +9,7 @@
     {"dia": 4, "tipo": "cache", "minutos": 45},
     {"dia": 5, "tipo": "cache", "minutos": 60},
     {"dia": 6, "tipo": "figurinhas", "qtd": 15},
-    {"dia": 7, "tipo": "pacote", "qtd": 25, "skin": "camisa_de_varzea_listrada"}
+    {"dia": 7, "tipo": "pacote", "qtd": 25, "skin": "numero_dourado"}
   ],
   "cache_min_premio": 100,
   "missoes_por_dia": 3,

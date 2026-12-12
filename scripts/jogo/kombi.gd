@@ -39,6 +39,7 @@ func _ready() -> void:
 	_corpo = GameData.sprite("kombi")
 	add_child(_corpo)
 	_bola = GameData.sprite("bola")
+	_bola.material = GameData.material_skin("bola")
 	_bola.position = PORTA
 	_bola.scale = Vector2.ONE * 1.1
 	add_child(_bola)
@@ -50,6 +51,8 @@ func _ready() -> void:
 ## A Kombi do estágio (a verde do Estádio tem o mesmo tamanho e a mesma porta).
 func aplicar_tema(prefixo: String) -> void:
 	GameData.aplicar(_corpo, prefixo + "kombi")
+	# a pintura do Vestiário vale para a Kombi azul do Seu Zé (a do Estádio é do clube)
+	_corpo.material = GameData.material_skin("kombi") if prefixo == "" else null
 
 
 ## A buzina e a dica ficam numa camada de cima (para os boleiros não taparem).
