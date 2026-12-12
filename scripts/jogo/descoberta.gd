@@ -64,7 +64,7 @@ func _proximo() -> void:
 	_boleiro.position = c + Vector2(0, 150)
 	_faixa.position = c + Vector2(0, 300)
 	_nome.text = GameData.nome_exibido(j)
-	_nivel.text = "nível %d" % tier
+	_nivel.text = ("nível %d  ·  camisa %d" % [tier, int(j["numero"])]) if j.has("numero") else "nível %d" % tier
 	if _tw:
 		_tw.kill()
 	_escuro = 0.0

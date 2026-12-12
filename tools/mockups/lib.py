@@ -236,6 +236,68 @@ PLAYERS = {
                  socks="#111111", boots="#111111", num="10", build="slim", extra=[],
                  f=dict(head="long", hs=0.98, wr=0.86, eyes="big", es=0.34, brows="thin", nose="long",
                         mouth="smile", ear=1.0, hair="afro", hl=0.6)),
+
+    # ---------------------------------------------------------------- estágio 3 e 4: Noite europeia e Copa
+    # Yashin: o Aranha Negra. Branco, rosto comprido e sério, todo de preto (a boina fica para o guia de estilo).
+    "yashin": dict(nome="IACHIN", skin="#efcfb0", hair="#2a2a2a",
+                   shirt="#111111", pattern=("solid", []), shorts="#111111", socks="#111111",
+                   boots="#111111", num="1", trim="#111111", num_color="#ffffff", build="tall", extra=["gloves"],
+                   f=dict(head="long", hs=1.04, wr=0.86, eyes="narrow", es=0.32, brows="thick", nose="long",
+                          mouth="flat", ear=1.05, hair="slick", hl=0.55)),
+    # Maldini: cabelo comprido castanho, queixo forte, elegante; rubro-negro de listras.
+    "maldini": dict(nome="MALDINO", skin="#e2b48c", hair="#3a2414",
+                    shirt="#fb090b", pattern=("stripes", ["#fb090b", "#111111"]), shorts="#ffffff",
+                    socks="#111111", boots="#111111", num="3", build="tall", extra=["stubble"],
+                    f=dict(head="square", hs=1.0, wr=0.96, eyes="narrow", es=0.33, brows="thick", nose="long",
+                           mouth="smile", ear=1.0, hair="long", hl=0.55, len=0.45)),
+    # Zidane: careca no alto com a coroa de cabelo raspada, nariz grande, olhar fundo; branco total.
+    "zidane": dict(nome="ZIDANI", skin="#d8a47a", hair="#1d1712",
+                   shirt="#ffffff", pattern=("solid", []), shorts="#ffffff", socks="#ffffff",
+                   boots="#111111", num="5", trim="#111111", num_color="#111111", build="tall", extra=["stubble"],
+                   f=dict(head="egg", hs=1.06, wr=0.92, eyes="narrow", es=0.32, brows="thick", nose="big",
+                          mouth="flat", ear=1.05, hair="receding", hl=0.82, sd=0.1)),
+    # Beckenbauer: o Kaiser. Branco, cabelo castanho cheio dos anos 70, postura de lorde; branco.
+    "beckenbauer": dict(nome="BEKENBAUA", skin="#f0cfae", hair="#5a3a1e",
+                        shirt="#ffffff", pattern=("solid", []), shorts="#111111", socks="#ffffff",
+                        boots="#111111", num="4", trim="#111111", num_color="#111111", build="tall", extra=[],
+                        f=dict(head="egg", hs=1.0, wr=0.94, eyes="big", es=0.33, brows="thin", nose="long",
+                               mouth="smile", ear=1.0, hair="slick", hl=0.5, sd=0.1)),
+    # Cruyff: magro, cabelo comprido escorrido dos anos 70, rosto fino; laranja inteiro.
+    "cruyff": dict(nome="CROIFF", skin="#f0cbaa", hair="#4a2c14",
+                   shirt="#ff7f00", pattern=("solid", []), shorts="#ffffff", socks="#ff7f00",
+                   boots="#111111", num="14", trim="#111111", num_color="#111111", build="slim", extra=[],
+                   f=dict(head="long", hs=1.02, wr=0.82, eyes="narrow", es=0.33, brows="thin", nose="long",
+                          mouth="smirk", ear=1.05, hair="long", hl=0.55, len=0.5)),
+    # Ronaldo: o Fenômeno do penta, com o cabelo da final de 2002 (raspado com o tufo na frente), dentinhos.
+    "ronaldo": dict(nome="RONALDO FENOMENAL", skin="#b98457", hair="#141414",
+                    shirt="#f7d117", pattern=("solid", []), shorts="#1d4f91", socks="#ffffff",
+                    boots="#ffffff", num="9", trim="#009b3a", num_color="#009b3a", build="normal", extra=[],
+                    f=dict(head="round", hs=1.0, wr=1.0, eyes="big", es=0.35, brows="raised", nose="wide",
+                           mouth="toothy", ear=1.15, hair="crest", hl=0.62)),
+    # Maradona: baixinho e forte, cachos pretos volumosos; listras celestes e brancas.
+    "maradona": dict(nome="MARADONO", skin="#c79063", hair="#141010",
+                     shirt="#75aadb", pattern=("stripes", ["#75aadb", "#ffffff"]), shorts="#111111",
+                     socks="#ffffff", boots="#111111", num="10", build="chunky", extra=["stubble"],
+                     f=dict(head="round", hs=1.04, wr=1.04, eyes="big", es=0.34, brows="thick", nose="wide",
+                            mouth="grin", ear=1.0, hair="curly", hl=0.62)),
+    # Cristiano Ronaldo: alto e forte, cabelo curto com topete arrumado, sobrancelha fina; branco.
+    "cristiano_ronaldo": dict(nome="CRISTIANO RONALTO", skin="#d6a27a", hair="#1b1410",
+                              shirt="#ffffff", pattern=("solid", []), shorts="#ffffff", socks="#ffffff",
+                              boots="#ffd23f", num="7", trim="#d4af37", num_color="#d4af37", build="muscle", extra=[],
+                              f=dict(head="egg", hs=0.98, wr=0.94, eyes="big", es=0.34, brows="thin", nose="long",
+                                     mouth="grin", ear=1.0, hair="flattop", hl=0.6)),
+    # Messi: baixinho, barba cheia castanha, cabelo curto, olhar tranquilo; listras azul e grená.
+    "messi": dict(nome="LIO MEZZI", skin="#e6bb93", hair="#3a2414",
+                  shirt="#a50044", pattern=("stripes", ["#a50044", "#004d98"]), shorts="#004d98",
+                  socks="#004d98", boots="#ffffff", num="10", build="slim", extra=["beard"],
+                  f=dict(head="round", hs=0.96, wr=0.98, eyes="big", es=0.35, brows="thin", nose="button",
+                         mouth="smile", ear=1.0, hair="buzz", hl=0.66, sd=0.05)),
+    # Pelé: o Rei. Pele escura, cabelo curto, sorrisão aberto; amarela da Copa de 1970.
+    "pele": dict(nome="EDSON REI", skin="#4f2d19", hair="#0d0d0d",
+                 shirt="#f7d117", pattern=("solid", []), shorts="#1d4f91", socks="#ffffff",
+                 boots="#111111", num="10", trim="#009b3a", num_color="#009b3a", build="normal", extra=[],
+                 f=dict(head="round", hs=1.0, wr=1.0, eyes="big", es=0.36, brows="raised", nose="wide",
+                        mouth="grin", ear=1.05, hair="cropped", hl=0.62)),
 }
 
 

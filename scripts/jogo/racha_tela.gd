@@ -436,6 +436,7 @@ func _desenhar_vs() -> void:
 	_vs.draw_rect(r, Texto.TINTA, false, 6.0)
 	var rival: Dictionary = _info.get("rival", {})
 	var nosso := MeuTime.limpar(Estado.meu_time)
+	nosso["estrelas"] = int(Estado.contagem.get("campeao_bairro", 0))
 	Escudo.desenhar(_vs, Vector2(r.get_center().x - 250, r.position.y + 370), 190.0, nosso)
 	var time: Dictionary = rival.get("time", {})
 	if not time.is_empty():

@@ -62,33 +62,33 @@ Quando a fonte tem limite (data de corte, carreira incompleta), a observação a
 
 ## Frases das figurinhas
 
-- **1. Léo Pelé** (Léo Pelézinho): Cria do Fluminense, ganhou o apelido pela semelhança física: o próprio Pelé o viu no começo da carreira e brincou que ele era seu filho.
-- **2. Obina** (Obinão): Fez seu primeiro hat-trick pelo Palmeiras num 3 a 0 sobre o Corinthians, em julho de 2009.
-- **3. Walter** (Walterzão): Marcou 4 gols numa goleada de 8 a 0 do Porto pela Taça de Portugal, em 2011.
-- **4. Deyverson** (Deyversão): Saiu do banco e fez o gol do título na prorrogação da final da Libertadores de 2021.
-- **5. Diego Souza** (Diego Souzão): Em 2020 foi o maior artilheiro do futebol brasileiro, com 28 gols, um a mais que o Gabigol.
-- **6. Cássio** (Cassião Paredão): Desde 2019 é o jogador com mais títulos da história do Corinthians.
-- **7. Felipe Melo** (Felipe Pitbull): Em 2012 foi para o gol do Galatasaray depois da expulsão do goleiro e ainda defendeu um pênalti.
-- **8. Fred** (Fredão): Marcou um gol 3,17 segundos depois do pontapé inicial, um dos mais rápidos da história.
-- **9. Gabigol** (Gabigolaço): Em 2022 virou o jogador mais jovem a chegar a 100 gols no Brasileirão.
-- **10. Hulk** (Hulkão): O apelido veio do pai, fã da série O Incrível Hulk dos anos 70.
-- **11. Taffarel** (Taffarelzão): Defendeu o pênalti do Massaro na disputa que deu o tetra ao Brasil contra a Itália, em 1994.
-- **12. Adriano Imperador** (Imperadorzão): Empatou a final da Copa América de 2004 contra a Argentina aos 93 minutos, e o Brasil levou nos pênaltis.
-- **13. Thiago Silva** (Monstrão): Na Rússia, no início da carreira, passou seis meses internado com tuberculose antes de virar um dos maiores zagueiros do mundo.
-- **14. Roberto Carlos** (Roberto Canhão): Em 1997, contra a França, cobrou de uns 35 metros a falta de curva que fez até o gandula se abaixar.
-- **15. Cafu** (Capitão Cafuzão): Único jogador a disputar três finais de Copa do Mundo, e as três foram seguidas.
-- **16. Rivaldo** (Rivalduzo): Faz parte do grupo raro que ganhou Copa do Mundo, Champions e Bola de Ouro.
-- **17. Romário** (Baixinho Romarinho): Um dos poucos jogadores da história com 100 gols por três clubes diferentes.
-- **18. Kaká** (Kakazinho): Foi artilheiro da Champions 2006-07, o mesmo ano em que ganhou a Bola de Ouro.
-- **19. Ronaldinho Gaúcho** (Bruxinho Gaúcho): Ganhou o prêmio de Melhor do Mundo da FIFA duas vezes e se aposentou no grupo raro de campeões de Copa, Champions e Bola de Ouro.
-- **20. Zico** (Galinho): É o maior artilheiro da história do Flamengo, com 508 gols.
-- **21. Yashin** (Aranha Negra): Único goleiro da história a ganhar a Bola de Ouro, em 1963.
-- **22. Maldini** (Maldinão): Ele e o pai, Cesare, foram capitães do Milan em títulos europeus, com 40 anos de diferença.
-- **23. Zidane** (Zizouzão): Ganhou o prêmio de Melhor do Mundo da FIFA três vezes: 1998, 2000 e 2003.
-- **24. Beckenbauer** (Kaiserzão): Único defensor da história a ganhar a Bola de Ouro duas vezes.
-- **25. Cruyff** (Cruijffinho): A partir de 1970 passou a usar a camisa 14, coisa rara para um titular na época.
-- **26. Ronaldo Fenômeno** (Fenomenão): Aos 21 anos virou o mais jovem a ganhar a Bola de Ouro.
-- **27. Maradona** (Pibe Dieguito): Primeiro jogador a quebrar o recorde mundial de transferência duas vezes, indo para Barcelona e depois Napoli.
-- **28. Cristiano Ronaldo** (Cristiano Siuuu): Único jogador a ser artilheiro de quatro ligas nacionais diferentes: Inglaterra, Espanha, Itália e Arábia Saudita.
-- **29. Messi** (Pulguinha): Primeiro jogador a ganhar duas vezes o prêmio de melhor da Copa do Mundo, em 2014 e 2022.
-- **30. Pelé** (Edsinho, o Rei): Com 17 anos e 249 dias, virou o mais jovem a ganhar uma Copa do Mundo, em 1958.
+- **1. Léo Pelé** (Léo Pelí): Cria do Fluminense, ganhou o apelido pela semelhança física: o próprio Pelé o viu no começo da carreira e brincou que ele era seu filho.
+- **2. Obina** (Obiná): Fez seu primeiro hat-trick pelo Palmeiras num 3 a 0 sobre o Corinthians, em julho de 2009.
+- **3. Walter** (Uálter, o Bigorna): Marcou 4 gols numa goleada de 8 a 0 do Porto pela Taça de Portugal, em 2011.
+- **4. Deyverson** (Deiverso): Saiu do banco e fez o gol do título na prorrogação da final da Libertadores de 2021.
+- **5. Diego Souza** (Diogo Sousa): Em 2020 foi o maior artilheiro do futebol brasileiro, com 28 gols, um a mais que o Gabigol.
+- **6. Cássio** (Cácio): Desde 2019 é o jogador com mais títulos da história do Corinthians.
+- **7. Felipe Melo** (Filipe Melô, o Pitbull): Em 2012 foi para o gol do Galatasaray depois da expulsão do goleiro e ainda defendeu um pênalti.
+- **8. Fred** (Fredi): Marcou um gol 3,17 segundos depois do pontapé inicial, um dos mais rápidos da história.
+- **9. Gabigol** (Gabigou): Em 2022 virou o jogador mais jovem a chegar a 100 gols no Brasileirão.
+- **10. Hulk** (Hulque): O apelido veio do pai, fã da série O Incrível Hulk dos anos 70.
+- **11. Taffarel** (Tafarél): Defendeu o pênalti do Massaro na disputa que deu o tetra ao Brasil contra a Itália, em 1994.
+- **12. Adriano Imperador** (Adrião Imperador): Empatou a final da Copa América de 2004 contra a Argentina aos 93 minutos, e o Brasil levou nos pênaltis.
+- **13. Thiago Silva** (Tiago Selva): Na Rússia, no início da carreira, passou seis meses internado com tuberculose antes de virar um dos maiores zagueiros do mundo.
+- **14. Roberto Carlos** (Roberto Carlão): Em 1997, contra a França, cobrou de uns 35 metros a falta de curva que fez até o gandula se abaixar.
+- **15. Cafu** (Kafu): Único jogador a disputar três finais de Copa do Mundo, e as três foram seguidas.
+- **16. Rivaldo** (Rivaldi): Faz parte do grupo raro que ganhou Copa do Mundo, Champions e Bola de Ouro.
+- **17. Romário** (Romaro, o Baixinho): Um dos poucos jogadores da história com 100 gols por três clubes diferentes.
+- **18. Kaká** (Cacá): Foi artilheiro da Champions 2006-07, o mesmo ano em que ganhou a Bola de Ouro.
+- **19. Ronaldinho Gaúcho** (Ronaldim Gaúcho): Ganhou o prêmio de Melhor do Mundo da FIFA duas vezes e se aposentou no grupo raro de campeões de Copa, Champions e Bola de Ouro.
+- **20. Zico** (Zicó, o Galinho): É o maior artilheiro da história do Flamengo, com 508 gols.
+- **21. Yashin** (Iachin): Único goleiro da história a ganhar a Bola de Ouro, em 1963.
+- **22. Maldini** (Maldino): Ele e o pai, Cesare, foram capitães do Milan em títulos europeus, com 40 anos de diferença.
+- **23. Zidane** (Zidani): Ganhou o prêmio de Melhor do Mundo da FIFA três vezes: 1998, 2000 e 2003.
+- **24. Beckenbauer** (Bekenbaua): Único defensor da história a ganhar a Bola de Ouro duas vezes.
+- **25. Cruyff** (Croiff): A partir de 1970 passou a usar a camisa 14, coisa rara para um titular na época.
+- **26. Ronaldo Fenômeno** (Ronaldo Fenomenal): Aos 21 anos virou o mais jovem a ganhar a Bola de Ouro.
+- **27. Maradona** (Maradono): Primeiro jogador a quebrar o recorde mundial de transferência duas vezes, indo para Barcelona e depois Napoli.
+- **28. Cristiano Ronaldo** (Cristiano Ronalto): Único jogador a ser artilheiro de quatro ligas nacionais diferentes: Inglaterra, Espanha, Itália e Arábia Saudita.
+- **29. Messi** (Lio Mezzi): Primeiro jogador a ganhar duas vezes o prêmio de melhor da Copa do Mundo, em 2014 e 2022.
+- **30. Pelé** (Edson Rei): Com 17 anos e 249 dias, virou o mais jovem a ganhar uma Copa do Mundo, em 1958.

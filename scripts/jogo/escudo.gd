@@ -16,11 +16,31 @@ static func desenhar(ci: CanvasItem, centro: Vector2, alt: float, t: Dictionary)
 	# sombra
 	ci.draw_colored_polygon(_mover(forma, Vector2(alt * 0.02, alt * 0.035)), Color(0, 0, 0, 0.35))
 	_padrao(ci, forma, String(l["padrao"]), c1, c2, centro, alt)
-	# borda clara por dentro e contorno de tinta
-	var dentro := Geometry2D.offset_polygon(forma, -traco * 1.3)
+	# brilho de cima pra baixo: metade de cima um pouco mais clara, como esmalte
+	var luz := PackedVector2Array([centro + Vector2(-alt, -alt), centro + Vector2(alt, -alt),
+		centro + Vector2(alt, -alt * 0.12), centro + Vector2(-alt, alt * 0.06)])
+	for pedaco in Geometry2D.intersect_polygons(forma, luz):
+		ci.draw_colored_polygon(pedaco, Color(1, 1, 1, 0.13))
+	# aro duplo: faixa grossa na cor do aro entre dois fios de tinta (escudo de clube, não de app)
+	var aro := _cor_do_aro(c1, c2)
+	var meio := Geometry2D.offset_polygon(forma, -traco * 1.25)
+	if not meio.is_empty():
+		_linha_fechada(ci, meio[0], aro, traco * 1.5)
+	var dentro := Geometry2D.offset_polygon(forma, -traco * 2.1)
 	if not dentro.is_empty():
-		_linha_fechada(ci, dentro[0], Color(Texto.CREME, 0.9), traco * 0.7)
+		_linha_fechada(ci, dentro[0], Color(Texto.TINTA, 0.85), maxf(1.5, traco * 0.45))
 	_linha_fechada(ci, forma, Texto.TINTA, traco)
+	# estrelas de título em cima (Campeonato do Bairro ganho, clube grande)
+	var estrelas := clampi(int(t.get("estrelas", 0)), 0, 5)
+	if estrelas > 0:
+		var topo := centro.y - alt * 0.5 - alt * 0.07
+		var passo := alt * 0.13
+		for i in estrelas:
+			var x := centro.x + (i - (estrelas - 1) * 0.5) * passo
+			var y := topo + absf(i - (estrelas - 1) * 0.5) * alt * 0.025
+			var e := _estrela(Vector2(x, y), alt * 0.058, alt * 0.025, 5, -PI / 2)
+			_linha_fechada(ci, e, Texto.TINTA, maxf(1.5, traco * 0.7))
+			ci.draw_colored_polygon(e, Color("#ffd23f"))
 	# símbolo no meio
 	var cs := centro + Vector2(0, -alt * 0.04)
 	var tam := alt * 0.46
@@ -375,6 +395,13 @@ static func _faixa(ci: CanvasItem, c: Vector2, alt: float, texto: String, traco:
 
 
 # ------------------------------------------------------------------ apoio
+
+## Cor do aro: a cor 2 quando ela contrasta com a 1; senão creme ou tinta.
+static func _cor_do_aro(c1: Color, c2: Color) -> Color:
+	if absf(c1.get_luminance() - c2.get_luminance()) > 0.25:
+		return c2
+	return Texto.CREME if c1.get_luminance() < 0.5 else Color("#2b2320")
+
 
 static func _cor_do_simbolo(c1: Color, c2: Color) -> Color:
 	# o símbolo fica claro; se a cor 1 já for clara, usa a cor 2 (ou tinta)

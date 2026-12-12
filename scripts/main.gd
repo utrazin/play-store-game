@@ -1767,7 +1767,17 @@ func _ficha_rival(nome: String) -> Dictionary:
 		elif e > n:
 			fala = "Da última vez deu %d x %d pra gente. Vieram apanhar de novo?" % [e, n]
 	var clube := _clube_por_nome(nome)
-	var time: Dictionary = MeuTime.uniforme_visitante(clube, Estado.meu_time) if not clube.is_empty() else MeuTime.time_rival(nome, Estado.meu_time)
+	var time: Dictionary
+	if not clube.is_empty():
+		time = MeuTime.uniforme_visitante(clube, Estado.meu_time)
+	elif dados.get("escudo") is Dictionary:
+		# os times do bairro têm escudo desenhado à mão (forma, símbolo, padrão e cores próprios)
+		var esc: Dictionary = (dados["escudo"] as Dictionary).duplicate()
+		esc["nome"] = nome
+		time = MeuTime.uniforme_visitante(esc, Estado.meu_time)
+		time["estrelas"] = int(esc.get("estrelas", 0))
+	else:
+		time = MeuTime.time_rival(nome, Estado.meu_time)
 	var j: Dictionary = jeitos.get(jeito, {})
 	return {"nome": nome, "dono": dono, "fala": fala, "jeito": jeito, "jeito_dados": j,
 		"jeito_texto": String(j.get("texto", "joga de tudo")), "time": time, "kit": MeuTime.kit(time)}

@@ -48,13 +48,19 @@ CHAVES = {
     "taffarel": "taffarel", "adriano": "adriano", "thiago_silva": "thiago_silva", "roberto_carlos": "roberto_carlos",
     "cafu": "cafu", "rivaldo": "rivaldo", "romario": "romario", "kaka": "kaka", "ronaldinho": "ronaldinho",
     "zico": "zico",
+    # estágios 3 e 4 (ainda sem PNG: precisam rodar este script com o renderizador)
+    "yashin": "yashin", "maldini": "maldini", "zidane": "zidane", "beckenbauer": "beckenbauer",
+    "cruyff": "cruyff", "ronaldo": "ronaldo", "maradona": "maradona", "cristiano_ronaldo": "cristiano_ronaldo",
+    "messi": "messi", "pele": "pele",
 }
 # pose de cada um parado (a mesma da folha de personagens aprovada)
 POSE_PARADO = {"leo": "stand", "obina": "stand", "walter": "hips", "deyverson": "stand", "diego": "cross",
                "cassio": "gk", "felipe": "point", "fred": "stand", "gabigol": "hips", "hulk": "flex",
                "taffarel": "gk", "adriano": "flex", "thiago_silva": "cross", "roberto_carlos": "hips",
                "cafu": "point", "rivaldo": "stand", "romario": "hips", "kaka": "stand", "ronaldinho": "stand",
-               "zico": "stand"}
+               "zico": "stand", "yashin": "gk", "maldini": "cross", "zidane": "stand", "beckenbauer": "cross",
+               "cruyff": "point", "ronaldo": "point", "maradona": "hips", "cristiano_ronaldo": "flex",
+               "messi": "point", "pele": "flex"}
 
 manifesto = {}
 cortes = {}  # nome -> caixa de corte usada (para a máscara do uniforme cair no mesmo lugar)

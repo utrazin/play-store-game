@@ -198,49 +198,107 @@
         "nome": "Rua de Cima FC",
         "dono": "Seu Valdir do bar",
         "jeito": "toque",
-        "fala": "Teu time é de várzea, hein."
+        "fala": "Teu time é de várzea, hein.",
+        "escudo": {
+          "forma": "classico",
+          "simbolo": "estrela",
+          "padrao": "listras",
+          "cor1": "#c8102e",
+          "cor2": "#ffffff",
+          "estrelas": 1
+        }
       },
       {
         "nome": "Unidos do Brejo",
         "dono": "Dona Cida",
         "jeito": "retranca",
-        "fala": "Aqui ninguém passa, meu filho."
+        "fala": "Aqui ninguém passa, meu filho.",
+        "escudo": {
+          "forma": "castelo",
+          "simbolo": "cruz",
+          "padrao": "aros",
+          "cor1": "#1f6b3a",
+          "cor2": "#ffd23f"
+        }
       },
       {
         "nome": "Bonde da Laje",
         "dono": "MC Tuta",
         "jeito": "longe",
-        "fala": "Da laje a gente acerta até o poste."
+        "fala": "Da laje a gente acerta até o poste.",
+        "escudo": {
+          "forma": "bico",
+          "simbolo": "raio",
+          "padrao": "faixa",
+          "cor1": "#111111",
+          "cor2": "#ff6a00"
+        }
       },
       {
         "nome": "Sem Camisa EC",
         "dono": "Peixe",
         "jeito": "correria",
-        "fala": "Camisa a gente não tem. Fôlego sobra."
+        "fala": "Camisa a gente não tem. Fôlego sobra.",
+        "escudo": {
+          "forma": "oval",
+          "simbolo": "bola",
+          "padrao": "metade",
+          "cor1": "#ffffff",
+          "cor2": "#1d4f91"
+        }
       },
       {
         "nome": "Real Matagal",
         "dono": "Seu Jairo",
         "jeito": "bate",
-        "fala": "No matagal quem joga é a canela."
+        "fala": "No matagal quem joga é a canela.",
+        "escudo": {
+          "forma": "nobre",
+          "simbolo": "coroa",
+          "padrao": "lisa",
+          "cor1": "#39b54a",
+          "cor2": "#ffffff",
+          "estrelas": 2
+        }
       },
       {
         "nome": "Inter do Beco",
         "dono": "Beto do Beco",
         "jeito": "toque",
-        "fala": "No beco a bola não quica, desliza."
+        "fala": "No beco a bola não quica, desliza.",
+        "escudo": {
+          "forma": "frances",
+          "simbolo": "monograma",
+          "padrao": "finas",
+          "cor1": "#0a2a66",
+          "cor2": "#55a8e0"
+        }
       },
       {
         "nome": "Barreira Velha",
         "dono": "Seu Osório",
         "jeito": "goleiro",
-        "fala": "Meu goleiro fechou o gol em 98 e nunca abriu."
+        "fala": "Meu goleiro fechou o gol em 98 e nunca abriu.",
+        "escudo": {
+          "forma": "losango",
+          "simbolo": "sol",
+          "padrao": "quartos",
+          "cor1": "#7b1e2b",
+          "cor2": "#ffd23f"
+        }
       },
       {
         "nome": "Juventude do Morro",
         "dono": "Dona Lurdes",
         "jeito": "correria",
-        "fala": "Os meninos sobem o morro correndo."
+        "fala": "Os meninos sobem o morro correndo.",
+        "escudo": {
+          "forma": "triangulo",
+          "simbolo": "estrelas",
+          "padrao": "ombros",
+          "cor1": "#5b2a86",
+          "cor2": "#ffffff"
+        }
       }
     ],
     "donos": [
