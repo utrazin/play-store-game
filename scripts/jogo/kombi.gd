@@ -13,6 +13,8 @@ const PORTA := Vector2(-4, 32)     # onde a próxima bola espera, relativo ao n�
 const VAO_PORTA := Rect2(-22, -196, 84, 158)
 
 var progresso: float = 0.0
+## Só a Várzea tem Kombi trazendo moleque. Nos mundos de cima ela fica parada (serve de dispensa).
+var ativa := true
 ## A cena diz se cabe mais um boleiro.
 var tem_vaga: Callable = func() -> bool: return true
 
@@ -69,9 +71,9 @@ func area_toque() -> Rect2:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if not _cheio:
+	if not _cheio and ativa:
 		progresso += delta / maxf(0.3, Estado.intervalo_spawn())
-	if progresso >= 1.0:
+	if progresso >= 1.0 and ativa:
 		progresso = 1.0
 		if tem_vaga.call():
 			_cheio = false

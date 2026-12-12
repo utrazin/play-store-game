@@ -18,6 +18,8 @@ const BOTAO_SIM := Rect2(20, 150, 320, 112)
 ## Chavinhas de som e vibração, só nos Ajustes (dentro do papel, embaixo do texto).
 const CHAVE_SOM := Rect2(-310, 52, 300, 58)
 const CHAVE_VIBRA := Rect2(10, 52, 300, 58)
+## Etiqueta do modo teste, pendurada embaixo da plaquinha dos Ajustes.
+const BOTAO_TESTE := Rect2(-150, 300, 300, 74)
 
 var area_tela := Rect2(0, 0, 1080, 1920)
 var ativo := false
@@ -43,6 +45,7 @@ var _tw: Tween
 var _ajustes := false
 var _txt_som: Label
 var _txt_vibra: Label
+var _txt_teste: Label
 
 
 func _ready() -> void:
@@ -73,6 +76,8 @@ func _ready() -> void:
 	_placa.add_child(_txt_som)
 	_txt_vibra = Texto.rotulo("", Texto.BOWLBY, 26, Texto.CREME, Vector2(CHAVE_VIBRA.position.x + 18, CHAVE_VIBRA.get_center().y + 10), Texto.Ancora.INICIO, 6, Texto.TINTA, 230.0)
 	_placa.add_child(_txt_vibra)
+	_txt_teste = Texto.rotulo("MODO TESTE", Texto.BOWLBY, 30, Texto.TINTA, BOTAO_TESTE.get_center() + Vector2(0, 12), Texto.Ancora.MEIO, 0, Texto.TINTA, BOTAO_TESTE.size.x - 30)
+	_placa.add_child(_txt_teste)
 
 
 ## Pergunta se dispensa o boleiro do `tier`. `resposta` recebe true (dispensa) ou false (fica).
@@ -93,6 +98,13 @@ func perguntar_relatorio(resposta: Callable) -> void:
 	_atualizar_chaves()
 	_cor_nao = Color("#d8861f")
 	_cor_sim = COR_NAO
+
+
+## Pergunta qualquer de sim ou não, sem foto.
+func perguntar_simples(titulo: String, texto: String, nao: String, sim: String, resposta: Callable) -> void:
+	_abrir(titulo, "", texto, "", "", nao, sim, false, resposta)
+	_cor_nao = COR_NAO
+	_cor_sim = COR_SIM
 
 
 func _abrir(titulo: String, nome: String, l1: String, l2: String, l3: String,
@@ -141,6 +153,11 @@ func tocar(p: Vector2) -> void:
 			Juice.alternar_som()
 			Juice.som("toque")
 			_atualizar_chaves()
+			return
+		if BOTAO_TESTE.grow(10).has_point(local):
+			Juice.som("toque")
+			ultimo = "teste"
+			_responder(false)
 			return
 		if CHAVE_VIBRA.grow(10).has_point(local):
 			Juice.alternar_vibrar()
@@ -238,6 +255,7 @@ func _desenhar_placa() -> void:
 		_placa.draw_circle(c, 9.0, Texto.TINTA)
 		_placa.draw_circle(c, 6.0, Color("#cfd3d8"))
 	if _ajustes:
+		_etiqueta_teste()
 		_chave(CHAVE_SOM, Juice.som_ligado)
 		_chave(CHAVE_VIBRA, Juice.vibrar_ligado)
 	_botao(BOTAO_NAO, _cor_nao, _apertado == "nao")
@@ -249,6 +267,7 @@ func _desenhar_placa() -> void:
 func _atualizar_chaves() -> void:
 	_txt_som.visible = _ajustes
 	_txt_vibra.visible = _ajustes
+	_txt_teste.visible = _ajustes
 	_txt_som.text = "SOM: " + ("LIGADO" if Juice.som_ligado else "DESLIGADO")
 	_txt_vibra.text = "VIBRAR: " + ("SIM" if Juice.vibrar_ligado else "NÃO")
 	_placa.queue_redraw()
@@ -272,3 +291,19 @@ func _botao(r: Rect2, cor: Color, apertado: bool) -> void:
 	_placa.draw_rect(rr, cor, true)
 	_placa.draw_rect(Rect2(rr.position, Vector2(rr.size.x, 14)), Color(1, 1, 1, 0.18), true)
 	_placa.draw_rect(rr, Texto.TINTA, false, 5.0)
+
+
+## Etiqueta amarela com listras pretas, pendurada por dois barbantes.
+func _etiqueta_teste() -> void:
+	var r := BOTAO_TESTE
+	for x: float in [r.position.x + 40, r.end.x - 40]:
+		_placa.draw_line(Vector2(x, ALT * 0.5 - 6), Vector2(x, r.position.y + 6), Texto.TINTA, 4.0)
+	_placa.draw_rect(Rect2(r.position + Vector2(6, 8), r.size), Color(0, 0, 0, 0.4), true)
+	_placa.draw_rect(r, Color("#ffd23f"), true)
+	for i in 2:
+		var faixa := Rect2(r.position.x, r.position.y + (4 if i == 0 else r.size.y - 14), r.size.x, 10)
+		var x := faixa.position.x
+		while x < faixa.end.x:
+			_placa.draw_rect(Rect2(x, faixa.position.y, 12, faixa.size.y), Texto.TINTA, true)
+			x += 24.0
+	_placa.draw_rect(r, Texto.TINTA, false, 4.0)

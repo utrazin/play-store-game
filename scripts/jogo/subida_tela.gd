@@ -110,8 +110,7 @@ func _mostrar_time() -> void:
 		var r := _carta(i)
 		var nome := "SEU TIME" if i == 0 else String(_opcoes[i]["nome"])
 		var l := _rot(nome, Texto.ANTON, 26, Texto.TINTA, Vector2(r.get_center().x, r.position.y + 178), 0, CARTA.x - 16)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.size.y = 80
+		Texto.quebrar(l, 80.0)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		if i == 0:
 			l.add_theme_color_override("font_color", Color("#b3001e"))

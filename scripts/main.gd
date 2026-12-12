@@ -48,6 +48,7 @@ var _peneira_teste: PeneiraTeste
 var _partida: PartidaTela
 var _subida: SubidaTela
 var _estagios: EstagiosTela
+var _testes: TestesTela
 ## Durante a subida de estágio a faixa de "novo boleiro" não aparece (a festa é outra).
 var _subindo := false
 var _ultima_partida: Dictionary = {}
@@ -197,6 +198,8 @@ func _montar() -> void:
 	_tela.add_child(_time_tela)
 	_estagios = EstagiosTela.new()
 	_tela.add_child(_estagios)
+	_testes = TestesTela.new()
+	_tela.add_child(_testes)
 	_subida = SubidaTela.new()
 	_tela.add_child(_subida)
 	_tutorial = Tutorial.new()
@@ -251,6 +254,7 @@ func _relayout() -> void:
 	_time_tela.area_tela = _descoberta.area_tela
 	_tutorial.area_tela = _descoberta.area_tela
 	_estagios.area_tela = _descoberta.area_tela
+	_testes.area_tela = _descoberta.area_tela
 	_subida.area_tela = _descoberta.area_tela
 	if _time_tela.ativo:
 		_time_tela._posicionar()
@@ -531,6 +535,9 @@ func _ao_tocar(p: Vector2) -> void:
 	if _estagios.ativo:
 		_estagios.tocar(p)
 		return
+	if _testes.ativo:
+		_testes.tocar(p)
+		return
 	if _time_tela.ativo:
 		_time_tela.tocar(p)
 		return
@@ -594,7 +601,7 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
-	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo:
+	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _testes.ativo:
 		return
 	if _partida.ativo:
 		_partida.arrastar(p)
@@ -615,6 +622,9 @@ func _ao_soltar(p: Vector2) -> void:
 		return
 	if _estagios.ativo:
 		_estagios.soltar(p)
+		return
+	if _testes.ativo:
+		_testes.soltar(p)
 		return
 	if _time_tela.ativo:
 		_time_tela.soltar(p)
@@ -673,6 +683,9 @@ func _tocar_boleiro(b: Boleiro) -> void:
 
 func _tocar_kombi() -> void:
 	Estado.contar("toque_kombi")
+	if not _kombi.ativa:
+		_aviso.mostrar("A Kombi do Seu Zé só desce na Várzea. Aqui só chega quem sobe!", 2.6)
+		return
 	if _kombi.tocar():
 		return
 	Juice.som("sem_grana")
@@ -723,7 +736,105 @@ func _apertar_botao(id: String) -> void:
 				if sim:
 					_copiar_relatorio()
 				elif _confirmar.ultimo == "nao":
-					_abrir_time(false))
+					_abrir_time(false)
+				elif _confirmar.ultimo == "teste":
+					_testes.abrir(_teste))
+
+
+# ------------------------------------------------------------------ modo teste
+
+## Atalhos do caderno de testes (Ajustes > MODO TESTE).
+func _teste(id: String) -> void:
+	if id == "":
+		return
+	Estado.registrar_evento("teste", {"acao": id})
+	match id:
+		"grana":
+			var v := maxf(5000.0, _producao() * 3600.0)
+			Estado.ganhar(v)
+			_flutuar("+" + Texto.dinheiro(v), Vector2(540, 420), 60)
+		"craque":
+			var t := mini(Estado.maior_no_estagio() + 1, Estado.topo_estagio())
+			_teste_boleiros([t])
+		"par_topo":
+			var t := Estado.topo_estagio()
+			_teste_boleiros([t, t])
+			_aviso.mostrar("Junta os dois pra subir de estágio.", 2.6)
+		"subir":
+			var prox := Estado.estagio + 1
+			if not GameData.estagio_pronto(prox):
+				_aviso.mostrar("O próximo estágio ainda não está pronto.", 2.4)
+				return
+			if _racha:
+				_racha.cancelar()
+			_festa_subida(Estado.topo_estagio() + 1)
+		"racha":
+			if _racha:
+				_aviso.mostrar("Já tem racha na placa.", 2.0)
+			else:
+				_abrir_racha()
+		"racha_vence", "racha_perde":
+			_teste_racha(id == "racha_vence")
+		"peneira":
+			Estado.peneira = Estado.meta_peneira()
+			var info := Estado.sortear_caixote()
+			_abrir_vaga(1)
+			var c := _criar_caixote(info, _ponto_livre(true))
+			c.chegar(_kombi.position + Vector2(-120, -60))
+			_atualizar_peneira()
+		"cachorro":
+			if _cachorro == null:
+				_soltar_cachorro()
+		"poder":
+			_t_poder = 0.0
+		"melhorias":
+			for u: Dictionary in GameData.upgrades:
+				var uid := String(u["id"])
+				Estado.upgrades[uid] = mini(Estado.nivel(uid) + 5, int(u.get("max", 10)))
+			Estado.upgrades_mudaram.emit()
+			_aviso.mostrar("Melhorias +5.", 1.6)
+		"zerar":
+			_confirmar.perguntar_simples("ZERAR?", "Apagar o jogo todo e começar do zero?", "NÃO", "ZERAR",
+				func(sim: bool) -> void:
+					if sim:
+						Estado.apagar_save()
+						get_tree().reload_current_scene())
+
+
+## Coloca boleiros de teste no campo (tira os mais fracos se faltar vaga).
+func _teste_boleiros(tiers: Array) -> void:
+	_abrir_vaga(tiers.size())
+	for t: int in tiers:
+		var b := _criar_boleiro(t, _ponto_livre(), false)
+		b.entrar(true)
+		Estado.registrar_descoberta(t)
+	_atualizar_hud()
+
+
+func _abrir_vaga(n: int) -> void:
+	while _ocupado() + n > Estado.capacidade():
+		var pior: Boleiro = null
+		for b in _boleiros:
+			if not b.no_racha and (pior == null or b.tier < pior.tier):
+				pior = b
+		if pior == null:
+			return
+		_remover_boleiro(pior)
+		pior.queue_free()
+
+
+## Fecha um racha na hora: escala até 3 boleiros se a placa estiver vazia.
+func _teste_racha(venceu: bool) -> void:
+	if _racha == null:
+		_abrir_racha()
+	if _racha.boleiros.is_empty():
+		var lista := _boleiros.duplicate()
+		lista.sort_custom(func(a: Boleiro, b: Boleiro) -> bool: return a.tier > b.tier)
+		for b: Boleiro in lista.slice(0, 3):
+			_escalar_no_racha(b)
+	_racha.fase = Racha.Fase.NA_PARTIDA
+	_ultima_partida = {"nos": 2 if venceu else 0, "eles": 0 if venceu else 1, "modo": "teste", "lances": []}
+	_racha.encerrar(venceu, int(_ultima_partida["nos"]), int(_ultima_partida["eles"]))
 
 
 # ------------------------------------------------------------------ estágios
@@ -731,6 +842,8 @@ func _apertar_botao(id: String) -> void:
 ## Fundo, Kombi, placar e céu do estágio na tela.
 func _aplicar_tema() -> void:
 	var prefixo := GameData.prefixo_arte(Estado.estagio)
+	# só a Várzea tem Kombi trazendo moleque; nos mundos de cima só chega quem sobe
+	_kombi.ativa = Estado.estagio == 1
 	_hud.aplicar_tema(prefixo)
 	_kombi.aplicar_tema(prefixo)
 	_ceu.color = COR_CEU if prefixo == "" else Color("#2f6fd0")
@@ -794,6 +907,8 @@ func _montar_estagio(e: int, chegando: Array) -> void:
 	_racha = null
 	for item: Dictionary in chegando:
 		Estado.campo.append(item)
+	for t: Variant in Estado.puxar_espera(Estado.capacidade() - Estado.campo.size()):
+		Estado.campo.append({"tier": int(t), "x": randf_range(260.0, 820.0), "y": randf_range(900.0, 1250.0)})
 	_aplicar_tema()
 	_relayout()
 	_carregar_campo()
@@ -819,22 +934,43 @@ func _subir(a: Boleiro, b: Boleiro, tier: int) -> void:
 	a.fundir_em(destino, 0.16)
 	var tw := b.fundir_em(destino, 0.16)
 	_tremer_tela(10.0)
-	var prox := GameData.estagio_do_tier(tier)
 	tw.chain().tween_callback(func() -> void:
 		a.queue_free()
 		b.queue_free()
 		_poeira(destino, true)
 		Estado.fusoes += 1
-		Estado.registrar_evento("subida", {"tier": tier, "estagio": prox})
-		_subindo = true
+		_festa_subida(tier))
+
+
+## Festa da subida e troca de time: o craque `tier` (o primeiro do estágio de cima) chega lá.
+func _festa_subida(tier: int) -> void:
+	var prox := GameData.estagio_do_tier(tier)
+	Estado.registrar_evento("subida", {"tier": tier, "estagio": prox})
+	if prox <= Estado.estagio_max:
+		# já conhece o mundo de cima: o craque sobe sozinho e o jogo continua aqui embaixo
 		Estado.registrar_descoberta(tier)
-		_subindo = false
+		var entrou := Estado.mandar_para(prox, tier)
+		var nome := GameData.nome_exibido(GameData.jogador_por_tier(tier))
+		var mundo := String(GameData.estagio(prox).get("nome", ""))
+		_flutuar("Subiu!", Vector2(540, _h * 0.42), 72, Color("#ffe14d"))
+		if entrou:
+			_aviso.mostrar("%s subiu pro %s!" % [nome, mundo], 2.6)
+		else:
+			_aviso.mostrar("%s subiu, mas o campo do %s está cheio. Ele espera no vestiário." % [nome, mundo], 3.2)
+		Juice.som("subida")
 		_atualizar_hud()
-		_subida.abrir(prox, tier, func(time: Dictionary, manteve: bool) -> void:
-			if not manteve:
-				Estado.definir_time(time)
-			Estado.registrar_evento("time_subida", {"nome": time["nome"], "manteve": manteve})
-			_trocar_estagio(prox, [{"tier": tier, "x": 540.0, "y": 1080.0}])))
+		if not _sem_save:
+			Estado.salvar()
+		return
+	_subindo = true
+	Estado.registrar_descoberta(tier)
+	_subindo = false
+	_atualizar_hud()
+	_subida.abrir(prox, tier, func(time: Dictionary, manteve: bool) -> void:
+		if not manteve:
+			Estado.definir_time(time)
+		Estado.registrar_evento("time_subida", {"nome": time["nome"], "manteve": manteve})
+		_trocar_estagio(prox, [{"tier": tier, "x": 540.0, "y": 1080.0}]))
 
 
 ## Os rivais do racha: os times do bairro na Várzea, os clubes de mentirinha no Estádio.
@@ -1876,7 +2012,7 @@ func _captura_estagio2() -> void:
 		await _esperar(0.5)
 	for b in _boleiros.duplicate():
 		_remover_boleiro(b)
-	Estado.descobertos = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+	Estado.descobertos = [1, 2, 3, 4, 5, 6, 7]
 	var topo := Estado.topo_estagio()
 	var a := _criar_boleiro(topo, Vector2(420, 1100), false)
 	var b := _criar_boleiro(topo, Vector2(640, 1100), false)
@@ -1898,13 +2034,11 @@ func _captura_estagio2() -> void:
 	print("captura: no estádio = ", Estado.estagio == 2, " | time ", Estado.meu_time["nome"], " = ", clube["nome"])
 	print("captura: craque novo no campo = ", _boleiros.size() == 1 and _boleiros[0].tier == topo + 1)
 	print("captura: a várzea continua rendendo = ", Estado.producao_fora() > 0.0)
-	# um campo de estádio com alguns boleiros e um caixote
-	Estado.descobertos.append_array([12, 13, 14])
-	for e: Array in [[12, 300, 950], [13, 760, 980], [11, 560, 1300], [14, 420, 1450]]:
+	# um campo de estádio com alguns boleiros (a Kombi só desce na Várzea)
+	Estado.descobertos.append_array([9, 10, 11, 12])
+	for e: Array in [[10, 300, 950], [11, 760, 980], [9, 560, 1300], [12, 420, 1450]]:
 		_criar_boleiro(int(e[0]), Vector2(float(e[1]), float(e[2])), false)
-	var info := Estado.sortear_caixote()
-	print("captura: caixote do estádio traz nível do estádio = ", int(info["tier"]) >= 11 and int(info["tier"]) <= 13)
-	_criar_caixote(info, Vector2(640, 1180)).ja_no_chao()
+	print("captura: a kombi não desce no estádio = ", not _kombi.ativa)
 	for bo in _boleiros:
 		bo.parar()
 	_atualizar_hud()
@@ -1931,25 +2065,130 @@ func _ponteiro_no_verde() -> void:
 var _vazamentos := 0
 
 
-## Procura rótulos visíveis cujo texto não cabe na caixa (só no modo de captura).
-func _conferir_textos(raiz: Node) -> void:
+## Confere todo texto visível na tela: (1) não pode passar da própria caixa nem no menor
+## tamanho de fonte, (2) não pode sair da tela, (3) não pode ficar por cima de outro texto.
+## Roda a cada print do modo de captura; no fim, o total vai pro log e o CI falha se > 0.
+func _conferir_textos(raiz: Node, nome: String = "") -> void:
+	var tela := get_viewport().get_visible_rect()
+	var caixas: Array[Dictionary] = []
+	# o que está atrás de uma tela cheia aberta (racha, tutorial, painel...) não aparece
+	var tampa := _camada_do_topo()
 	for n in raiz.find_children("*", "Label", true, false):
 		var l := n as Label
-		if not l.is_visible_in_tree() or l.text == "":
+		if not l.is_visible_in_tree() or l.text.strip_edges() == "" or _alfa(l) < 0.15:
 			continue
-		var fonte := l.get_theme_font("font")
-		var tam := l.get_theme_font_size("font_size")
-		var contorno := l.get_theme_constant("outline_size")
-		if l.autowrap_mode != TextServer.AUTOWRAP_OFF:
-			var alt := l.get_line_count() * l.get_line_height()
-			if alt > l.size.y + 2:
-				_vazamentos += 1
-				print("captura: texto vazando (altura) '%s' %d > %d" % [l.text, alt, int(l.size.y)])
+		var camada := _camada(l)
+		if camada < tampa:
 			continue
-		var w := fonte.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x + contorno
-		if w > l.size.x:
-			_vazamentos += 1
-			print("captura: texto vazando '%s' %d > %d" % [l.text, int(w), int(l.size.x)])
+		var tinta := _tinta_do_rotulo(l)
+		if tinta.size.x <= 0.0:
+			continue
+		if l is RotuloSeguro:
+			var rs := l as RotuloSeguro
+			rs.encaixar()
+			if rs.estourou:
+				_vazar(nome, "não cabe na caixa", l)
+				continue
+		elif l.autowrap_mode == TextServer.AUTOWRAP_OFF:
+			var fonte := l.get_theme_font("font")
+			var w := fonte.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+			if w > l.size.x + 1.0:
+				_vazar(nome, "mais largo que o rótulo", l)
+				continue
+		# só vale para o que está parado: animação de entrada pode passar da borda por um instante
+		if not tela.grow(2.0).encloses(tinta) and tela.intersects(tinta) and not l.has_meta("pode_cortar"):
+			_vazar(nome, "saindo da tela %s" % str(tinta), l)
+			continue
+		caixas.append({"l": l, "r": _tinta_do_rotulo(l, true), "c": camada})
+	for i in caixas.size():
+		for k in range(i + 1, caixas.size()):
+			if caixas[i]["c"] != caixas[k]["c"]:
+				continue
+			var a: Rect2 = caixas[i]["r"]
+			var b: Rect2 = caixas[k]["r"]
+			var inter := a.intersection(b)
+			if inter.get_area() > 0.12 * minf(a.get_area(), b.get_area()):
+				var la: Label = caixas[i]["l"]
+				var lb: Label = caixas[k]["l"]
+				if la.has_meta("pode_sobrepor") or lb.has_meta("pode_sobrepor"):
+					continue
+				_vazar(nome, "por cima de '%s'" % lb.text.left(30), la)
+
+
+## Índice do filho de _tela que contém o nó (as telas são empilhadas nessa ordem).
+func _camada(n: Node) -> int:
+	var c := n
+	while c != null and c.get_parent() != _tela:
+		c = c.get_parent()
+	return c.get_index() if c != null else -1
+
+
+## A tela cheia aberta mais de cima: o que estiver em camadas abaixo dela fica coberto.
+func _camada_do_topo() -> int:
+	var topo := -1
+	for t: Node in [_painel, _descoberta, _peneira_teste, _confirmar, _partida, _time_tela, _estagios, _testes, _subida, _tutorial]:
+		var aberta := false
+		if "ativo" in t:
+			aberta = bool(t.get("ativo"))
+		if "aberto" in t:
+			aberta = aberta or bool(t.get("aberto"))
+		if aberta and (t as CanvasItem).visible:
+			topo = maxi(topo, t.get_index())
+	return topo
+
+
+func _vazar(nome: String, motivo: String, l: Label) -> void:
+	_vazamentos += 1
+	print("captura: TEXTO VAZANDO [%s] '%s' %s (%s)" % [nome, l.text.replace("\n", " / ").left(60), motivo, l.get_path()])
+
+
+## Transparência somando a de todos os pais.
+func _alfa(n: CanvasItem) -> float:
+	var a := 1.0
+	var c: Node = n
+	while c is CanvasItem:
+		a *= (c as CanvasItem).modulate.a * (c as CanvasItem).self_modulate.a
+		c = c.get_parent()
+	return a
+
+
+## Retângulo da tinta do texto, em coordenadas da tela (sem o espaço vazio do rótulo).
+func _tinta_do_rotulo(l: Label, so_letras := false) -> Rect2:
+	var fonte := l.get_theme_font("font")
+	var tam := l.get_theme_font_size("font_size")
+	var contorno := float(l.get_theme_constant("outline_size"))
+	var larg := 0.0
+	var alt := 0.0
+	if l.autowrap_mode != TextServer.AUTOWRAP_OFF:
+		larg = l.size.x
+		alt = (l as RotuloSeguro).altura_texto(fonte, tam) if l is RotuloSeguro else l.get_line_count() * l.get_line_height()
+	else:
+		for linha in l.text.split("\n"):
+			larg = maxf(larg, fonte.get_string_size(linha, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x)
+		alt = fonte.get_height(tam) * l.text.split("\n").size()
+	var x := 0.0
+	match l.horizontal_alignment:
+		HORIZONTAL_ALIGNMENT_CENTER:
+			x = (l.size.x - larg) * 0.5
+		HORIZONTAL_ALIGNMENT_RIGHT:
+			x = l.size.x - larg
+	var y := 0.0
+	match l.vertical_alignment:
+		VERTICAL_ALIGNMENT_CENTER:
+			y = (l.size.y - alt) * 0.5
+		VERTICAL_ALIGNMENT_BOTTOM:
+			y = l.size.y - alt
+	var local := Rect2(x - contorno * 0.5, y, larg + contorno, alt).grow(-2.0)
+	if so_letras:
+		# Para ver se um texto cobre outro: só a faixa onde as letras ficam de fato
+		# (do topo das maiúsculas até um pouco abaixo da linha de base), sem a folga da fonte.
+		var topo := fonte.get_ascent(tam) - tam * 0.74
+		var baixo := fonte.get_descent(tam) - tam * 0.12
+		local = Rect2(local.position.x, local.position.y + topo, local.size.x, maxf(4.0, local.size.y - topo - baixo))
+	var xf := l.get_global_transform_with_canvas()
+	var p0 := xf * local.position
+	var p1 := xf * local.end
+	return Rect2(p0, Vector2.ZERO).expand(p1)
 
 
 func _toque_falso(p: Vector2) -> void:
@@ -1958,7 +2197,7 @@ func _toque_falso(p: Vector2) -> void:
 		ev.index = 0
 		ev.pressed = apertado
 		ev.position = p + _tela.position
-		get_viewport().push_input(ev)
+		get_viewport().push_input(ev, true)
 
 
 ## Mede o custo por quadro por `s` segundos e imprime no log da captura.
@@ -1993,7 +2232,7 @@ func _ate(cond: Callable, limite: float) -> void:
 
 
 func _print(nome: String) -> void:
-	_conferir_textos(self)
+	_conferir_textos(self, nome)
 	if DisplayServer.get_name() == "headless":
 		await get_tree().process_frame
 		return

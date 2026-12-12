@@ -133,13 +133,11 @@ func _montar_detalhe() -> void:
 	_prancheta.add_child(_d_nome)
 	var xd := DETALHE.position.x + 30
 	_d_desc = Texto.rotulo("", Texto.KALAM, 31, Color(COR_GIZ, 0.88), Vector2(xd, DETALHE.position.y + 134), Texto.Ancora.INICIO, 0, Texto.TINTA, 600.0)
-	_d_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_d_desc.size.y = 120
+	Texto.quebrar(_d_desc, 108.0)
 	_prancheta.add_child(_d_desc)
 	# o verde clarinho sumia no quadro verde (o Enzo não conseguia ler): amarelo com contorno escuro
 	_d_efeito = Texto.rotulo("", Texto.KALAM, 30, AMARELO, Vector2(xd, DETALHE.position.y + 258), Texto.Ancora.INICIO, 7, Texto.TINTA, 600.0)
-	_d_efeito.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_d_efeito.size.y = 84
+	Texto.quebrar(_d_efeito, 84.0)
 	_prancheta.add_child(_d_efeito)
 	_placa = Node2D.new()
 	_placa.position = PLACA

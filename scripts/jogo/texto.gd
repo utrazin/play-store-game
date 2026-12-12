@@ -18,7 +18,8 @@ enum Ancora { INICIO, MEIO, FIM }
 ## Cria um Label. `base` é o ponto da linha de base; `ancora` diz se o texto começa, centra ou termina nele.
 static func rotulo(texto: String, fonte: Font, tamanho: int, cor: Color, base: Vector2,
 		ancora: Ancora = Ancora.MEIO, contorno: int = 0, cor_contorno: Color = TINTA, largura: float = 800.0) -> Label:
-	var l := Label.new()
+	var l := RotuloSeguro.new()
+	l.tam_base = tamanho
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.text = texto
 	l.add_theme_font_override("font", fonte)
@@ -41,6 +42,16 @@ static func rotulo(texto: String, fonte: Font, tamanho: int, cor: Color, base: V
 	l.position.y = base.y - fonte.get_ascent(tamanho)
 	l.pivot_offset = Vector2(base.x - l.position.x, fonte.get_ascent(tamanho))
 	return l
+
+
+## Texto que quebra linha: cabe em `largura` x `altura` (a fonte diminui se precisar).
+static func quebrar(l: Label, altura: float, largura: float = -1.0) -> void:
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if largura > 0.0:
+		l.size.x = largura
+	if l is RotuloSeguro:
+		(l as RotuloSeguro).caixa_alt = altura
+	l.size.y = altura
 
 
 ## Número de cachê curto, com vírgula quando é pequeno e quebrado (2,7).

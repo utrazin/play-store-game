@@ -16,10 +16,14 @@ def main() -> int:
         falhas.append(f"esperava 30 jogadores, achei {len(jogs)}")
     if sorted(j["tier"] for j in jogs) != list(range(1, 31)):
         falhas.append("tiers não vão de 1 a 30 sem repetir")
+    faixas = json.loads((RAIZ / "data/stages.json").read_text("utf-8"))["estagios"]
+    mundo = {t: e["id"] for e in faixas for t in range(e["tiers"][0], e["tiers"][1] + 1)}
+    if sorted(mundo) != list(range(1, 31)):
+        falhas.append("os mundos não cobrem os níveis de 1 a 30 sem buraco")
     ovr_ant = 0
     for j in jogs:
         falhas += [f"{j.get('id')} sem o campo {c}" for c in CAMPOS if c not in j]
-        if j["estagio"] != (j["tier"] - 1) // 10 + 1:
+        if j["estagio"] != mundo.get(j["tier"]):
             falhas.append(f"{j['id']} no estágio errado")
         if j["ovr"] <= ovr_ant:
             falhas.append(f"OVR de {j['id']} não sobe")

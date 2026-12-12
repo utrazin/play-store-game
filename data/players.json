@@ -86,7 +86,7 @@
       },
       "indice": 31.1,
       "ovr": 62,
-      "cache_base": 2.7,
+      "cache_base": 2.6,
       "por_que_aqui": "Ídolo da torcida do Flamengo, campeão da Copa do Brasil 2006."
     },
     {
@@ -128,7 +128,7 @@
       },
       "indice": 13.1,
       "ovr": 64,
-      "cache_base": 7.29,
+      "cache_base": 6.76,
       "por_que_aqui": "Artilheiro querido em vários clubes, sem passagem marcante pela seleção."
     },
     {
@@ -175,7 +175,7 @@
       },
       "indice": 30.6,
       "ovr": 66,
-      "cache_base": 19.68,
+      "cache_base": 17.58,
       "por_que_aqui": "Saiu do banco para decidir a Libertadores de 2021."
     },
     {
@@ -221,7 +221,7 @@
       },
       "indice": 41.1,
       "ovr": 68,
-      "cache_base": 53.14,
+      "cache_base": 45.7,
       "por_que_aqui": "Muitos gols no Brasil, mas pouca seleção."
     },
     {
@@ -279,7 +279,7 @@
       "por_que_aqui": "Goleiro que ganhou Libertadores e Mundial, ídolo do Corinthians.",
       "indice": 48.2,
       "ovr": 71,
-      "cache_base": 143.49
+      "cache_base": 118.81
     },
     {
       "id": "felipe_melo",
@@ -327,12 +327,12 @@
       "por_que_aqui": "Três Libertadores e passagem pela seleção na Copa de 2010.",
       "indice": 60.9,
       "ovr": 73,
-      "cache_base": 387.42
+      "cache_base": 308.92
     },
     {
       "id": "fred",
       "tier": 8,
-      "estagio": 1,
+      "estagio": 2,
       "nome_real": "Fred",
       "nome_parodia": "Fredão",
       "posicao": "Centroavante",
@@ -384,13 +384,13 @@
       },
       "indice": 112.5,
       "ovr": 75,
-      "cache_base": 1046.04,
+      "cache_base": 803.18,
       "por_que_aqui": "Campeão brasileiro em 2010 e 2012 e da Copa das Confederações 2013."
     },
     {
       "id": "gabigol",
       "tier": 9,
-      "estagio": 1,
+      "estagio": 2,
       "nome_real": "Gabigol",
       "nome_parodia": "Gabigolaço",
       "posicao": "Centroavante",
@@ -442,13 +442,13 @@
       },
       "indice": 102.4,
       "ovr": 77,
-      "cache_base": 2824.3,
+      "cache_base": 2088.27,
       "por_que_aqui": "Decisivo em duas finais de Libertadores pelo Flamengo."
     },
     {
       "id": "hulk",
       "tier": 10,
-      "estagio": 1,
+      "estagio": 2,
       "nome_real": "Hulk",
       "nome_parodia": "Hulkão",
       "posicao": "Atacante",
@@ -500,7 +500,7 @@
       },
       "indice": 119.9,
       "ovr": 79,
-      "cache_base": 7625.6,
+      "cache_base": 5429.5,
       "por_que_aqui": "Topo da várzea: ídolo no Porto e no Atlético-MG, jogou Copa pela seleção."
     },
     {
@@ -556,7 +556,7 @@
       "por_que_aqui": "Abre o estádio: goleiro do tetra em 1994.",
       "indice": 92.2,
       "ovr": 80,
-      "cache_base": 20589.11
+      "cache_base": 14116.71
     },
     {
       "id": "adriano",
@@ -609,7 +609,7 @@
       },
       "indice": 110.6,
       "ovr": 81,
-      "cache_base": 55590.61,
+      "cache_base": 36703.44,
       "por_que_aqui": "Imperador da Inter e artilheiro da Copa América 2004."
     },
     {
@@ -667,7 +667,7 @@
       "por_que_aqui": "Um dos zagueiros mais vencedores da sua geração, campeão da Champions.",
       "indice": 111.0,
       "ovr": 82,
-      "cache_base": 150094.64
+      "cache_base": 95428.96
     },
     {
       "id": "roberto_carlos",
@@ -725,7 +725,7 @@
       },
       "indice": 178.7,
       "ovr": 83,
-      "cache_base": 405255.52,
+      "cache_base": 248115.29,
       "por_que_aqui": "Lateral campeão do mundo em 2002 e tricampeão da Champions."
     },
     {
@@ -785,13 +785,13 @@
       },
       "indice": 172.8,
       "ovr": 84,
-      "cache_base": 1094189.89,
+      "cache_base": 645099.75,
       "por_que_aqui": "Único jogador em três finais de Copa seguidas e capitão do penta."
     },
     {
       "id": "rivaldo",
       "tier": 16,
-      "estagio": 2,
+      "estagio": 3,
       "nome_real": "Rivaldo",
       "nome_parodia": "Rivalduzo",
       "posicao": "Meia-atacante",
@@ -848,13 +848,13 @@
       },
       "indice": 203.2,
       "ovr": 85,
-      "cache_base": 2954312.71,
+      "cache_base": 1677259.34,
       "por_que_aqui": "Bola de Ouro 1999 e peça-chave do penta."
     },
     {
       "id": "romario",
       "tier": 17,
-      "estagio": 2,
+      "estagio": 3,
       "nome_real": "Romário",
       "nome_parodia": "Baixinho Romarinho",
       "posicao": "Centroavante",
@@ -909,13 +909,13 @@
       },
       "indice": 237.0,
       "ovr": 86,
-      "cache_base": 7976644.31,
+      "cache_base": 4360874.29,
       "por_que_aqui": "Herói do tetra e melhor jogador da Copa de 1994."
     },
     {
       "id": "kaka",
       "tier": 18,
-      "estagio": 2,
+      "estagio": 3,
       "nome_real": "Kaká",
       "nome_parodia": "Kakazinho",
       "posicao": "Meia-atacante",
@@ -968,13 +968,13 @@
       },
       "indice": 163.8,
       "ovr": 87,
-      "cache_base": 21536939.63,
+      "cache_base": 11338273.15,
       "por_que_aqui": "Último brasileiro com Bola de Ouro, em 2007."
     },
     {
       "id": "ronaldinho",
       "tier": 19,
-      "estagio": 2,
+      "estagio": 3,
       "nome_real": "Ronaldinho Gaúcho",
       "nome_parodia": "Bruxinho Gaúcho",
       "posicao": "Meia-atacante / ponta",
@@ -1029,13 +1029,13 @@
       },
       "indice": 194.2,
       "ovr": 88,
-      "cache_base": 58149737.0,
+      "cache_base": 29479510.2,
       "por_que_aqui": "Bola de Ouro 2005 e o jogador mais mágico da sua época."
     },
     {
       "id": "zico",
       "tier": 20,
-      "estagio": 2,
+      "estagio": 3,
       "nome_real": "Zico",
       "nome_parodia": "Galinho",
       "posicao": "Meia-atacante",
@@ -1088,7 +1088,7 @@
       },
       "indice": 175.8,
       "ovr": 89,
-      "cache_base": 157004289.91,
+      "cache_base": 76646726.52,
       "por_que_aqui": "Topo do estádio: o maior ídolo do Flamengo e da geração de 1982."
     },
     {
@@ -1140,7 +1140,7 @@
       "por_que_aqui": "Abre a noite europeia: goleiro do time dos sonhos da Bola de Ouro.",
       "indice": 77.8,
       "ovr": 90,
-      "cache_base": 423911582.75
+      "cache_base": 199281488.95
     },
     {
       "id": "maldini",
@@ -1197,7 +1197,7 @@
       "por_que_aqui": "Zagueiro do time dos sonhos da Bola de Ouro, cinco Champions.",
       "indice": 163.3,
       "ovr": 91,
-      "cache_base": 1144561273.43
+      "cache_base": 518131871.28
     },
     {
       "id": "zidane",
@@ -1255,13 +1255,13 @@
       },
       "indice": 189.5,
       "ovr": 92,
-      "cache_base": 3090315438.26,
+      "cache_base": 1347142865.32,
       "por_que_aqui": "Bola de Ouro 1998 e campeão do mundo com a França."
     },
     {
       "id": "beckenbauer",
       "tier": 24,
-      "estagio": 3,
+      "estagio": 4,
       "nome_real": "Beckenbauer",
       "nome_parodia": "Kaiserzão",
       "posicao": "Líbero",
@@ -1314,13 +1314,13 @@
       },
       "indice": 220.0,
       "ovr": 93,
-      "cache_base": 8343851683.31,
+      "cache_base": 3502571449.82,
       "por_que_aqui": "Campeão do mundo como jogador e como técnico, duas Bolas de Ouro."
     },
     {
       "id": "cruyff",
       "tier": 25,
-      "estagio": 3,
+      "estagio": 4,
       "nome_real": "Cruyff",
       "nome_parodia": "Cruijffinho",
       "posicao": "Atacante / meia",
@@ -1370,13 +1370,13 @@
       },
       "indice": 234.2,
       "ovr": 94,
-      "cache_base": 22528399544.94,
+      "cache_base": 9106685769.54,
       "por_que_aqui": "Três Bolas de Ouro e criador do futebol total."
     },
     {
       "id": "ronaldo",
       "tier": 26,
-      "estagio": 3,
+      "estagio": 4,
       "nome_real": "Ronaldo Fenômeno",
       "nome_parodia": "Fenomenão",
       "posicao": "Centroavante",
@@ -1435,13 +1435,13 @@
       },
       "indice": 284.6,
       "ovr": 95,
-      "cache_base": 60826678771.34,
+      "cache_base": 23677383000.8,
       "por_que_aqui": "O Fenômeno: duas Copas, duas Bolas de Ouro."
     },
     {
       "id": "maradona",
       "tier": 27,
-      "estagio": 3,
+      "estagio": 4,
       "nome_real": "Maradona",
       "nome_parodia": "Pibe Dieguito",
       "posicao": "Meia-atacante",
@@ -1491,13 +1491,13 @@
       },
       "indice": 206.9,
       "ovr": 96,
-      "cache_base": 164232032682.61,
+      "cache_base": 61561195802.07,
       "por_que_aqui": "Ganhou a Copa de 1986 quase sozinho."
     },
     {
       "id": "cristiano_ronaldo",
       "tier": 28,
-      "estagio": 3,
+      "estagio": 4,
       "nome_real": "Cristiano Ronaldo",
       "nome_parodia": "Cristiano Siuuu",
       "posicao": "Atacante",
@@ -1548,13 +1548,13 @@
       },
       "indice": 508.1,
       "ovr": 97,
-      "cache_base": 443426488243.04,
+      "cache_base": 160059109085.39,
       "por_que_aqui": "Maior artilheiro da história, cinco Champions."
     },
     {
       "id": "messi",
       "tier": 29,
-      "estagio": 3,
+      "estagio": 4,
       "nome_real": "Messi",
       "nome_parodia": "Pulguinha",
       "posicao": "Atacante",
@@ -1609,13 +1609,13 @@
       },
       "indice": 666.2,
       "ovr": 98,
-      "cache_base": 1197251518256.2,
+      "cache_base": 416153683622.0,
       "por_que_aqui": "Oito Bolas de Ouro e campeão do mundo em 2022."
     },
     {
       "id": "pele",
       "tier": 30,
-      "estagio": 3,
+      "estagio": 4,
       "nome_real": "Pelé",
       "nome_parodia": "Edsinho, o Rei",
       "posicao": "Atacante",
@@ -1670,7 +1670,7 @@
       },
       "indice": 468.2,
       "ovr": 99,
-      "cache_base": 3232579099291.75,
+      "cache_base": 1081999577417.21,
       "por_que_aqui": "Fim da escada por regra: o Rei, três Copas do Mundo."
     }
   ]

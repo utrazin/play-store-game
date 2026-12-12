@@ -1,8 +1,73 @@
 {
-  "_sobre": "Estágios do jogo. Cenários e nomes são fictícios: nada de marcas, estádios reais ou escudos. 'pronto' = já dá para jogar (o estágio 3 ainda não tem arte). 'arte' = prefixo dos sprites do estágio.",
+  "_sobre": "Mundos do jogo (plano novo, 12/12). Só a Várzea tem Kombi; nos outros só chega quem sobe do mundo de baixo ou é contratado. Cenários e nomes são fictícios. 'pronto' = já dá para jogar. 'arte' = prefixo dos sprites.",
   "estagios": [
-    {"id": 1, "nome": "Várzea", "tiers": [1, 10], "paleta": {"primaria": "#c4622d", "secundaria": "#f29e4c", "destaque": "#2b1b10"}, "particula_merge": "poeira", "pronto": true, "arte": "", "placa": "VÁRZEA"},
-    {"id": 2, "nome": "Estádio brasileiro", "tiers": [11, 20], "paleta": {"primaria": "#009b3a", "secundaria": "#fedf00", "destaque": "#002776"}, "particula_merge": "papel_picado", "pronto": true, "arte": "estadio/", "placa": "ESTÁDIO"},
-    {"id": 3, "nome": "Noite europeia", "tiers": [21, 30], "paleta": {"primaria": "#0b1a3a", "secundaria": "#d4af37", "destaque": "#e8eefc"}, "particula_merge": "fogos", "pronto": false, "arte": "", "placa": "NOITE EUROPEIA"}
+    {
+      "id": 1,
+      "nome": "Várzea",
+      "tiers": [
+        1,
+        7
+      ],
+      "paleta": {
+        "primaria": "#c4622d",
+        "secundaria": "#f29e4c",
+        "destaque": "#2b1b10"
+      },
+      "particula_merge": "poeira",
+      "pronto": true,
+      "arte": "",
+      "placa": "VÁRZEA"
+    },
+    {
+      "id": 2,
+      "nome": "Estádio brasileiro",
+      "tiers": [
+        8,
+        15
+      ],
+      "paleta": {
+        "primaria": "#009b3a",
+        "secundaria": "#fedf00",
+        "destaque": "#002776"
+      },
+      "particula_merge": "papel_picado",
+      "pronto": true,
+      "arte": "estadio/",
+      "placa": "ESTÁDIO"
+    },
+    {
+      "id": 3,
+      "nome": "Noite europeia",
+      "tiers": [
+        16,
+        23
+      ],
+      "paleta": {
+        "primaria": "#0b1a3a",
+        "secundaria": "#d4af37",
+        "destaque": "#e8eefc"
+      },
+      "particula_merge": "fogos",
+      "pronto": false,
+      "arte": "",
+      "placa": "NOITE EUROPEIA"
+    },
+    {
+      "id": 4,
+      "nome": "Final da Copa",
+      "tiers": [
+        24,
+        30
+      ],
+      "paleta": {
+        "primaria": "#0f7a3a",
+        "secundaria": "#f5c518",
+        "destaque": "#0b2a6b"
+      },
+      "particula_merge": "papel_picado",
+      "pronto": false,
+      "arte": "",
+      "placa": "FINAL DA COPA"
+    }
   ]
 }

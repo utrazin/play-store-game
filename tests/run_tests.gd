@@ -47,12 +47,17 @@ func _testar_jogadores() -> void:
 	var tiers := {}
 	var ovr_anterior := 0
 	jogs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["tier"]) < int(b["tier"]))
+	var faixas: Array = _ler("res://data/stages.json").get("estagios", [])
 	for j: Dictionary in jogs:
 		var t := int(j["tier"])
 		tiers[t] = true
 		for campo: String in ["id", "estagio", "nome_real", "nome_parodia", "posicao", "nacionalidade", "ovr", "stats", "fontes", "frase_figurinha", "cache_base", "paleta"]:
 			_checar(j.has(campo), "%s tem o campo %s" % [j.get("id", "?"), campo])
-		_checar(int(j["estagio"]) == int((t - 1) / 10) + 1, "%s está no estágio certo" % j["id"])
+		var certo := 0
+		for e: Dictionary in faixas:
+			if t >= int(e["tiers"][0]) and t <= int(e["tiers"][1]):
+				certo = int(e["id"])
+		_checar(int(j["estagio"]) == certo, "%s está no estágio certo" % j["id"])
 		_checar(int(j["ovr"]) > ovr_anterior, "OVR de %s sobe em relação ao anterior" % j["id"])
 		ovr_anterior = int(j["ovr"])
 	_checar(tiers.size() == 30, "tiers de 1 a 30 sem repetir")
@@ -172,24 +177,39 @@ func _testar_save() -> void:
 	_checar(int(b.peneira) == 12 and int(b.sem_sorte) == 4, "save guarda a Peneira e a garantia")
 	_checar(int(b.trofeus) == 3, "save guarda os troféus")
 	_checar(is_equal_approx(float(b.poderes.get("dobro", 0.0)), 5.0), "save guarda os poderes ativos")
-	# a economia mudou na rodada 5: save da versão 1 recomeça do zero
+	# o jogo foi refeito (versão 4): qualquer save antigo recomeça do zero
 	_checar(Est.migrar({"moedas": 10}).is_empty(), "save sem versão é descartado")
 	_checar(Est.migrar({"versao": 1, "moedas": 10}).is_empty(), "save da versão 1 é descartado")
-	# estágios: o campo de cada um é guardado, e o save da versão 2 (só Várzea) continua valendo
+	_checar(Est.migrar({"versao": 3, "moedas": 10, "estagio": 2}).is_empty(), "save da versão 3 (jogo antigo) é descartado")
+	_checar(int(Est.migrar(a.serializar()).get("versao", 0)) == 4, "save novo está na versão 4")
+	# estágios: o campo de cada um é guardado
 	a.estagio = 2
 	a.estagio_max = 2
-	a.campos = {"1": [{"tier": 9, "x": 400.0, "y": 1000.0}]}
+	a.campos = {"1": [{"tier": 6, "x": 400.0, "y": 1000.0}]}
+	a.espera = {"2": [9, 10]}
 	var c: Node = Est.new()
 	c.desserializar(Est.migrar(JSON.parse_string(JSON.stringify(a.serializar()))))
 	_checar(int(c.estagio) == 2 and int(c.estagio_max) == 2, "save guarda o estágio")
-	_checar((c.campos.get("1", []) as Array).size() == 1 and int(c.campos["1"][0]["tier"]) == 9, "save guarda o campo da Várzea enquanto está no Estádio")
-	var v2: Dictionary = Est.migrar({"versao": 2, "moedas": 10, "campo": [{"tier": 5, "x": 1.0, "y": 2.0}]})
-	_checar(int(v2.get("versao", 0)) == 3 and int(v2.get("estagio", 0)) == 1, "save da versão 2 vira estágio 1")
-	c.desserializar(v2)
-	_checar(int(c.estagio) == 1 and c.campo.size() == 1 and c.campos.is_empty(), "save da versão 2 mantém o campo")
+	_checar((c.campos.get("1", []) as Array).size() == 1 and int(c.campos["1"][0]["tier"]) == 6, "save guarda o campo da Várzea enquanto está no Estádio")
+	_checar(str(c.espera.get("2", [])) == "[9, 10]", "save guarda quem espera no vestiário")
+	# quem sobe de novo vai direto para o mundo de cima, e espera no vestiário se o campo estiver cheio
+	var d: Node = Est.new()
+	d.estagio = 1
+	_checar(d.mandar_para(2, 8), "subida vai para o campo do Estádio")
+	_checar((d.campos.get("2", []) as Array).size() == 1 and int(d.campos["2"][0]["tier"]) == 8, "o craque que subiu está no campo do Estádio")
+	var cheio: Array = []
+	for k in d.capacidade():
+		cheio.append({"tier": 8, "x": 0.0, "y": 0.0})
+	d.campos["2"] = cheio
+	_checar(not d.mandar_para(2, 9), "com o campo cheio, quem sobe espera")
+	_checar(str(d.espera.get("2", [])) == "[9]", "quem espera fica guardado no vestiário do Estádio")
+	d.estagio = 2
+	_checar(str(d.puxar_espera(0)) == "[]", "sem vaga ninguém sai do vestiário")
+	_checar(str(d.puxar_espera(3)) == "[9]" and (d.espera.get("2", []) as Array).is_empty(), "com vaga quem espera entra em campo")
 	a.free()
 	b.free()
 	c.free()
+	d.free()
 
 
 func _testar_caixote() -> void:
@@ -592,27 +612,29 @@ func _testar_cachorro() -> void:
 
 func _testar_estagios() -> void:
 	var est: Array = _ler("res://data/stages.json").get("estagios", [])
-	_checar(est.size() == 3, "são 3 estágios")
+	_checar(est.size() == 4, "são 4 mundos, da Várzea à Final da Copa")
 	var ant := 0
 	for e: Dictionary in est:
 		var t: Array = e["tiers"]
 		_checar(int(t[0]) == ant + 1, "estágio %d começa logo depois do anterior" % int(e["id"]))
 		ant = int(t[1])
 	_checar(bool(est[0].get("pronto", false)) and bool(est[1].get("pronto", false)), "Várzea e Estádio estão prontos")
-	_checar(not bool(est[2].get("pronto", true)), "Noite europeia ainda não está pronta")
+	_checar(est.size() == 4 and not bool(est[2].get("pronto", true)) and not bool(est[3].get("pronto", true)), "Noite europeia e Final da Copa ainda não estão prontas")
+	_checar(est.size() == 4 and int(est[3]["tiers"][1]) == 30, "a Final da Copa termina no Rei")
+	_checar(est.size() == 4 and int(est[0]["tiers"][1]) == 7 and int(est[1]["tiers"][1]) == 15, "Várzea vai até o 7 e o Estádio até o 15")
 	# o caixote e a Peneira do Estádio ficam dentro do Estádio
 	for i in 30:
-		var r := Economia.tier_caixote(15, randf(), 0.3, 0.1, 0, 12, 11)
-		_checar(int(r[0]) >= 11 and int(r[0]) <= 14, "caixote do Estádio traz nível do Estádio")
-	_checar(int(Economia.tier_caixote(12, 0.001, 0.5, 0.5, 0, 12, 11)[0]) == 11, "no começo do Estádio o caixote traz o primeiro de lá")
-	_checar(Economia.tier_peneira(12, 0.0, 5, 3, [0.5, 0.3, 0.2], 11) == 11, "Peneira do Estádio não desce para a Várzea")
+		var r := Economia.tier_caixote(13, randf(), 0.3, 0.1, 0, 12, 8)
+		_checar(int(r[0]) >= 8 and int(r[0]) <= 12, "caixote do Estádio traz nível do Estádio")
+	_checar(int(Economia.tier_caixote(9, 0.001, 0.5, 0.5, 0, 12, 8)[0]) == 8, "no começo do Estádio o caixote traz o primeiro de lá")
+	_checar(Economia.tier_peneira(9, 0.0, 5, 3, [0.5, 0.3, 0.2], 8) == 8, "Peneira do Estádio não desce para a Várzea")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	var e2: Array[int] = Peneira.escada(16, rng, 5, 7, 11)
-	_checar(e2[0] >= 11 and e2[e2.size() - 1] == 16, "escada da Peneira do Estádio fica no Estádio")
+	var e2: Array[int] = Peneira.escada(14, rng, 5, 7, 8)
+	_checar(e2[0] >= 8 and e2[e2.size() - 1] == 14, "escada da Peneira do Estádio fica no Estádio")
 	# juntar dois do topo
-	_checar(Economia.tier_da_fusao(10, 10, 11) == 11, "dois do topo da Várzea sobem para o Estádio")
-	_checar(Economia.tier_da_fusao(20, 20, 20) == -1, "topo do Estádio não sobe enquanto a Noite europeia não chega")
+	_checar(Economia.tier_da_fusao(7, 7, 8) == 8, "dois do topo da Várzea sobem para o Estádio")
+	_checar(Economia.tier_da_fusao(15, 15, 15) == -1, "topo do Estádio não sobe enquanto a Noite europeia não chega")
 	# clubes de mentirinha
 	var clubes: Array = _ler("res://data/clubes.json").get("estagio_2", [])
 	_checar(clubes.size() == 20, "são 20 clubes na Série A (achei %d)" % clubes.size())

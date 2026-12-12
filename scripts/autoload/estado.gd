@@ -10,7 +10,7 @@ signal poderes_mudaram
 signal time_mudou
 signal estagio_mudou
 
-const VERSAO_SAVE := 3
+const VERSAO_SAVE := 4
 const ARQ_SAVE := "user://save.json"
 
 var moedas: float = 0.0
@@ -24,6 +24,8 @@ var estagio: int = 1
 var estagio_max: int = 1
 ## O campo de cada estágio que não está na tela ("1" -> [...]). Eles continuam rendendo.
 var campos: Dictionary = {}
+## Quem subiu para um mundo que estava com o campo cheio: "2" -> [tier, ...]. Entra quando abrir vaga.
+var espera: Dictionary = {}
 var spawn_progresso: float = 0.0
 var toques_kombi: int = 0
 var fusoes: int = 0
@@ -156,6 +158,37 @@ func trocar_estagio(e: int) -> void:
 	campo = (campos.get(str(e), []) as Array).duplicate(true)
 	campos.erase(str(e))
 	estagio_mudou.emit()
+
+
+## Manda um boleiro que subiu para o campo do mundo `e`, sem trocar de tela.
+## Se o campo de lá está cheio, ele espera no vestiário e entra quando abrir vaga.
+## Devolve true se já entrou em campo.
+func mandar_para(e: int, tier: int) -> bool:
+	var k := str(e)
+	var lista: Array = campos.get(k, [])
+	if lista.size() < capacidade():
+		lista.append({"tier": tier, "x": randf_range(260.0, 820.0), "y": randf_range(900.0, 1250.0)})
+		campos[k] = lista
+		return true
+	var esp: Array = espera.get(k, [])
+	esp.append(tier)
+	espera[k] = esp
+	return false
+
+
+## Tira da espera do mundo na tela quem cabe em campo. Devolve os tiers que entraram.
+func puxar_espera(vagas: int) -> Array:
+	var k := str(estagio)
+	var esp: Array = espera.get(k, [])
+	var entram: Array = []
+	while vagas > 0 and not esp.is_empty():
+		entram.append(int(esp.pop_front()))
+		vagas -= 1
+	if esp.is_empty():
+		espera.erase(k)
+	else:
+		espera[k] = esp
+	return entram
 
 
 ## Cachê por segundo dos estágios que não estão na tela (quem fica lá continua jogando).
@@ -387,6 +420,7 @@ func serializar() -> Dictionary:
 		"estagio": estagio,
 		"estagio_max": estagio_max,
 		"campos": campos.duplicate(true),
+		"espera": espera.duplicate(true),
 		"spawn_progresso": spawn_progresso,
 		"toques_kombi": toques_kombi,
 		"fusoes": fusoes,
@@ -425,6 +459,14 @@ func desserializar(d: Dictionary) -> void:
 		for k: Variant in cs:
 			if int(str(k)) != estagio:
 				campos[str(int(str(k)))] = _ler_campo(cs[k])
+	espera = {}
+	var es: Variant = d.get("espera", {})
+	if es is Dictionary:
+		for k: Variant in es:
+			var l: Array = []
+			for t: Variant in es[k]:
+				l.append(int(t))
+			espera[str(int(str(k)))] = l
 	spawn_progresso = float(d.get("spawn_progresso", 0.0))
 	toques_kombi = int(d.get("toques_kombi", 0))
 	fusoes = int(d.get("fusoes", 0))
@@ -482,7 +524,8 @@ func _ler_campo(lista: Variant) -> Array:
 ## A versão 2 só tinha a Várzea: o campo dela vira o campo do estágio 1.
 static func migrar(d: Dictionary) -> Dictionary:
 	var v := int(d.get("versao", 0))
-	if v < 2:
+	# versão 4 (plano novo): 4 mundos com outras faixas de nível; o jogo de antes recomeça
+	if v < 4:
 		return {}
 	if v < 3:
 		var n := d.duplicate(true)
@@ -552,6 +595,7 @@ func novo_jogo() -> void:
 	estagio = 1
 	estagio_max = 1
 	campos = {}
+	espera = {}
 	spawn_progresso = float(GameData.bal("spawn_progresso_inicial", 0.7))
 	toques_kombi = 0
 	fusoes = 0

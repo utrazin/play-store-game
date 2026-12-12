@@ -14,7 +14,8 @@ func _ready() -> void:
 	_fita = GameData.sprite("fita")
 	_fita.offset = -Vector2(300, 52)
 	add_child(_fita)
-	_rotulo = Label.new()
+	_rotulo = RotuloSeguro.new()
+	_rotulo.tam_base = 36
 	_rotulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rotulo.add_theme_font_override("font", FONTE)
 	_rotulo.add_theme_font_size_override("font_size", 36)
@@ -23,7 +24,7 @@ func _ready() -> void:
 	_rotulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_rotulo.size = Vector2(560, 90)
 	_rotulo.position = Vector2(-280, -47)
-	_rotulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Texto.quebrar(_rotulo, 90.0)
 	add_child(_rotulo)
 
 
