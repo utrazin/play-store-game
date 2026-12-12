@@ -69,6 +69,7 @@ func _process(delta: float) -> void:
 
 func _montar() -> void:
 	for c in _conteudo.get_children():
+		_conteudo.remove_child(c)
 		c.queue_free()
 	_botoes.clear()
 	_cartoes.clear()
@@ -103,7 +104,8 @@ func _montar() -> void:
 		var tem := Skins.tem(Estado.skins, s)
 		var usando := String(s["id"]) == em_uso
 		_cartoes.append({"r": r, "skin": s, "usando": usando, "tem": tem})
-		_rot(String(s["nome"]), Texto.BOWLBY, 30, Texto.TINTA, Vector2(r.position.x + 290, r.position.y + 52), 0, 270.0)
+		var l_nome := _rot(String(s["nome"]), Texto.BOWLBY, 30, Texto.TINTA, Vector2(r.position.x + 295, r.position.y + 50), 0, 250.0)
+		Texto.quebrar(l_nome, 72.0)
 		var rb := Rect2(r.position.x + 170, r.position.y + 96, 250, 96)
 		if usando:
 			_rot("EM USO", Texto.BOWLBY, 36, Color("#1a6b2a"), rb.get_center() + Vector2(0, 14), 0, 240.0)

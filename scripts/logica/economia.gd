@@ -183,10 +183,16 @@ static func _tres(v: float) -> String:
 	return ("%.2f" % (floorf(v * 100.0) / 100.0)).replace(".", ",")
 
 
+## Ajustes > Números: "cientifico" troca "1,23 mi" por "1,23e6" (para quem prefere).
+static var cientifico := false
+
+
 ## Número curto para fita, moeda voando e preço: até 9.999 inteiro, depois "12,4 mil", "1,24 mi".
 static func curto(v: float) -> String:
 	if v < 10000.0:
 		return milhar(v)
+	if cientifico:
+		return _cientifico(v)
 	var e := int(floorf(log(v) / log(1000.0)))
 	e = clampi(e, 1, SUFIXOS.size() - 1)
 	return "%s %s" % [_tres(v / pow(1000.0, e)), SUFIXOS[e]]
@@ -197,9 +203,17 @@ static func curto(v: float) -> String:
 static func placar(v: float) -> Dictionary:
 	if v < 1000000.0:
 		return {"digitos": milhar(v), "sufixo": ""}
+	if cientifico:
+		var ex := int(floorf(log(v) / log(10.0)))
+		return {"digitos": _tres(v / pow(10.0, ex)), "sufixo": "e%d" % ex}
 	var e := int(floorf(log(v) / log(1000.0)))
 	e = clampi(e, 2, SUFIXOS.size() - 1)
 	return {"digitos": _tres(v / pow(1000.0, e)), "sufixo": SUFIXOS[e]}
+
+
+static func _cientifico(v: float) -> String:
+	var ex := int(floorf(log(v) / log(10.0)))
+	return "%se%d" % [_tres(v / pow(10.0, ex)), ex]
 
 
 ## Segundos com uma casa e vírgula: 3.72 -> "3,7 s".

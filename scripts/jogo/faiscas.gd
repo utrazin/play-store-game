@@ -23,8 +23,10 @@ var _t := 0.0
 
 
 static func soltar(pai: Node, pos: Vector2, tipo_: Tipo, n: int = 18, forca_: float = 1.0, cor_: Color = Color("#ffe14d")) -> Faiscas:
-	if pai == null or not Juice.cabe_efeito():
+	if pai == null or not Juice.cabe_efeito() or Juice.particulas <= 0:
 		return null
+	if Juice.particulas == 1:
+		n = maxi(3, n / 2)
 	var f := Faiscas.new()
 	f.tipo = tipo_
 	f.quantos = n

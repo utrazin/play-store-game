@@ -24,6 +24,9 @@ const MAX_EFEITOS := 14
 
 var som_ligado := true
 var vibrar_ligado := true
+var musica_ligada := true
+## Ajustes > Efeitos: 2 alto, 1 baixo (metade das faíscas), 0 desligado.
+var particulas := 2
 ## Nó que treme com Juice.tremer() (a tela do jogo). A cena principal põe aqui.
 var alvo_tremor: Node2D
 var efeitos_vivos := 0
@@ -132,6 +135,14 @@ func parar_som(nome: String) -> void:
 # ------------------------------------------------------------------ vibração
 
 ## Vibra o celular. `forca` de 0 a 1. Toques seguidos muito perto viram um só.
+## Liga e desliga som, música, vibração e efeitos pelo que está nos Ajustes.
+func aplicar_opcoes(o: Dictionary) -> void:
+	som_ligado = bool(o.get("sons", true))
+	vibrar_ligado = bool(o.get("vibrar", true))
+	musica_ligada = bool(o.get("musica", true))
+	particulas = int(o.get("efeitos", 2))
+
+
 func vibrar(ms: int, forca: float = 0.5) -> void:
 	if not vibrar_ligado:
 		return

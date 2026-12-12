@@ -52,6 +52,8 @@ var _contratar: ContratarTela
 var _volta: VoltaTela
 var _quadro: QuadroTela
 var _vestiario: VestiarioTela
+var _ajustes: AjustesTela
+var _almanaque: AlmanaqueTela
 var _t_laterais := 0.0
 ## Cachê da última volta (para o x3 da tela "Enquanto você tava fora").
 var _ganho_volta := 0.0
@@ -219,6 +221,14 @@ func _montar() -> void:
 	_vestiario.mudou.connect(_ao_mudar_skin)
 	_vestiario.quer_time.connect(func() -> void: _abrir_time(false, true))
 	_tela.add_child(_vestiario)
+	_almanaque = AlmanaqueTela.new()
+	_tela.add_child(_almanaque)
+	_ajustes = AjustesTela.new()
+	_ajustes.versao = "versão %s  ·  %s" % [String(ProjectSettings.get_setting("application/config/version", "dev")), OS.get_name()]
+	_ajustes.pediu.connect(_ao_pedir_ajuste)
+	_tela.add_child(_ajustes)
+	Estado.opcoes_mudaram.connect(_aplicar_opcoes)
+	_aplicar_opcoes(false)
 	_volta = VoltaTela.new()
 	_volta.preco_x3 = int(GameData.retorno.get("volta_x3_figurinhas", 15))
 	_volta.escolheu.connect(_ao_escolher_volta)
@@ -282,6 +292,8 @@ func _relayout() -> void:
 	_contratar.area_tela = _descoberta.area_tela
 	_quadro.area_tela = _descoberta.area_tela
 	_vestiario.area_tela = _descoberta.area_tela
+	_almanaque.area_tela = _descoberta.area_tela
+	_ajustes.area_tela = _descoberta.area_tela
 	_volta.area_tela = _descoberta.area_tela
 	_testes.area_tela = _descoberta.area_tela
 	_subida.area_tela = _descoberta.area_tela
@@ -642,6 +654,12 @@ func _ao_tocar(p: Vector2) -> void:
 	if _vestiario.ativo:
 		_vestiario.tocar(p)
 		return
+	if _almanaque.ativo:
+		_almanaque.tocar(p)
+		return
+	if _ajustes.ativo:
+		_ajustes.tocar(p)
+		return
 	if _testes.ativo:
 		_testes.tocar(p)
 		return
@@ -725,7 +743,7 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
-	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo or _vestiario.ativo or _embaixadinha.ativo:
+	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo or _vestiario.ativo or _almanaque.ativo or _ajustes.ativo or _embaixadinha.ativo:
 		return
 	if _racha_tela.ativo:
 		_racha_tela.arrastar(p)
@@ -761,6 +779,12 @@ func _ao_soltar(p: Vector2) -> void:
 		return
 	if _vestiario.ativo:
 		_vestiario.soltar(p)
+		return
+	if _almanaque.ativo:
+		_almanaque.soltar(p)
+		return
+	if _ajustes.ativo:
+		_ajustes.soltar(p)
 		return
 	if _testes.ativo:
 		_testes.soltar(p)
@@ -877,7 +901,7 @@ func _apertar_botao(id: String) -> void:
 		"vestiario":
 			_vestiario.abrir()
 		"album":
-			_aviso.mostrar("O álbum de figurinhas chega numa próxima etapa.")
+			_almanaque.abrir()
 		"torcida":
 			var falta := Estado.torcida_falta()
 			if falta > 0:
@@ -889,13 +913,7 @@ func _apertar_botao(id: String) -> void:
 		"presente", "missoes", "conquistas":
 			_quadro.abrir(id)
 		"ajustes":
-			_confirmar.perguntar_relatorio(func(sim: bool) -> void:
-				if sim:
-					_copiar_relatorio()
-				elif _confirmar.ultimo == "nao":
-					_abrir_time(false)
-				elif _confirmar.ultimo == "teste":
-					_testes.abrir(_teste))
+			_ajustes.abrir()
 
 
 # ------------------------------------------------------------------ modo teste
@@ -1178,6 +1196,28 @@ func _abrir_time(primeira: bool, volta_vestiario: bool = false) -> void:
 			_aviso.mostrar("%s em campo!" % String(Estado.meu_time["nome"]), 2.6)
 		if volta_vestiario:
 			_vestiario.abrir())
+
+
+## Botões da aba Sobre dos Ajustes.
+func _ao_pedir_ajuste(acao: String) -> void:
+	match acao:
+		"meu_time":
+			_abrir_time(false)
+		"relatorio":
+			_copiar_relatorio()
+		"teste":
+			_testes.abrir(_teste)
+
+
+## Opções dos Ajustes valendo: som, música, vibração, efeitos e jeito de escrever número.
+func _aplicar_opcoes(salvar: bool = true) -> void:
+	Juice.aplicar_opcoes(Estado.opcoes)
+	var cient := String(Estado.opcoes.get("numeros", "curto")) == "cientifico"
+	if cient != Economia.cientifico:
+		Economia.cientifico = cient
+		_hud.atualizar_placar(Estado.moedas)
+	if salvar and not _sem_save:
+		Estado.salvar()
 
 
 ## Comprou ou trocou skin no Vestiário: a tela inteira já muda (Kombi, bola, campo, camisa).
@@ -2233,14 +2273,8 @@ func _rodar_captura() -> void:
 	_largar(_dedo_pos)
 	await _esperar(0.3)
 	print("captura: soltar na lataria não pede dispensa = ", not _confirmar.ativo)
-	# relatório pelos Ajustes
-	_apertar_botao("ajustes")
-	await _esperar(0.5)
-	await _print("12_ajustes")
-	_confirmar.soltar(Vector2.ZERO)
-	_confirmar._responder(true)
-	await _esperar(0.3)
-	print("captura: relatório tem linhas = ", DisplayServer.clipboard_get().count("\n"))
+	# Ajustes: as três abas, as opções valendo de verdade e o relatório pelo Sobre
+	await _captura_ajustes()
 	# Peneira: a embaixadinha do Seu Zé (12 toques, com a letra no 10º, e deixa cair)
 	var cp := {"tier": 3, "peneira": true, "sorte": 0}
 	Estado.fila.append(cp)
@@ -2333,7 +2367,7 @@ func _rodar_captura() -> void:
 	var diag := "dedo %d | moleque_em %d | prancheta %s | lateral '%s' | topo %d | ponto %s | moeda %s | bolinha %s | figurinhas %s | ocupado %d | em_teste %s | painel %s" % [_dedo, _meio_fio.moleque_em(ponto_mf),
 		str(_hud.na_prancheta(ponto_mf)), _hud.lateral_em(ponto_mf), _camada_do_topo(), str(ponto_mf), str(moeda_no_ponto), str(bolinha_no_ponto),
 		str(_hud.figurinhas.area().has_point(ponto_mf)), _ocupado(), str(Estado.fila[0].get("em_teste", false)), str(_painel.aberto)]
-	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _vestiario, _testes, _time_tela, _racha_tela, _descoberta, _confirmar, _embaixadinha]:
+	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _vestiario, _almanaque, _ajustes, _testes, _time_tela, _racha_tela, _descoberta, _confirmar, _embaixadinha]:
 		if "ativo" in t and bool(t.get("ativo")):
 			diag += " | ATIVO " + String(t.name) + " " + t.get_script().resource_path.get_file()
 	var entrou_antes := int(Estado.contagem.get("entrou_em_campo", 0))
@@ -2490,6 +2524,60 @@ func _camada(n: Node) -> int:
 
 
 ## Etapa 6: a volta depois de 3 h, o presente, as missões, o baú e as conquistas.
+## Captura dos Ajustes e do Almanaque.
+func _captura_ajustes() -> void:
+	_apertar_botao("ajustes")
+	await _esperar(0.5)
+	print("captura: ajustes abriram = ", _ajustes.ativo and _ajustes.aba == "opcoes")
+	await _print("12_ajustes")
+	_conferir_textos(_ajustes)
+	_ajustes.acionar("opcao_sons")
+	var som_off := not Juice.som_ligado
+	_ajustes.acionar("opcao_sons")
+	_ajustes.acionar("opcao_efeitos")
+	var efeitos := Juice.particulas
+	_ajustes.acionar("opcao_efeitos")
+	_ajustes.acionar("opcao_efeitos")
+	_ajustes.acionar("opcao_numeros")
+	var cient := Economia.curto(1234567.0)
+	await _print("12b_ajustes_cientifico")
+	_ajustes.acionar("opcao_numeros")
+	print("captura: opções valem = ", som_off and Juice.som_ligado and efeitos == 1 and Juice.particulas == 2 and cient == "1,23e6" and Economia.curto(1234567.0) == "1,23 mi",
+		" | ", cient, " | efeitos ", efeitos)
+	_ajustes.acionar("aba_numeros")
+	await _esperar(0.3)
+	await _print("12c_ajustes_numeros")
+	_conferir_textos(_ajustes)
+	print("captura: estatísticas = ", AjustesTela.estatisticas().size() >= 12, " | ", AjustesTela.estatisticas().slice(0, 4))
+	_ajustes.acionar("aba_sobre")
+	await _esperar(0.3)
+	await _print("12d_ajustes_sobre")
+	_conferir_textos(_ajustes)
+	_ajustes.acionar("relatorio")
+	await _esperar(0.3)
+	print("captura: relatório tem linhas = ", DisplayServer.clipboard_get().count("\n"), " | ajustes fecharam ", not _ajustes.ativo)
+	_ajustes.aba = "opcoes"
+	# Almanaque: grade do mundo, ficha de um descoberto e as sombras
+	_apertar_botao("album")
+	await _esperar(0.4)
+	print("captura: almanaque abriu = ", _almanaque.ativo)
+	await _print("26a_almanaque")
+	_conferir_textos(_almanaque)
+	var t := Estado.descobertos[Estado.descobertos.size() - 1]
+	_almanaque.acionar("ficha_%d" % t)
+	await _esperar(0.3)
+	print("captura: ficha do nível ", t, " = ", _almanaque.ficha == t, " | valor ", Texto.dinheiro(AlmanaqueTela.valor(t)))
+	await _print("26b_almanaque_ficha")
+	_conferir_textos(_almanaque)
+	_almanaque.acionar("voltar")
+	_almanaque.acionar("mundo_4")
+	await _esperar(0.3)
+	await _print("26c_almanaque_copa")
+	_conferir_textos(_almanaque)
+	_almanaque.acionar("voltar")
+	print("captura: almanaque fechou = ", not _almanaque.ativo)
+
+
 ## Captura do Vestiário: abre pelo botão, compra uma skin de cada categoria e vê a tela mudar.
 func _captura_vestiario() -> void:
 	Estado.ganhar_figurinhas(600, "teste")
@@ -2610,7 +2698,7 @@ func _captura_retorno() -> void:
 ## A tela cheia aberta mais de cima: o que estiver em camadas abaixo dela fica coberto.
 func _camada_do_topo() -> int:
 	var topo := -1
-	for t: Node in [_painel, _descoberta, _embaixadinha, _confirmar, _racha_tela, _time_tela, _estagios, _contratar, _quadro, _vestiario, _volta, _testes, _subida, _tutorial]:
+	for t: Node in [_painel, _descoberta, _embaixadinha, _confirmar, _racha_tela, _time_tela, _estagios, _contratar, _quadro, _vestiario, _almanaque, _ajustes, _volta, _testes, _subida, _tutorial]:
 		var aberta := false
 		if "ativo" in t:
 			aberta = bool(t.get("ativo"))

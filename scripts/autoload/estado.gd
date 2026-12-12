@@ -11,6 +11,7 @@ signal time_mudou
 signal estagio_mudou
 signal figurinhas_mudaram(valor: int)
 signal skins_mudaram
+signal opcoes_mudaram
 signal entrosou(tier: int, mult: float)
 
 const VERSAO_SAVE := 4
@@ -45,6 +46,10 @@ var skins: Array[String] = []
 var skins_usando: Dictionary = {}
 ## Notificações só se o jogador ligar (Opções, etapa 11). Desligadas por padrão.
 var notificacoes: bool = false
+## Opções da tela de Ajustes (sons, música, vibração, efeitos, jeito de escrever número, idioma).
+var opcoes: Dictionary = opcoes_padrao()
+## Todo cachê que já entrou (para as estatísticas).
+var cache_total: float = 0.0
 var spawn_progresso: float = 0.0
 var toques_kombi: int = 0
 var fusoes: int = 0
@@ -125,6 +130,33 @@ func gastar_figurinhas(n: int) -> bool:
 	return true
 
 
+static func opcoes_padrao() -> Dictionary:
+	return {"sons": true, "musica": true, "vibrar": true, "efeitos": 2, "numeros": "curto", "idioma": "pt"}
+
+
+## Opções salvas completadas e conferidas (save velho ou mexido).
+static func limpar_opcoes(v: Variant) -> Dictionary:
+	var r := opcoes_padrao()
+	if not v is Dictionary:
+		return r
+	var d := v as Dictionary
+	for k in ["sons", "musica", "vibrar"]:
+		if d.has(k):
+			r[k] = bool(d[k])
+	r["efeitos"] = clampi(int(d.get("efeitos", 2)), 0, 2)
+	r["numeros"] = "cientifico" if String(d.get("numeros", "")) == "cientifico" else "curto"
+	var idi := String(d.get("idioma", "pt"))
+	r["idioma"] = idi if idi in ["pt", "en", "es"] else "pt"
+	return r
+
+
+## Muda uma opção e avisa quem depende dela (Juice, números, efeitos).
+func mudar_opcao(chave: String, valor: Variant) -> void:
+	opcoes[chave] = valor
+	opcoes = limpar_opcoes(opcoes)
+	opcoes_mudaram.emit()
+
+
 ## Compra uma skin do Vestiário com figurinhas e já passa a usar. Devolve o resultado de Skins.comprar.
 func comprar_skin(id: String) -> Dictionary:
 	var r := Skins.comprar(GameData.skins, skins, figurinhas, id)
@@ -157,6 +189,7 @@ func ganhar(valor: float) -> void:
 	if valor <= 0.0:
 		return
 	moedas += valor
+	cache_total += valor
 	moedas_mudaram.emit(moedas)
 
 
@@ -799,6 +832,8 @@ func serializar() -> Dictionary:
 		"skins_usando": skins_usando.duplicate(),
 		"racha": racha.duplicate(true),
 		"notificacoes": notificacoes,
+		"opcoes": opcoes.duplicate(),
+		"cache_total": cache_total,
 		"spawn_progresso": spawn_progresso,
 		"toques_kombi": toques_kombi,
 		"fusoes": fusoes,
@@ -862,6 +897,8 @@ func desserializar(d: Dictionary) -> void:
 			skins.append(String(sk))
 	skins_usando = Skins.limpar_uso(GameData.skins, skins, d.get("skins_usando", {}))
 	notificacoes = bool(d.get("notificacoes", false))
+	opcoes = limpar_opcoes(d.get("opcoes", {}))
+	cache_total = float(d.get("cache_total", 0.0))
 	spawn_progresso = float(d.get("spawn_progresso", 0.0))
 	toques_kombi = int(d.get("toques_kombi", 0))
 	fusoes = int(d.get("fusoes", 0))
@@ -1008,6 +1045,8 @@ func novo_jogo() -> void:
 	skins = []
 	skins_usando = {}
 	notificacoes = false
+	opcoes = opcoes_padrao()
+	cache_total = 0.0
 	spawn_progresso = float(GameData.bal("spawn_progresso_inicial", 0.7))
 	toques_kombi = 0
 	fusoes = 0
