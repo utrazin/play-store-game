@@ -19,7 +19,7 @@ func _initialize() -> void:
 	_testar_rumo()
 	_testar_peneira()
 	_testar_embaixadinha()
-	_testar_partida()
+	_testar_racha_jogo()
 	_testar_time()
 	_testar_cachorro()
 	_testar_estagios()
@@ -439,184 +439,108 @@ func _testar_embaixadinha() -> void:
 	_checar(int(E.premio(30, 2, 7, cfg)["tier"]) == 5 and int(E.premio(12, 4, 7, cfg)["tier"]) == 5, "craque e bom de bola nunca ficam abaixo do normal + 1 quando dá")
 
 
-func _testar_partida() -> void:
-	var P: GDScript = load("res://scripts/logica/partida.gd")
+func _testar_racha_jogo() -> void:
+	var R: GDScript = load("res://scripts/logica/racha_jogo.gd")
+	var cfg: Dictionary = _ler("res://data/balance.json").get("racha", {})
+	_checar(not cfg.is_empty(), "balance.json tem o bloco racha")
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	# regra do Enzo: quem faz todos os lances no mínimo empata
-	var ok_teto := true
-	var ok_lances := true
-	var ok_minutos := true
-	var ok_pen := true
-	var viu_pen := {"nenhum": false, "a favor": false, "contra": false}
+	rng.seed = 21
+	# convites: primeiro em primeiro_s, depois a cada convite_s, param em max_convites
+	var r: Dictionary = R.novo()
+	_checar(not bool(R.tique(r, 10.0, false, cfg)), "convite: racha trancado não conta tempo")
+	var chegou := 0
+	for i in 2000:
+		if R.tique(r, 1.0, true, cfg):
+			chegou += 1
+			R.adicionar_convite(r, "Time %d" % chegou, false, cfg)
+	_checar((r["convites"] as Array).size() == int(cfg["max_convites"]), "convite: guarda no máximo %d" % int(cfg["max_convites"]))
+	var r2: Dictionary = R.novo()
+	var t := 0
+	while not R.tique(r2, 1.0, true, cfg) and t < 5000:
+		t += 1
+	_checar(t + 1 == int(cfg["primeiro_s"]), "convite: o primeiro chega em %d s (veio em %d)" % [int(cfg["primeiro_s"]), t + 1])
+	# revanche toma o lugar de um convite comum quando está cheio
+	R.adicionar_convite(r, "Revanchista", true, cfg)
+	var tem_rev := false
+	for cv: Dictionary in r["convites"]:
+		if String(cv["rival"]) == "Revanchista" and bool(cv["revanche"]):
+			tem_rev = true
+	_checar(tem_rev and (r["convites"] as Array).size() == int(cfg["max_convites"]), "convite: revanche entra mesmo com a lista cheia")
+	var usado: Dictionary = R.usar_convite(r, 0)
+	_checar(not usado.is_empty() and (r["convites"] as Array).size() == int(cfg["max_convites"]) - 1, "convite: usar tira da lista")
+	# sorteio não repete o último nem quem já está guardado
+	var nomes := ["A", "B", "C", "D"]
+	var r3: Dictionary = R.novo()
+	R.adicionar_convite(r3, "A", false, cfg)
+	var ok_sorteio := true
+	for i in 200:
+		var n := String(R.sortear_rival(r3, nomes, rng, "B"))
+		if n == "A" or n == "B":
+			ok_sorteio = false
+	_checar(ok_sorteio, "convite: sorteio não repete o último nem quem já chamou")
+	# força: time mais forte tem janela maior e goleiro deles cobre menos
+	var j := {}
+	var f_forte: float = R.fator(8.0, 5.0, cfg)
+	var f_fraco: float = R.fator(5.0, 8.0, cfg)
+	_checar(f_forte > 1.0 and f_fraco < 1.0, "racha: nível maior que o rival facilita")
+	_checar(float(R.janela("passe", f_forte, 0, j, cfg)) > float(R.janela("passe", f_fraco, 0, j, cfg)), "racha: janela do passe cresce com a força")
+	_checar(float(R.janela("defesa", 1.0, 3, j, cfg)) > float(R.janela("defesa", 1.0, 0, j, cfg)), "racha: treino do goleiro dá mais tempo")
+	_checar(float(R.cobre(1.0, 4, j, cfg)) < float(R.cobre(1.0, 0, j, cfg)), "racha: treino de chute diminui o alcance do goleiro")
+	_checar(float(R.cobre(0.1, 0, j, cfg)) <= 0.75 and float(R.cobre(5.0, 9, j, cfg)) >= 0.15, "racha: alcance do goleiro fica entre 15% e 75%")
+	# chute: fora, defendeu ou gol
+	_checar(String(R.julgar_chute(1.2, 0.0, 0.4)) == "fora", "chute: mira fora da trave vai pra fora")
+	_checar(String(R.julgar_chute(0.2, 0.0, 0.4)) == "defendeu", "chute: perto do goleiro ele pega")
+	_checar(String(R.julgar_chute(0.9, -0.3, 0.4)) == "gol", "chute: longe do goleiro é gol")
+	# roteiro: quantidade, minutos crescentes, ataques e defesas
+	var ok_rot := true
+	var viu := {}
 	for i in 300:
-		var chance := float(i % 10) / 10.0
-		var pl: Dictionary = P.plano(chance, rng)
-		var lances: Array = pl["lances"]
-		var minutos: Array = pl["minutos"]
-		if int(P.gols_deles_total(pl)) > lances.size():
-			ok_teto = false
-		if lances.size() < 3 or lances.size() > 4 or (pl["gols_deles"] as Array).size() != lances.size() + 1 or minutos.size() != lances.size():
-			ok_lances = false
-		var vistos := {}
-		var ataques := 0
-		for t in lances:
-			vistos[t] = true
-			if t != "penalti":
-				ataques += 1
-		if vistos.size() != lances.size():
-			ok_lances = false
-		var pens := lances.count("penalti") + (1 if int(pl["penalti_deles"]) >= 0 else 0)
-		if pens > 1:
-			ok_pen = false
-		if pens == 1 and ataques != 3:
-			ok_pen = false
-		if int(pl["penalti_deles"]) >= 0 and int((pl["gols_deles"] as Array)[int(pl["penalti_deles"])]) != 1:
-			ok_pen = false
-		viu_pen["nenhum" if pens == 0 else ("a favor" if lances.has("penalti") else "contra")] = true
-		for k in range(1, minutos.size()):
-			if int(minutos[k]) <= int(minutos[k - 1]):
-				ok_minutos = false
-	_checar(ok_teto, "racha: o adversário nunca faz mais gols que o número de lances")
-	_checar(ok_lances, "racha: 3 ou 4 lances, sem repetir o tipo")
-	_checar(ok_minutos, "racha: os lances vêm em minutos crescentes")
-	_checar(ok_pen, "racha: no máximo um pênalti, e com ele são 3 lances de ataque")
-	_checar(viu_pen["nenhum"] and viu_pen["a favor"] and viu_pen["contra"], "racha: sai racha sem pênalti, com pênalti a favor e contra")
-	# pênalti contra: uns 20% de defesa no chute de canto, mais com a melhoria do goleiro
-	var defesas := 0
-	var defesas_bom := 0
-	for i in 4000:
-		var canto: int = P.canto_do_adversario(rng)
-		var pulo := rng.randi_range(-1, 1)
-		if P.penalti_deles(canto, pulo, rng, P.pega_do_goleiro(0)) == "defendeu":
-			defesas += 1
-		if P.penalti_deles(canto, pulo, rng, P.pega_do_goleiro(5)) == "defendeu":
-			defesas_bom += 1
-	_checar(defesas > 4000 * 0.14 and defesas < 4000 * 0.27, "pênalti contra: uns 20%% de defesa (%d em 4000)" % defesas)
-	_checar(defesas_bom > defesas + 150, "pênalti contra: a melhoria do goleiro pega mais (%d)" % defesas_bom)
-	# câmeras: ida e volta entre a tela e o mundo, mesmo virada
-	var area := Rect2(0, 0, 1080, 1920)
-	var bola := Vector3(0, 0.11, 24)
-	var gol := PackedVector3Array([Vector3(-3.66, 2.44, 35), Vector3(3.66, 2.44, 35), Vector3(-3.66, 0, 35), Vector3(3.66, 0, 35)])
-	var ok_volta := true
-	for estilo in ["tv", "tv2", "alta", "canto", "chute", "goleiro"]:
-		var pts := gol.duplicate()
-		pts.append(bola)
-		pts.append(Vector3(-5, 0, 28))
-		var cam: Dictionary = P.camera_do_lance(estilo, bola, pts)
-		cam = P.enquadrar(cam, pts, Rect2(60, 460, 960, 1150), area)
-		var hz := area.size.y * float(cam["hz"])
-		for p in pts:
-			var s: Vector2 = P.projetar(p, cam, 540.0, hz)
-			if s.x < 40 or s.x > 1040 or s.y < 400 or s.y > 1680:
-				ok_volta = false
-		var chao := Vector3(2.0, 0, 27.0)
-		var v: Vector3 = P.no_chao(P.projetar(chao, cam, 540.0, hz), cam, 540.0, hz)
-		if v.distance_to(chao) > 0.05:
-			ok_volta = false
-		var no_gol := Vector3(-1.5, 1.7, 35.0)
-		var w: Vector3 = P.no_gol(P.projetar(no_gol, cam, 540.0, hz), cam, 540.0, hz)
-		if estilo != "goleiro" and w.distance_to(no_gol) > 0.05:
-			ok_volta = false
-	_checar(ok_volta, "câmeras do racha: tudo cabe na tela e a volta da tela pro campo bate")
-	# onde a bola para
-	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(0, 1.0, 35)])) == "dentro", "chute no meio do gol entra")
-	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(0, 3.5, 35)])) == "por_cima", "chute alto vai por cima")
-	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(6, 1.0, 35)])) == "fora", "chute aberto vai pra fora")
-	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 30), Vector3(3.66, 1.0, 35)])) == "trave", "chute na trave")
-	_checar(P.onde_parou(PackedVector3Array([Vector3(0, 0.1, 20), Vector3(0, 0.1, 28)])) == "curto", "chute fraco não chega")
-	# o chute segue o risco: a bola vai onde o risco termina no gol
-	var cam_c: Dictionary = P.camera_do_lance("chute", bola, gol)
-	var pts_c := gol.duplicate()
-	pts_c.append(bola)
-	cam_c = P.enquadrar(cam_c, pts_c, Rect2(60, 560, 960, 1000), area)
-	var hzc := area.size.y * float(cam_c["hz"])
-	var b: Vector2 = P.projetar(bola, cam_c, 540.0, hzc)
-	var ok_mira := true
-	for alvo: Vector3 in [Vector3(0, 1.0, 35), Vector3(-2.5, 1.5, 35), Vector3(2.8, 0.4, 35), Vector3(0, 3.6, 35), Vector3(5.5, 1.0, 35)]:
-		var fim: Vector2 = P.projetar(alvo, cam_c, 540.0, hzc)
-		var r: Dictionary = P.chute_do_desenho(_reta(b, fim, 12), 0.25, bola, cam_c, 540.0, hzc)
-		if r.is_empty():
-			ok_mira = false
-			continue
-		var cam_b: PackedVector3Array = r["caminho"]
-		if cam_b[cam_b.size() - 1].distance_to(alvo) > 0.08:
-			ok_mira = false
-	_checar(ok_mira, "chute: a bola chega onde o risco termina no gol")
-	var g_meio: Vector2 = P.projetar(Vector3(0, 1.0, 35), cam_c, 540.0, hzc)
-	var r_dentro: Dictionary = P.chute_do_desenho(_reta(b, g_meio, 12), 0.25, bola, cam_c, 540.0, hzc)
-	_checar(not r_dentro.is_empty() and P.onde_parou(r_dentro["caminho"]) == "dentro", "chute no meio do gol entra")
-	var r_alto: Dictionary = P.chute_do_desenho(_reta(b, P.projetar(Vector3(0, 3.6, 35), cam_c, 540.0, hzc), 12), 0.25, bola, cam_c, 540.0, hzc)
-	_checar(not r_alto.is_empty() and P.onde_parou(r_alto["caminho"]) == "por_cima", "risco acima do travessão vai por cima")
-	_checar(P.chute_do_desenho(_reta(b, b + Vector2(0, 300), 8), 0.2, bola, cam_c, 540.0, hzc).is_empty(), "risco pra trás não chuta")
-	# risco curto: bola rasteira na direção do risco, chega no gol
-	var r_curto: Dictionary = P.chute_do_desenho(_reta(b, b.lerp(g_meio, 0.5), 8), 0.2, bola, cam_c, 540.0, hzc)
-	var cc: PackedVector3Array = r_curto.get("caminho", PackedVector3Array())
-	_checar(not r_curto.is_empty() and bool(r_curto["rasteiro"]) and cc[cc.size() - 1].y < 0.7 and cc[cc.size() - 1].z >= 34.99,
-		"risco curto vira chute rasteiro que chega no gol")
-	# cavadinha: o risco sobe por cima do gol e desce; a bola faz o arco
-	var topo := g_meio + Vector2(0, -260)
-	var arco := _reta(b, topo, 10)
-	arco.append_array(_reta(topo, g_meio + Vector2(0, -60), 5).slice(1))
-	var r_lob: Dictionary = P.chute_do_desenho(arco, 0.4, bola, cam_c, 540.0, hzc)
-	var maior := 0.0
-	for p: Vector3 in r_lob.get("caminho", PackedVector3Array()):
-		maior = maxf(maior, p.y)
-	_checar(not r_lob.is_empty() and float(r_lob["cavadinha"]) > 0.5 and maior > 2.6, "risco em arco vira cavadinha (sobe %.1f m)" % maior)
-	# curva: risco curvo pra direita, a bola sai pra direita e volta
-	var curvo := PackedVector2Array()
-	for k in 13:
-		var t := k / 12.0
-		curvo.append(b.lerp(g_meio, t) + Vector2(220.0 * 4.0 * t * (1.0 - t), 0))
-	var r_curva: Dictionary = P.chute_do_desenho(curvo, 0.3, bola, cam_c, 540.0, hzc)
-	var cv: PackedVector3Array = r_curva.get("caminho", PackedVector3Array())
-	_checar(not r_curva.is_empty() and cv[cv.size() / 2].x > 0.5 and absf(cv[cv.size() - 1].x) < 0.3, "risco curvo faz a bola curvar pro mesmo lado")
-	# barreira
-	var bar := {"z": 21.15, "x_min": -1.0, "x_max": 1.0, "altura": 2.05}
-	_checar(P.barreira_bloqueia(PackedVector3Array([Vector3(0, 0.5, 20), Vector3(0, 1.0, 22)]), bar), "bola baixa bate na barreira")
-	_checar(not P.barreira_bloqueia(PackedVector3Array([Vector3(0, 2.4, 20), Vector3(0, 2.6, 22)]), bar), "bola por cima passa a barreira")
-	_checar(not P.barreira_bloqueia(PackedVector3Array([Vector3(2, 0.5, 20), Vector3(2, 1.0, 22)]), bar), "bola do lado passa a barreira")
-	# goleiro: bola no canto rápida entra, no meio ele pega
-	_checar(P.goleiro_pega(Vector3(0.3, 1.0, 35), 0.5, 0.0), "goleiro pega bola no meio")
-	_checar(not P.goleiro_pega(Vector3(3.2, 2.1, 35), 0.45, 0.0), "bola rápida no ângulo entra")
-	# simulado coerente
-	var ok_sim := true
-	for i in 100:
-		var sim: Dictionary = P.simular(0.5, ["Obinão"] as Array[String], rng)
-		var nos := 0
-		var eles := 0
-		for e: Dictionary in sim["eventos"]:
-			if e["tipo"] == "gol" or e["tipo"] == "gol_contra":
-				if e["lado"] == "nos":
-					nos += 1
-				else:
-					eles += 1
-		if nos != int(sim["nos"]) or eles != int(sim["eles"]):
-			ok_sim = false
-		var pen := String(sim["penaltis"])
-		if pen != "":
-			# empate no tempo e a disputa decide
-			var pp := pen.split(" x ")
-			if nos != eles or (int(pp[0]) > int(pp[1])) != bool(sim["venceu"]) or int(pp[0]) == int(pp[1]):
-				ok_sim = false
-		else:
-			if bool(sim["venceu"]) and nos <= eles:
-				ok_sim = false
-			if not bool(sim["venceu"]) and nos > eles:
-				ok_sim = false
-	_checar(ok_sim, "racha simulado: placar bate com os gols do telão e com quem ganhou")
-	# disputa de pênaltis: 3 pra cada, depois alternadas
-	_checar(not P.disputa_acabou(2, 2, 3, 3) and P.disputa_acabou(3, 2, 3, 3), "pênaltis: 3 x 3 em batidas, empatado continua, diferente acaba")
-	_checar(P.disputa_acabou(2, 0, 2, 2), "pênaltis: acaba antes quando um não alcança mais (2 x 0 depois de 2 cada)")
-	_checar(not P.disputa_acabou(2, 1, 3, 2), "pênaltis: 2 x 1 com eles tendo mais uma, ainda não acabou")
-	_checar(not P.disputa_acabou(4, 3, 4, 3) and P.disputa_acabou(4, 3, 4, 4), "pênaltis: nas alternadas, só acaba com o mesmo número de batidas")
-	var ok_disp := true
-	for i in 60:
-		var quer := i % 2 == 0
-		var d: Dictionary = P.disputa_simulada(quer, rng)
-		if (int(d["nos"]) > int(d["eles"])) != quer:
-			ok_disp = false
-	_checar(ok_disp, "disputa sorteada termina com quem tinha que ganhar")
+		var rot: Array = R.roteiro(rng, 0.8 + (i % 5) * 0.1, j, cfg)
+		if rot.size() < int(cfg["lances_min"]) or rot.size() > int(cfg["lances_max"]):
+			ok_rot = false
+		for k in rot.size():
+			viu[String(rot[k]["jogada"])] = true
+			if k > 0 and int(rot[k]["minuto"]) < int(rot[k - 1]["minuto"]):
+				ok_rot = false
+	_checar(ok_rot, "racha: roteiro com %d a %d lances em minutos crescentes" % [int(cfg["lances_min"]), int(cfg["lances_max"])])
+	_checar(viu.has("passe") and viu.has("drible") and viu.has("chute") and viu.has("defesa"), "racha: aparecem passe, drible, chute e defesa")
+	# pênaltis: 3 pra cada, depois morte súbita
+	_checar(String(R.penaltis_decidiu(2, 0, 3, 2)) == "nos", "pênaltis: 2 x 0 com uma cobrança deles faltando já decide")
+	_checar(String(R.penaltis_decidiu(1, 1, 3, 3)) == "", "pênaltis: empate nas 3 continua")
+	_checar(String(R.penaltis_decidiu(2, 1, 4, 4)) == "nos", "pênaltis: morte súbita decide")
+	# prêmio: vitória paga mais, revanche dobra, primeira do dia dá figurinha, derrota dá consolo
+	var r4: Dictionary = R.novo()
+	var pv: Dictionary = R.premio(r4, true, false, 10.0, 100, cfg)
+	var prv: Dictionary = R.premio(r4, true, true, 10.0, 100, cfg)
+	var pd: Dictionary = R.premio(r4, false, false, 10.0, 100, cfg)
+	_checar(float(prv["cache"]) > float(pv["cache"]) * 1.9 and float(pd["cache"]) < float(pv["cache"]), "racha: revanche paga o dobro e a derrota paga pouco")
+	_checar(int(pv["figurinhas"]) > 0 and int(pd["figurinhas"]) == 0, "racha: primeira vitória do dia dá figurinhas")
+	R.registrar(r4, "X", 2, 1, true, 100, 1000, pv, cfg)
+	var pv2: Dictionary = R.premio(r4, true, false, 10.0, 100, cfg)
+	_checar(int(pv2["figurinhas"]) == 0, "racha: só a primeira vitória do dia dá figurinhas")
+	_checar(int(R.torcida_falta(r4, 1000)) == int(cfg["torcida_min"]) * 60, "racha: vitória liga a torcida por %d min" % int(cfg["torcida_min"]))
+	R.registrar(r4, "Y", 0, 1, false, 100, 1000, pd, cfg)
+	_checar((r4["convites"] as Array).size() == 1 and bool(r4["convites"][0]["revanche"]), "racha: derrota guarda revanche")
+	R.registrar(r4, "Z", 0, 1, false, 100, 1000, pd, cfg, false)
+	_checar((r4["convites"] as Array).size() == 1, "racha: derrota no campeonato não guarda revanche")
+	# campeonato: 8 times, 3 fases, cai na derrota, campeão nas 3 vitórias
+	var rivais := ["A", "B", "C", "D", "E", "F", "G", "H"]
+	var c: Dictionary = R.campeonato_novo(5, rivais)
+	_checar((c["chave"] as Array).size() == 8 and (c["adversarios"] as Array).size() == 3, "campeonato: 8 times e 3 adversários")
+	var c_igual: Dictionary = R.campeonato_novo(5, rivais)
+	_checar(c_igual["adversarios"] == c["adversarios"], "campeonato: a tabela da semana é sempre a mesma")
+	_checar(not bool(R.campeonato_jogou(c, true)) and not bool(R.campeonato_jogou(c, true)) and bool(R.campeonato_jogou(c, true)), "campeonato: 3 vitórias dão o título")
+	_checar(String(R.adversario(c)) == "" and not bool(R.campeonato_aberto(c)), "campeonato: campeão não joga de novo na semana")
+	var c2: Dictionary = R.campeonato_novo(6, rivais)
+	R.campeonato_jogou(c2, false)
+	_checar(bool(c2["fora"]) and not bool(R.campeonato_aberto(c2)), "campeonato: derrota tira da semana")
+	var r5: Dictionary = R.novo()
+	var ca: Dictionary = R.campeonato(r5, 7, rivais)
+	ca["rodada"] = 2
+	_checar(int((R.campeonato(r5, 7, rivais) as Dictionary)["rodada"]) == 2 and int((R.campeonato(r5, 8, rivais) as Dictionary)["rodada"]) == 0, "campeonato: tabela nova quando muda a semana")
+	_checar(int(R.semana_de(0)) != int(R.semana_de(7)), "campeonato: semanas diferentes")
+	var lim: Dictionary = R.limpar({"v": 3, "lixo": 1, "convites": "x"})
+	_checar(int(lim["v"]) == 3 and not lim.has("lixo") and lim["convites"] is Array, "save do racha: limpa dados estranhos")
 
 
 func _reta(a: Vector2, b: Vector2, n: int) -> PackedVector2Array:

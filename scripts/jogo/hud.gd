@@ -39,6 +39,8 @@ const LATERAIS: Array[Dictionary] = [
 	{"id": "ajustes", "nome": "Ajustes", "x": 1012.0, "y": 1070.0},
 ]
 const LATERAL_R := 44.0
+## Pílula do convite do racha (toque abre o vestiário do racha).
+const CONVITE := Rect2(250, 636, 580, 64)
 
 var altura: float = 1920.0
 
@@ -70,6 +72,11 @@ var _contador: Node2D
 var _contador_txt: Label
 var _contador_n := -1
 var figurinhas: FigurinhasHud
+var _convite: Node2D
+var _convite_txt: Label
+var _badge: Node2D
+var _n_convites := 0
+var _t_convite := 0.0
 
 
 func _ready() -> void:
@@ -121,6 +128,18 @@ func _ready() -> void:
 
 	_prancheta = GameData.sprite("prancheta")
 	add_child(_prancheta)
+	# convite do racha: pílula de papel debaixo do topo e bolinha com o número no botão Racha
+	_convite = Node2D.new()
+	_convite.visible = false
+	_convite.draw.connect(_desenhar_convite)
+	add_child(_convite)
+	_convite.position = CONVITE.get_center()
+	_convite_txt = Texto.rotulo("", Texto.BOWLBY, 32, Texto.TINTA, Vector2(34, 12),
+		Texto.Ancora.MEIO, 0, Texto.TINTA, CONVITE.size.x - 110)
+	_convite.add_child(_convite_txt)
+	_badge = Node2D.new()
+	_badge.draw.connect(_desenhar_badge)
+	add_child(_badge)
 	_contador = Node2D.new()
 	_contador.rotation = deg_to_rad(8.0)
 	add_child(_contador)
@@ -414,11 +433,15 @@ func centro_lateral(id: String) -> Vector2:
 
 
 ## O que tem para pegar (bolinha vermelha) e quanto falta para o baú abrir.
-func atualizar_laterais(marcas: Dictionary, bau_falta_s: int) -> void:
+func atualizar_laterais(marcas: Dictionary, bau_falta_s: int, torcida_falta_s: int = 0) -> void:
 	_marcas = marcas
 	var rb: Label = _rotulos_laterais.get("bau")
 	if rb:
 		rb.text = "Baú" if bau_falta_s <= 0 else _relogio(bau_falta_s)
+	var rt: Label = _rotulos_laterais.get("torcida")
+	if rt:
+		rt.text = "Torcida" if torcida_falta_s <= 0 else _relogio(torcida_falta_s)
+		rt.modulate = Color("#ffd23f") if torcida_falta_s > 0 else Color.WHITE
 	_laterais.queue_redraw()
 
 
@@ -431,6 +454,9 @@ func _relogio(s: int) -> String:
 
 
 func _process(delta: float) -> void:
+	if _convite.visible:
+		_t_convite += delta
+		_convite.scale = Vector2.ONE * (1.0 + absf(sin(_t_convite * 3.0)) * 0.03)
 	if _marcas.values().has(true):
 		_t_lateral += delta
 		_laterais.queue_redraw()
@@ -535,3 +561,43 @@ func afundar_botao(id: String) -> void:
 			var tw := marca.create_tween()
 			tw.tween_property(marca, "modulate:a", 0.0, 0.3)
 			tw.tween_callback(marca.queue_free)
+
+
+## Convites do racha guardados: `n` na bolinha do botão e o primeiro na pílula do topo.
+func mostrar_convites(n: int, texto: String) -> void:
+	_n_convites = n
+	_convite.visible = n > 0 and texto != ""
+	_convite_txt.text = texto
+	_convite.queue_redraw()
+	_badge.queue_redraw()
+
+
+## Onde tocar para abrir o convite (vazio se não tem).
+func area_convite() -> Rect2:
+	return CONVITE if _convite.visible else Rect2()
+
+
+func _desenhar_convite() -> void:
+	var r := Rect2(-CONVITE.size * 0.5, CONVITE.size)
+	_convite.draw_rect(Rect2(r.position + Vector2(5, 7), r.size), Color(0, 0, 0, 0.35), true)
+	_convite.draw_rect(r, Color("#f6e7b8"), true)
+	_convite.draw_rect(r, Texto.TINTA, false, 4.0)
+	# apito desenhado à esquerda
+	var c := r.position + Vector2(48, 32)
+	_convite.draw_circle(c, 18.0, Color("#d9dde0"))
+	_convite.draw_arc(c, 18.0, 0.0, TAU, 24, Texto.TINTA, 3.0, true)
+	_convite.draw_rect(Rect2(c + Vector2(10, -10), Vector2(24, 12)), Color("#d9dde0"), true)
+	_convite.draw_rect(Rect2(c + Vector2(10, -10), Vector2(24, 12)), Texto.TINTA, false, 3.0)
+	_convite.draw_circle(c, 6.0, Texto.TINTA)
+
+
+func _desenhar_badge() -> void:
+	if _n_convites <= 0:
+		return
+	var c := Vector2(735 + 58, altura - 162 - 64)
+	_badge.draw_circle(c, 24.0, Texto.TINTA)
+	_badge.draw_circle(c, 20.0, Color("#e0241b"))
+	var f: Font = Texto.ANTON
+	var t := str(_n_convites)
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	_badge.draw_string(f, c + Vector2(-w * 0.5, 10), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color.WHITE)

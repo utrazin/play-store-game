@@ -31,7 +31,10 @@
     "truque_vale": 3,
     "truque_tempo_s": 0.5,
     "letra_arrasto": 70,
-    "limiares": [10, 25],
+    "limiares": [
+      10,
+      25
+    ],
     "nova_tentativa_figurinhas": 10
   },
   "peneira_faixa": [
@@ -82,34 +85,6 @@
       "junta_intervalo_s": 1.2
     }
   },
-  "desafio": {
-    "descoberto_minimo": 3,
-    "primeiro_s": 120.0,
-    "intervalo_s": [
-      150.0,
-      210.0
-    ],
-    "espera_s": 60.0,
-    "jogo_s": 18.0,
-    "max_boleiros": 3,
-    "premio_s": 60.0,
-    "consolo_s": 15.0,
-    "bonus_trofeu": 0.04,
-    "chance_base": 0.5,
-    "chance_por_nivel": 0.1,
-    "chance_min": 0.1,
-    "chance_max": 0.95,
-    "times": [
-      "Rua de Cima FC",
-      "Unidos do Brejo",
-      "Bonde da Laje",
-      "Sem Camisa EC",
-      "Real Matagal",
-      "Inter do Beco",
-      "Barreira Velha",
-      "Juventude do Morro"
-    ]
-  },
   "peneira_pesos": [
     0.5,
     0.3,
@@ -133,5 +108,165 @@
     1.35,
     1.3
   ],
-  "caseiro_taxa": 0.1
+  "caseiro_taxa": 0.1,
+  "racha": {
+    "_sobre": "Racha novo (etapa 8): convites, janelas dos gestos, prêmios e Campeonato do Bairro. Times da Várzea com dono e jeito.",
+    "liberar_descobertos": 3,
+    "primeiro_s": 45.0,
+    "convite_s": 600.0,
+    "max_convites": 3,
+    "jogo_s": 45.0,
+    "minutos": 20,
+    "lances_min": 3,
+    "lances_max": 5,
+    "fator_nivel": 0.08,
+    "passe_s": 1.7,
+    "drible_s": 0.3,
+    "defesa_s": 0.75,
+    "chute_tempo_s": 4.0,
+    "cobre_base": 0.42,
+    "premio_min": 3.0,
+    "consolo_min": 0.5,
+    "revanche_mult": 2.0,
+    "primeira_do_dia": 10,
+    "torcida_min": 10.0,
+    "torcida_mult": 2.0,
+    "craque_entrosa": 2,
+    "campeao_figurinhas": 40,
+    "bonus_trofeu": 0.04,
+    "jeitos": {
+      "toque": {
+        "texto": "toca de pé em pé",
+        "ataque": -0.08,
+        "passe": 0.9,
+        "pesos": {
+          "passe": 3,
+          "drible": 1,
+          "chute": 1
+        }
+      },
+      "retranca": {
+        "texto": "fecha a casinha",
+        "cobre": 0.08,
+        "ataque": 0.08,
+        "pesos": {
+          "chute": 3,
+          "passe": 1,
+          "drible": 1
+        }
+      },
+      "longe": {
+        "texto": "só chuta de longe",
+        "defesa": 1.25,
+        "pesos": {
+          "passe": 1,
+          "drible": 1,
+          "chute": 1
+        }
+      },
+      "correria": {
+        "texto": "corre o jogo inteiro",
+        "drible": 0.9,
+        "passe": 0.9,
+        "pesos": {
+          "passe": 2,
+          "drible": 2,
+          "chute": 1
+        }
+      },
+      "bate": {
+        "texto": "bate muito",
+        "drible": 0.85,
+        "pesos": {
+          "drible": 3,
+          "passe": 1,
+          "chute": 1
+        }
+      },
+      "goleiro": {
+        "texto": "tem goleiro de verdade",
+        "cobre": 0.12,
+        "pesos": {
+          "passe": 1,
+          "drible": 1,
+          "chute": 1
+        }
+      }
+    },
+    "times": [
+      {
+        "nome": "Rua de Cima FC",
+        "dono": "Seu Valdir do bar",
+        "jeito": "toque",
+        "fala": "Teu time é de várzea, hein."
+      },
+      {
+        "nome": "Unidos do Brejo",
+        "dono": "Dona Cida",
+        "jeito": "retranca",
+        "fala": "Aqui ninguém passa, meu filho."
+      },
+      {
+        "nome": "Bonde da Laje",
+        "dono": "MC Tuta",
+        "jeito": "longe",
+        "fala": "Da laje a gente acerta até o poste."
+      },
+      {
+        "nome": "Sem Camisa EC",
+        "dono": "Peixe",
+        "jeito": "correria",
+        "fala": "Camisa a gente não tem. Fôlego sobra."
+      },
+      {
+        "nome": "Real Matagal",
+        "dono": "Seu Jairo",
+        "jeito": "bate",
+        "fala": "No matagal quem joga é a canela."
+      },
+      {
+        "nome": "Inter do Beco",
+        "dono": "Beto do Beco",
+        "jeito": "toque",
+        "fala": "No beco a bola não quica, desliza."
+      },
+      {
+        "nome": "Barreira Velha",
+        "dono": "Seu Osório",
+        "jeito": "goleiro",
+        "fala": "Meu goleiro fechou o gol em 98 e nunca abriu."
+      },
+      {
+        "nome": "Juventude do Morro",
+        "dono": "Dona Lurdes",
+        "jeito": "correria",
+        "fala": "Os meninos sobem o morro correndo."
+      }
+    ],
+    "donos": [
+      "Seu Nonato",
+      "Dona Neide",
+      "Professor Gil",
+      "Tio Careca",
+      "Dona Rosa",
+      "Seu Belmiro"
+    ],
+    "falas": [
+      "Hoje vocês vão sair daqui de cabeça baixa.",
+      "Trouxe o time todo? Vai precisar.",
+      "Pode chamar a torcida, vai ser goleada.",
+      "Meus meninos treinaram a semana inteira."
+    ],
+    "revanche": [
+      "Voltou pra apanhar de novo?",
+      "Gostou da última? Tem mais.",
+      "Revanche? Pode vir."
+    ],
+    "campeonatos": [
+      "Campeonato do Bairro",
+      "Taça da Cidade",
+      "Copa da Liga",
+      "Copa do Mundo de Rua"
+    ]
+  }
 }

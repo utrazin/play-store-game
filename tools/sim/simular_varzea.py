@@ -24,7 +24,7 @@ JOG = json.loads((RAIZ / "data/players.json").read_text("utf-8"))["jogadores"]
 CACHE = {j["tier"]: j["cache_base"] for j in JOG}
 TIER_MAX = 10
 DEF = {u["id"]: u for u in UPS}
-DES = BAL["desafio"]
+DES = BAL["racha"]
 PODERES = list(BAL["poderes"].keys())
 # ritmo de um jogador ativo de verdade (não um robô): toques por segundo
 TOQUES_KOMBI = 0.6
@@ -69,6 +69,7 @@ class Jogo:
         self.saco = []
         self.t_poder = BAL["poder_primeiro_s"]
         self.t_desafio = DES["primeiro_s"]
+        self.vitorias_camp = 0
         self.t_ima = 0.0
         self.t_junta = 0.0
         self.t_juntar = 0.0
@@ -226,10 +227,10 @@ class Jogo:
             if a or self.rng.random() < 0.3:
                 self.poder[tipo] = self.ef("duracao_poder", BAL["poder_dura_s"])
         # desafio
-        if self.maior >= DES["descoberto_minimo"]:
+        if self.maior >= DES["liberar_descobertos"]:
             self.t_desafio -= dt
             if self.t_desafio <= 0:
-                self.t_desafio = self.rng.uniform(*DES["intervalo_s"])
+                self.t_desafio = DES["convite_s"]
                 self.desafio()
         # campo travado: dispensa o menor
         if self.ocupado() >= self.capacidade() and not self.caixotes:
@@ -245,26 +246,22 @@ class Jogo:
             self.comprar()
 
     def desafio(self):
-        if not self.ativo:
-            return
-        m = self.maior
-        rival = (m - 1) + 2 * (m - 2) + self.rng.randint(-1, 1)
-        trio = sorted(self.campo, reverse=True)[:DES["max_boleiros"]]
-        forca = sum(trio)
-        p = min(DES["chance_max"], max(DES["chance_min"], DES["chance_base"] + DES["chance_por_nivel"] * (forca - rival)))
-        if p < 0.5 or len(trio) < DES["max_boleiros"]:
+        # racha novo: o ativo joga todo convite e ganha ~65%; o casual joga metade.
+        if not self.ativo and self.rng.random() < 0.5:
             return
         prod = self.producao()
-        for t in trio:
-            self.campo.remove(t)
-        self.fora.append((self.t + DES["jogo_s"], trio))
-        if self.rng.random() < p:
-            self.moedas += DES["premio_s"] * prod
-            self.trofeus += 1
+        if self.rng.random() < 0.65:
+            self.moedas += DES["premio_min"] * 60 * prod
+            # Torcida inflamada: cachê em dobro por alguns minutos
+            self.moedas += (DES["torcida_mult"] - 1) * DES["torcida_min"] * 60 * prod
             self.desafios[0] += 1
+            self.vitorias_camp += 1
+            if self.vitorias_camp % 3 == 0:
+                self.trofeus += 1
         else:
-            self.moedas += DES["consolo_s"] * prod
+            self.moedas += DES["consolo_min"] * 60 * prod
             self.desafios[1] += 1
+            self.vitorias_camp = 0
 
     def comprar(self):
         while True:

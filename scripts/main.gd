@@ -45,7 +45,7 @@ var _confirmar: Confirmar
 var _time_tela: TimeTela
 var _tutorial: Tutorial
 var _embaixadinha: EmbaixadinhaTela
-var _partida: PartidaTela
+var _racha_tela: RachaTela
 var _subida: SubidaTela
 var _estagios: EstagiosTela
 var _contratar: ContratarTela
@@ -57,7 +57,6 @@ var _ganho_volta := 0.0
 var _testes: TestesTela
 ## Durante a subida de estágio a faixa de "novo boleiro" não aparece (a festa é outra).
 var _subindo := false
-var _ultima_partida: Dictionary = {}
 var _kombi: Kombi
 var _meio_fio: MeioFio
 var _t_porteiro := 0.0
@@ -69,7 +68,6 @@ var _moedas: Array[MoedaChao] = []
 var _bolinhas: Array[Bolinha] = []
 var _cachorro: Cachorro
 var _ultimo_cachorro := ""
-var _racha: Racha
 
 # toque
 var _dedo := -1
@@ -85,10 +83,11 @@ var _t_save := 0.0
 var _t_cachorro := 25.0
 var _t_aviso_cheio := 0.0
 var _t_poder := 40.0
-var _t_racha := 120.0
 var _t_roupeiro := 0.0
 var _t_junta := 0.0
 var _ultimo_time := ""
+var _rng_racha := RandomNumberGenerator.new()
+var _t_convites := 0.0
 var _pausado_em := 0
 var _captura := ""
 var _t_conta := 0.0
@@ -111,7 +110,6 @@ func _ready() -> void:
 		Estado.trocar_estagio(1)
 	Estado.coletar_campo = _coletar_campo
 	_t_poder = float(GameData.bal("poder_primeiro_s", 40.0))
-	_t_racha = float(GameData.racha("primeiro_s", 120.0))
 	_montar()
 	get_viewport().size_changed.connect(_relayout)
 	_aplicar_tema()
@@ -200,8 +198,11 @@ func _montar() -> void:
 	_tela.add_child(_embaixadinha)
 	_confirmar = Confirmar.new()
 	_tela.add_child(_confirmar)
-	_partida = PartidaTela.new()
-	_tela.add_child(_partida)
+	_racha_tela = RachaTela.new()
+	_racha_tela.pediu_jogo = _jogar_racha
+	_racha_tela.fechou = func() -> void: _atualizar_hud()
+	_racha_tela.quer_lobby = _abrir_vestiario_racha
+	_tela.add_child(_racha_tela)
 	_time_tela = TimeTela.new()
 	_tela.add_child(_time_tela)
 	_estagios = EstagiosTela.new()
@@ -223,8 +224,6 @@ func _montar() -> void:
 	_tela.add_child(_subida)
 	_tutorial = Tutorial.new()
 	_tela.add_child(_tutorial)
-	_partida.abrir_tutorial = func(paginas: Array, resposta: Callable) -> void:
-		_tutorial.abrir(paginas, resposta)
 
 	_kombi = Kombi.new()
 	_kombi.progresso = clampf(Estado.spawn_progresso, 0.0, 0.99)
@@ -264,15 +263,13 @@ func _relayout() -> void:
 	if not _kombi.has_meta("balao"):
 		_kombi.montar_balao(_efeitos)
 		_kombi.set_meta("balao", true)
-	if _racha:
-		_racha.position = _pos_racha()
 	_hud.posicionar(_h)
 	_aviso.position = Vector2(540, 500)
 	_painel.area_tela = Rect2(-_tela.position.x - 10, -10, vp.x + 20, _h + 20)
 	_descoberta.area_tela = Rect2(-_tela.position.x - 10, -10, vp.x + 20, _h + 20)
 	_confirmar.area_tela = _descoberta.area_tela
 	_embaixadinha.area_tela = _descoberta.area_tela
-	_partida.area_tela = _descoberta.area_tela
+	_racha_tela.area_tela = _descoberta.area_tela
 	_time_tela.area_tela = _descoberta.area_tela
 	_tutorial.area_tela = _descoberta.area_tela
 	_estagios.area_tela = _descoberta.area_tela
@@ -326,13 +323,11 @@ func _prender(p: Vector2) -> Vector2:
 	return Vector2(clampf(p.x, l.position.x, l.end.x), clampf(p.y, l.position.y, l.end.y))
 
 
-## Áreas onde boleiro e caixote não param: a Kombi e a placa do racha.
+## Áreas onde boleiro e caixote não param: a Kombi e o meio-fio.
 func _areas_evitar() -> Array[Rect2]:
 	var r: Array[Rect2] = [_kombi.area_corpo().grow_individual(40, 60, 40, 30)]
 	if _meio_fio and _meio_fio.visible:
 		r.append(_meio_fio.area().grow_individual(0, 30, 0, 0))
-	if _racha:
-		r.append(_racha.area_ocupada())
 	return r
 
 
@@ -456,7 +451,7 @@ func _process(delta: float) -> void:
 	_t_laterais -= delta
 	if _t_laterais <= 0.0:
 		_t_laterais = 0.5
-		_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta())
+		_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta(), Estado.torcida_falta())
 	if _prod_cache > 0.0:
 		Estado.ganhar(_prod_cache * delta)
 	_t_aviso_cheio = maxf(0.0, _t_aviso_cheio - delta)
@@ -521,7 +516,7 @@ func _ganho_offline(segundos: float) -> void:
 		Estado.registrar_evento("offline", {"valor": ganho})
 	if segundos >= float(GameData.retorno.get("volta_tela_s", 300)):
 		_ganho_volta = ganho
-		_volta.abrir({"segundos": segundos, "ganho": ganho, "fila": Estado.fila.size(), "racha": _racha != null,
+		_volta.abrir({"segundos": segundos, "ganho": ganho, "fila": Estado.fila.size(), "racha": not (Estado.racha["convites"] as Array).is_empty(),
 			"presente": Estado.presente_pronto(), "bau": Estado.bau_pronto()})
 		return
 	if ganho < 1.0:
@@ -565,7 +560,7 @@ func _abrir_bau() -> void:
 		txt += " e %d figurinhas" % int(r["figurinhas"])
 	_ao_pegar_premio(txt, onde + Vector2(150, 0), int(r["figurinhas"]), float(r["cache"]))
 	Juice.som("compra")
-	_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta())
+	_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta(), Estado.torcida_falta())
 
 
 ## Um prêmio saiu da lousa ou do baú: texto subindo, faíscas e placar pulando.
@@ -576,7 +571,7 @@ func _ao_pegar_premio(texto: String, onde: Vector2, figurinhas: int, cache: floa
 		_hud.pulsar_placar()
 	if figurinhas > 0:
 		Faiscas.soltar(_voo, onde, Faiscas.Tipo.ESTRELAS, 10, 0.9)
-	_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta())
+	_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta(), Estado.torcida_falta())
 
 
 # ------------------------------------------------------------------ toque
@@ -610,8 +605,8 @@ func _tecla_acao() -> void:
 		_tutorial.avancar()
 	elif _embaixadinha.ativo:
 		_embaixadinha.tecla()
-	elif _partida.ativo:
-		_partida.tecla_acao()
+	elif _racha_tela.ativo:
+		_racha_tela.tecla()
 
 
 func _ao_tocar(p: Vector2) -> void:
@@ -643,8 +638,8 @@ func _ao_tocar(p: Vector2) -> void:
 	if _time_tela.ativo:
 		_time_tela.tocar(p)
 		return
-	if _partida.ativo:
-		_partida.tocar(p)
+	if _racha_tela.ativo:
+		_racha_tela.tocar(p)
 		return
 	if _descoberta.ativo:
 		_descoberta.pular()
@@ -668,6 +663,11 @@ func _ao_tocar(p: Vector2) -> void:
 		return
 	if _hud.na_prancheta(p):
 		_botao = _hud.botao_em(p)
+		return
+	if _hud.area_convite().has_point(p):
+		Juice.som("toque")
+		_abrir_vestiario_racha()
+		_dedo = -1
 		return
 	var lateral := _hud.lateral_em(p)
 	if lateral != "":
@@ -704,9 +704,6 @@ func _ao_tocar(p: Vector2) -> void:
 	if b:
 		_alvo_toque = b
 		return
-	if _racha and _racha.tocar(p):
-		_dedo = -1
-		return
 	if _cachorro and _cachorro.area_toque().has_point(p):
 		_cachorro.latir()
 		Estado.contar("toque_cachorro")
@@ -720,8 +717,8 @@ func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
 	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo or _embaixadinha.ativo:
 		return
-	if _partida.ativo:
-		_partida.arrastar(p)
+	if _racha_tela.ativo:
+		_racha_tela.arrastar(p)
 		return
 	if _arrastando:
 		_ultimo_x = rel.x
@@ -758,8 +755,8 @@ func _ao_soltar(p: Vector2) -> void:
 	if _time_tela.ativo:
 		_time_tela.soltar(p)
 		return
-	if _partida.ativo:
-		_partida.soltar(p)
+	if _racha_tela.ativo:
+		_racha_tela.soltar(p)
 		return
 	if _confirmar.ativo:
 		_confirmar.soltar(p)
@@ -863,16 +860,17 @@ func _apertar_botao(id: String) -> void:
 		"mapa", "estagios":
 			_abrir_estagios()
 		"racha":
-			if _racha:
-				_aviso.mostrar("O convite de racha está na placa do campo. Toca nela!", 2.6)
-			else:
-				_aviso.mostrar("O próximo convite de racha chega em %s." % Economia.segundos(maxf(1.0, _t_racha)), 2.6)
+			_abrir_vestiario_racha()
 		"vestiario":
 			_abrir_time(false)
 		"album":
 			_aviso.mostrar("O álbum de figurinhas chega numa próxima etapa.")
 		"torcida":
-			_aviso.mostrar("Torcida inflamada: cachê em dobro por 2 h assistindo um vídeo. Chega junto com os vídeos.", 3.2)
+			var falta := Estado.torcida_falta()
+			if falta > 0:
+				_aviso.mostrar("Torcida inflamada! Cachê x%s por mais %d min. Ganhe outro racha para esticar." % [Economia.curto(float(GameData.racha("torcida_mult", 2.0))), ceili(falta / 60.0)], 3.2)
+			else:
+				_aviso.mostrar("Ganhe um racha e a torcida inflama: cachê em dobro por %d min. O vídeo que dá 2 h chega depois." % int(GameData.racha("torcida_min", 10)), 3.4)
 		"bau":
 			_abrir_bau()
 		"presente", "missoes", "conquistas":
@@ -911,14 +909,10 @@ func _teste(id: String) -> void:
 			if not GameData.estagio_pronto(prox):
 				_aviso.mostrar("O próximo estágio ainda não está pronto.", 2.4)
 				return
-			if _racha:
-				_racha.cancelar()
 			_festa_subida(Estado.topo_estagio() + 1)
 		"racha":
-			if _racha:
-				_aviso.mostrar("Já tem racha na placa.", 2.0)
-			else:
-				_abrir_racha()
+			_novo_convite(false)
+			_abrir_vestiario_racha()
 		"racha_vence", "racha_perde":
 			_teste_racha(id == "racha_vence")
 		"peneira":
@@ -974,18 +968,15 @@ func _abrir_vaga(n: int) -> void:
 		pior.queue_free()
 
 
-## Fecha um racha na hora: escala até 3 boleiros se a placa estiver vazia.
+## Fecha um racha na hora (botão de teste): o robô joga a partida inteira em velocidade.
 func _teste_racha(venceu: bool) -> void:
-	if _racha == null:
-		_abrir_racha()
-	if _racha.boleiros.is_empty():
-		var lista := _boleiros.duplicate()
-		lista.sort_custom(func(a: Boleiro, b: Boleiro) -> bool: return a.tier > b.tier)
-		for b: Boleiro in lista.slice(0, 3):
-			_escalar_no_racha(b)
-	_racha.fase = Racha.Fase.NA_PARTIDA
-	_ultima_partida = {"nos": 2 if venceu else 0, "eles": 0 if venceu else 1, "modo": "teste", "lances": []}
-	_racha.encerrar(venceu, int(_ultima_partida["nos"]), int(_ultima_partida["eles"]))
+	if (Estado.racha["convites"] as Array).is_empty():
+		_novo_convite(false)
+	_racha_tela.robo = 1.0 if venceu else 0.05
+	_racha_tela.velocidade = 4.0
+	_jogar_racha(0, false)
+	if _racha_tela.fase == RachaTela.Fase.VS:
+		_racha_tela.acionar("jogar")
 
 
 # ------------------------------------------------------------------ estágios
@@ -1022,11 +1013,7 @@ func _abrir_estagios() -> void:
 func _trocar_estagio(e: int, chegando: Array = []) -> void:
 	if e == Estado.estagio and chegando.is_empty():
 		return
-	if _racha:
-		if not _racha.esperando():
-			_aviso.mostrar("Espera o racha acabar pra trocar de estágio.", 2.6)
-			return
-		_racha.cancelar()
+	_racha_tela.fechar()
 	var cortina := ColorRect.new()
 	cortina.color = Color(0, 0, 0, 0)
 	cortina.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1056,7 +1043,6 @@ func _montar_estagio(e: int, chegando: Array) -> void:
 	for m in _moedas.duplicate():
 		if is_instance_valid(m):
 			_pegar_moeda(m, true)
-	_racha = null
 	for item: Dictionary in chegando:
 		Estado.campo.append(item)
 	for t: Variant in Estado.puxar_espera(Estado.capacidade() - Estado.campo.size()):
@@ -1074,10 +1060,6 @@ func _montar_estagio(e: int, chegando: Array) -> void:
 ## Juntou os dois craques do topo: os dois viram o primeiro do estágio de cima, o time
 ## escolhe com que camisa sobe e a tela vai para lá.
 func _subir(a: Boleiro, b: Boleiro, tier: int) -> void:
-	if _racha and not _racha.esperando():
-		a.soltar()
-		_aviso.mostrar("Espera o racha acabar pra subir de estágio.", 2.6)
-		return
 	var destino := b.position
 	_boleiros.erase(a)
 	_boleiros.erase(b)
@@ -1147,7 +1129,10 @@ func _rivais() -> Array:
 		if String(c["nome"]) != String(Estado.meu_time.get("nome", "")):
 			nomes.append(String(c["nome"]))
 	if nomes.is_empty():
-		nomes = GameData.racha("times", ["Rua de Cima FC"])
+		for t: Variant in GameData.racha("times", []):
+			nomes.append(String((t as Dictionary).get("nome", "")) if t is Dictionary else String(t))
+	if nomes.is_empty():
+		nomes = ["Rua de Cima FC"]
 	return nomes
 
 
@@ -1188,10 +1173,6 @@ func _sobre_kombi(p: Vector2) -> bool:
 	return _kombi.area_porta().has_point(p)
 
 
-func _sobre_racha(p: Vector2) -> bool:
-	return _racha != null and _racha.pode_receber() and _racha.area_placa().has_point(p)
-
-
 func _atualizar_arrasto() -> void:
 	var b := _arrastando
 	var alvo := _prender(_dedo_pos + _pega_offset)
@@ -1203,9 +1184,7 @@ func _atualizar_arrasto() -> void:
 	var na_kombi := _sobre_kombi(_dedo_pos)
 	_kombi.destacar_dispensa(na_kombi)
 	_dica_dispensa.visible = na_kombi
-	if _racha:
-		_racha.modulate = Color(1.25, 1.25, 1.1) if _sobre_racha(_dedo_pos) else Color.WHITE
-	var par := null if (na_kombi or _sobre_racha(_dedo_pos)) else _par_de(b)
+	var par := null if na_kombi else _par_de(b)
 	if par != _sobre_par:
 		_sobre_par = par
 		if par != null:
@@ -1236,15 +1215,10 @@ func _largar(p: Vector2) -> void:
 	_arrastando = null
 	_kombi.mostrar_porta(false)
 	_dica_dispensa.visible = false
-	if _racha:
-		_racha.modulate = Color.WHITE
 	for o in _boleiros:
 		o.destaque = 0.0
 	if _sobre_kombi(p):
 		_pedir_dispensa(b)
-		return
-	if _sobre_racha(p):
-		_escalar_no_racha(b)
 		return
 	var par := _par_de(b)
 	b.reparent(_campo)
@@ -1736,144 +1710,244 @@ func _atualizar_pilulas() -> void:
 			l.text = "%d" % int(ceilf(float(Estado.poderes.get(tipo, 0.0))))
 
 
-# ------------------------------------------------------------------ racha valendo
+# ------------------------------------------------------------------ racha: convites, vestiário e partida
 
-func _pos_racha() -> Vector2:
-	return Vector2(232, _h - 404)
+func _cfg_racha() -> Dictionary:
+	return GameData.balanco.get("racha", {})
 
 
+## O racha libera quando o mundo já tem alguns níveis descobertos.
+func _racha_liberado() -> bool:
+	return Estado.maior_no_estagio() - Estado.base_estagio() + 1 >= int(GameData.racha("liberar_descobertos", 3))
+
+
+## Relógio dos convites: anda com o jogo aberto, guarda até `max_convites`.
 func _passar_racha(delta: float) -> void:
-	if _racha != null or Estado.maior_no_estagio() - Estado.base_estagio() + 1 < int(GameData.racha("descoberto_minimo", 3)):
-		return
-	_t_racha -= delta
-	if _t_racha <= 0.0:
-		var faixa: Array = GameData.racha("intervalo_s", [150.0, 210.0])
-		_t_racha = randf_range(float(faixa[0]), float(faixa[1]))
-		_abrir_racha()
+	if RachaJogo.tique(Estado.racha, delta, _racha_liberado(), _cfg_racha()):
+		_novo_convite(true)
+	_t_convites -= delta
+	if _t_convites <= 0.0:
+		_t_convites = 1.0
+		_atualizar_convites()
 
 
-func _abrir_racha() -> void:
-	var m := Estado.maior_no_estagio()
-	_racha = Racha.new()
-	var times: Array = _rivais()
-	var nome := String(times[randi() % times.size()])
-	if nome == _ultimo_time and times.size() > 1:
-		nome = String(times[(times.find(nome) + 1) % times.size()])
+## Um time do bairro chama pro racha.
+func _novo_convite(avisar: bool) -> void:
+	var nome := RachaJogo.sortear_rival(Estado.racha, _rivais(), _rng_racha, _ultimo_time)
 	_ultimo_time = nome
-	_racha.rival_nome = nome
-	_racha.rival_forca = maxi(2, (m - 1) + 2 * (m - 2) + randi_range(-1, 1))
-	_racha.producao = _producao_total
-	_racha.position = _pos_racha()
-	_racha.pediu_volta.connect(_voltar_do_racha)
-	_racha.acabou.connect(_fim_do_racha)
-	_racha.quer_jogar.connect(_abrir_partida)
-	_racha.sumiu.connect(func() -> void:
-		_racha = null
-		_atualizar_evitar())
-	_campo.add_child(_racha)
-	_atualizar_evitar()
-	# quem estiver em cima da placa sai da frente, e quem ia passar por trás dela muda o rumo
-	for b in _boleiros:
-		b.revisar_rumo()
-	for c in _caixotes:
-		if _racha.area_ocupada().has_point(c.position):
-			c.position = _ponto_livre(true)
-	_aviso.mostrar("%s chamou pro racha! Arrasta até 3 boleiros pra placa." % nome, 3.4)
+	RachaJogo.adicionar_convite(Estado.racha, nome, false, _cfg_racha())
+	_atualizar_convites()
+	if avisar and not _racha_tela.ativo:
+		var f := _ficha_rival(nome)
+		_aviso.mostrar("%s, do %s, te chamou pro racha! Toca no convite lá em cima." % [String(f["dono"]), nome], 3.2)
+		Juice.som("apito", 1.2, -6.0)
 
 
-## Produção contando quem está escalado no racha (o prêmio usa o time inteiro).
-func _producao_total() -> float:
+## Tudo que a tela precisa saber de um rival: dono, jeito de jogar, uniforme e provocação.
+func _ficha_rival(nome: String) -> Dictionary:
+	var cfg := _cfg_racha()
+	var dados := {}
+	for t: Variant in cfg.get("times", []):
+		if t is Dictionary and String((t as Dictionary).get("nome", "")) == nome:
+			dados = t
+	var h := absi(hash(nome))
+	var jeitos: Dictionary = cfg.get("jeitos", {})
+	var chaves: Array = jeitos.keys()
+	var jeito := String(dados.get("jeito", chaves[h % chaves.size()] if not chaves.is_empty() else "toque"))
+	var donos: Array = cfg.get("donos", ["Seu Zé"])
+	var falas: Array = cfg.get("falas", ["Bora ver se vocês aguentam."])
+	var dono := String(dados.get("dono", donos[h % donos.size()]))
+	var fala := String(dados.get("fala", falas[(h / 7) % falas.size()]))
+	var hist: Dictionary = (Estado.racha["historico"] as Dictionary).get(nome, {})
+	if not hist.is_empty():
+		var n := int(hist["nos"])
+		var e := int(hist["eles"])
+		if n > e:
+			fala = "Da última vez deu %d x %d pra vocês. Hoje é diferente." % [n, e]
+		elif e > n:
+			fala = "Da última vez deu %d x %d pra gente. Vieram apanhar de novo?" % [e, n]
+	var clube := _clube_por_nome(nome)
+	var time: Dictionary = MeuTime.uniforme_visitante(clube, Estado.meu_time) if not clube.is_empty() else MeuTime.time_rival(nome, Estado.meu_time)
+	var j: Dictionary = jeitos.get(jeito, {})
+	return {"nome": nome, "dono": dono, "fala": fala, "jeito": jeito, "jeito_dados": j,
+		"jeito_texto": String(j.get("texto", "joga de tudo")), "time": time, "kit": MeuTime.kit(time)}
+
+
+## Os cinco melhores do campo vão pro racha (automático).
+func _escalacao() -> Array:
 	var tiers: Array = []
 	for b in _boleiros:
 		tiers.append(b.tier)
-	return Economia.producao(tiers, Estado.tabela_cache(), Estado.mult_cache())
+	var out: Array = []
+	for t: Variant in RachaJogo.escalar(tiers, Estado.base_estagio()):
+		var j := GameData.jogador_por_tier(int(t))
+		out.append({"tier": int(t), "id": String(j.get("id", "romario")), "nome": GameData.nome_exibido(j) if not j.is_empty() else "Boleiro"})
+	return out
 
 
-func _escalar_no_racha(b: Boleiro) -> void:
-	b.reparent(_campo)
-	b.soltar()
-	b.no_racha = true
-	b.visible = false
-	b.process_mode = Node.PROCESS_MODE_DISABLED
-	b.position = _prender(_racha.position + Vector2(0, -40))
-	_racha.receber(b)
-	_atualizar_hud()
+func _campeonato() -> Dictionary:
+	var semana := RachaJogo.semana_de(Estado.hoje()) * 10 + Estado.estagio
+	return RachaJogo.campeonato(Estado.racha, semana, _rivais())
 
 
-func _voltar_do_racha(b: Boleiro) -> void:
-	if not is_instance_valid(b):
+func _nome_campeonato() -> String:
+	var nomes: Array = GameData.racha("campeonatos", ["Campeonato do Bairro"])
+	var i := clampi(Estado.estagio - 1, 0, nomes.size() - 1)
+	return String(nomes[i])
+
+
+func _dados_racha() -> Dictionary:
+	var convites: Array = []
+	for c: Dictionary in Estado.racha["convites"]:
+		var f := _ficha_rival(String(c["rival"]))
+		convites.append({"nome": f["nome"], "time": f["time"], "dono": f["dono"], "jeito_texto": f["jeito_texto"], "revanche": bool(c["revanche"])})
+	var camp := _campeonato()
+	return {"convites": convites, "proximo_s": int(ceilf(float(Estado.racha["t_convite"]))),
+		"escalacao": _escalacao(),
+		"campeonato": {"nome": _nome_campeonato(), "rodada": mini(int(camp["rodada"]), 2), "adversarios": camp["adversarios"],
+			"fora": bool(camp["fora"]), "campeao": bool(camp["campeao"])}}
+
+
+## Abre o vestiário do racha (convites, seu time e o campeonato).
+func _abrir_vestiario_racha() -> void:
+	if not _racha_liberado():
+		_aviso.mostrar("O racha libera quando você descobrir %d níveis neste mundo." % int(GameData.racha("liberar_descobertos", 3)), 2.8)
+		Juice.som("erro")
 		return
-	if _racha:
-		_racha.liberar(b)
-	b.no_racha = false
-	b.visible = true
-	b.process_mode = Node.PROCESS_MODE_INHERIT
-	b.position = _prender(_pos_racha() + Vector2(randf_range(-100, 100), -10))
-	b.entrar(false)
-	get_tree().create_timer(0.4).timeout.connect(func() -> void:
-		if is_instance_valid(b):
-			b.ir_para(b.ponto_livre()))
-	_atualizar_hud()
-
-
-## BORA!: abre a tela do racha com os escalados, o time de lá e o que vale.
-func _abrir_partida() -> void:
-	if _racha == null:
+	if not Estado.viu_tutorial("racha"):
+		_tutorial.abrir(RachaTela.paginas_tutorial(), func() -> void:
+			Estado.marcar_tutorial("racha")
+			_racha_tela.abrir_lobby(_dados_racha()))
 		return
-	var nossos: Array[Dictionary] = []
-	for rb: Boleiro in _racha.boleiros:
-		if is_instance_valid(rb):
-			var j := GameData.jogador_por_tier(rb.tier)
-			nossos.append({"tier": rb.tier, "id": rb.id_jogador, "nome": GameData.nome_exibido(j)})
-	_partida.nossos = nossos
-	_partida.rival_nome = _racha.rival_nome
-	_partida.rival_time = _clube_por_nome(_racha.rival_nome)
-	_partida.rival_forca = _racha.rival_forca
-	_partida.chance = _racha.chance()
-	_partida.premio_vitoria = _racha.premio_vitoria()
-	_partida.premio_consolo = _racha.premio_consolo()
-	_ultima_partida = {}
-	_partida.abrir(func(r: Dictionary) -> void:
-		_ultima_partida = r
-		if _racha:
-			_racha.encerrar(bool(r["venceu"]), int(r["nos"]), int(r["eles"])))
+	_racha_tela.abrir_lobby(_dados_racha())
 
 
-func _fim_do_racha(venceu: bool, premio: float) -> void:
-	Estado.ganhar(premio)
-	Estado.rachas += 1
-	var niveis: Array = []
-	for rb: Boleiro in _racha.boleiros:
-		if is_instance_valid(rb):
-			niveis.append(rb.tier)
-	var ev := {"rival": _racha.rival_nome, "venceu": venceu, "chance": _racha.chance(),
-		"niveis": niveis, "premio": premio}
-	if not _ultima_partida.is_empty():
-		ev["modo"] = _ultima_partida.get("modo", "")
-		ev["placar"] = "%d x %d" % [int(_ultima_partida["nos"]), int(_ultima_partida["eles"])]
-		ev["penaltis"] = _ultima_partida.get("penaltis", "")
-		var lances: Array = []
-		for l: Dictionary in _ultima_partida.get("lances", []):
-			lances.append("%s:%s" % [l["tipo"], l["res"]])
-		ev["lances"] = lances
-	Estado.registrar_evento("racha", ev)
+## Monta a partida a partir do convite `i` (ou do jogo do campeonato) e entra no VS.
+func _jogar_racha(i: int, campeonato: bool) -> void:
+	var cfg := _cfg_racha()
+	var convite := RachaJogo.usar_convite(Estado.racha, i)
+	if convite.is_empty():
+		return
+	var rodada := -1
+	var nome := String(convite["rival"])
+	var revanche := bool(convite["revanche"])
+	if campeonato:
+		var camp := _campeonato()
+		if not RachaJogo.campeonato_aberto(camp):
+			return
+		rodada = int(camp["rodada"])
+		nome = RachaJogo.adversario(camp)
+		revanche = false
+	var ficha := _ficha_rival(nome)
+	if revanche:
+		var rv: Array = cfg.get("revanche", ["Hoje tem revanche."])
+		ficha["fala"] = String(rv[_rng_racha.randi() % rv.size()])
+	var nossos := _escalacao()
+	var tiers: Array = []
+	for n: Dictionary in nossos:
+		tiers.append(int(n["tier"]))
+	var nossa := RachaJogo.media(tiers)
+	var faixa := GameData.estagio_faixa(Estado.estagio)
+	var nivel := RachaJogo.nivel_rival(nossa, rodada, [faixa[0], faixa[1]], _rng_racha)
+	var f := RachaJogo.fator(nossa, float(nivel), cfg)
+	var jeito: Dictionary = ficha["jeito_dados"]
+	var ids: Array = []
+	for k in 5:
+		var t := clampi(nivel + _rng_racha.randi_range(-1, 1), faixa[0], faixa[1])
+		ids.append(String(GameData.jogador_por_tier(t).get("id", "romario")))
+	var prod := Economia.producao(tiers_do_campo(), Estado.tabela_cache(), Estado.mult_cache())
+	var pr := RachaJogo.premio(Estado.racha, true, revanche, prod, Estado.hoje(), cfg)
+	var valendo := Texto.dinheiro(float(pr["cache"]))
+	if int(pr["figurinhas"]) > 0:
+		valendo += " + %d figurinhas" % int(pr["figurinhas"])
+	var info := {
+		"nossos": nossos,
+		"rival": {"nome": nome, "time": ficha["time"], "kit": ficha["kit"], "dono": ficha["dono"], "fala": ficha["fala"],
+			"nivel": nivel, "ids": ids, "jeito_texto": ficha["jeito_texto"]},
+		"revanche": revanche, "rodada": rodada, "campeonato": _nome_campeonato(),
+		"janelas": {
+			"passe": RachaJogo.janela("passe", f, Estado.nivel("treino_passe"), jeito, cfg),
+			"drible": RachaJogo.janela("drible", f, Estado.nivel("treino_passe"), jeito, cfg),
+			"defesa": RachaJogo.janela("defesa", f, Estado.nivel("treino_goleiro"), jeito, cfg)},
+		"cobre": RachaJogo.cobre(f, Estado.nivel("treino_chute"), jeito, cfg),
+		"roteiro": RachaJogo.roteiro(_rng_racha, f, jeito, cfg),
+		"tempo_chute": float(cfg.get("chute_tempo_s", 4.0)),
+		"jogo_s": float(cfg.get("jogo_s", 45.0)),
+		"minutos": int(cfg.get("minutos", 20)),
+		"goleiro_vel": clampf(2.2 + 0.4 * (float(nivel) - nossa), 1.6, 3.6),
+		"valendo": valendo}
+	_atualizar_convites()
+	_racha_tela.comecar_partida(info, _fim_racha)
+
+
+func tiers_do_campo() -> Array:
+	var tiers: Array = []
+	for b in _boleiros:
+		tiers.append(b.tier)
+	return tiers
+
+
+## Fim do racha: paga, conta, guarda revanche e devolve as linhas do cartão final.
+func _fim_racha(res: Dictionary) -> Array:
+	var cfg := _cfg_racha()
+	var venceu := bool(res["venceu"])
+	var revanche := bool(res.get("revanche", false))
+	var rodada := int(res.get("rodada", -1))
+	var prod := Economia.producao(tiers_do_campo(), Estado.tabela_cache(), Estado.mult_cache())
+	var pr := RachaJogo.premio(Estado.racha, venceu, revanche, prod, Estado.hoje(), cfg)
+	RachaJogo.registrar(Estado.racha, String(res["rival"]), int(res["nos"]), int(res["eles"]), venceu,
+		Estado.hoje(), Estado.agora(), pr, cfg, rodada < 0)
+	var linhas: Array = []
+	Estado.ganhar(float(pr["cache"]))
+	linhas.append("+%s de cachê" % Texto.dinheiro(float(pr["cache"])))
+	if int(pr["figurinhas"]) > 0:
+		Estado.ganhar_figurinhas(int(pr["figurinhas"]), "racha")
+		linhas.append("+%d figurinhas (primeira vitória do dia)" % int(pr["figurinhas"]))
 	if venceu:
 		Estado.contar("racha_vitoria")
-	var topo := _racha.position + Vector2(0, -420)
-	_flutuar("+" + Texto.dinheiro(premio), topo, 54)
-	_hud.pulsar_placar()
-	if venceu:
-		Estado.trofeus += 1
-		_tremer_tela(8.0)
-		_atualizar_trofeus(true)
-		Juice.som("trofeu")
-		Faiscas.soltar(_voo, TROFEUS, Faiscas.Tipo.ESTRELAS, 12, 0.8)
-		var bonus := Economia.porcento(Estado.bonus_trofeus() - 1.0)
-		_aviso.mostrar("Ganhamos o racha! Troféu na estante: +%s de cachê pra sempre." % bonus, 3.4)
-	else:
-		_aviso.mostrar("Perdemos dessa vez. Os boleiros voltam e a gente pega eles na próxima.", 3.0)
+		linhas.append("Torcida inflamada: cachê x%s por %d min" % [Economia.curto(float(cfg.get("torcida_mult", 2.0))), int(cfg.get("torcida_min", 10))])
+		var craque: Dictionary = res.get("craque", {})
+		if not craque.is_empty():
+			for k in int(cfg.get("craque_entrosa", 2)):
+				Estado.registrar_juncao(int(craque["tier"]))
+			linhas.append("Craque da partida: %s (+entrosamento)" % String(craque["nome"]))
+		if bool(res.get("virada", false)):
+			Estado.contar("racha_virada")
+	if rodada >= 0:
+		var camp := _campeonato()
+		if RachaJogo.campeonato_jogou(camp, venceu):
+			Estado.trofeus += 1
+			Estado.ganhar_figurinhas(int(cfg.get("campeao_figurinhas", 40)), "campeonato")
+			Estado.contar("campeao_bairro")
+			linhas.append("CAMPEÃO! Troféu na estante e +%d figurinhas" % int(cfg.get("campeao_figurinhas", 40)))
+			_atualizar_trofeus(true)
+		elif not venceu:
+			linhas.append("Caiu no campeonato. Tabela nova na segunda.")
+		else:
+			linhas.append("Passou de fase no campeonato!")
+	elif not venceu:
+		linhas.append("Revanche guardada: vale o dobro")
+	Estado.rachas += 1
+	var lances: Array = []
+	for l: Dictionary in res.get("lances", []):
+		lances.append("%s:%s" % [l["tipo"], l["res"]])
+	Estado.registrar_evento("racha", {"rival": res["rival"], "venceu": venceu, "placar": "%d x %d" % [int(res["nos"]), int(res["eles"])],
+		"penaltis": res.get("penaltis", ""), "lances": lances, "rodada": rodada, "revanche": revanche})
+	_atualizar_convites()
+	_atualizar_hud()
 	if not _sem_save:
 		Estado.salvar()
+	return linhas
+
+
+## Pílula de convite no topo, badge no botão e o relógio da Torcida.
+func _atualizar_convites() -> void:
+	var lista: Array = Estado.racha["convites"]
+	var texto := ""
+	if not lista.is_empty():
+		var f := _ficha_rival(String(lista[0]["rival"]))
+		texto = ("%s quer revanche!" if bool(lista[0]["revanche"]) else "%s te chamou pro racha!") % String(f["nome"])
+	_hud.mostrar_convites(lista.size() if _racha_liberado() else 0, texto)
 
 
 func _atualizar_trofeus(animar: bool = false) -> void:
@@ -2084,142 +2158,7 @@ func _rodar_captura() -> void:
 	await _print("07_descoberta")
 	_descoberta.pular()
 	await _esperar(0.3)
-	# racha: placa com dois boleiros escalados
-	_abrir_racha()
-	_racha.rival_forca = 14
-	await _esperar(0.8)
-	_escalar_no_racha(_boleiros[0])
-	_escalar_no_racha(_boleiros[4])
-	await _esperar(0.4)
-	await _print("08_racha")
-	# BORA!: abre a tela do racha (vs), primeiro simulado, depois jogado
-	_racha._pedir_partida()
-	await _esperar(0.6)
-	print("captura: racha abriu a tela = ", _partida.ativo and _partida.fase == PartidaTela.Fase.VS)
-	await _print("08b_racha_vs")
-	_partida._comecar_simulado()
-	await _esperar(3.5)
-	await _print("09_racha_simulando")
-	# primeira vez no JOGAR: o como funciona abre antes
-	_partida._comecar_jogo()
-	await _esperar(0.6)
-	print("captura: tutorial do racha abriu = ", _tutorial.ativo)
-	await _print("09a_tutorial_racha")
-	for i in 3:
-		_tecla_acao()
-		await _esperar(0.3)
-	await _esperar(1.2)
-	await _print("09a2_tutorial_racha_corrida")
-	for i in 3:
-		_tecla_acao()
-		await _esperar(0.3)
-	print("captura: tutorial do racha fechou = ", not _tutorial.ativo, " | viu = ", Estado.viu_tutorial("racha"))
-	# racha com roteiro: pênalti contra logo no começo, depois falta e tabela
-	_partida._comecar_jogo({"lances": ["falta", "tabela"], "minutos": [20, 60], "gols_deles": [0, 0, 0], "penalti_deles": 0})
-	await _ate(func() -> bool: return _partida.fase == PartidaTela.Fase.PEN_ELES, 8.0)
-	await _esperar(0.7)
-	print("captura: pênalti contra = ", _partida.fase == PartidaTela.Fase.PEN_ELES)
-	await _print("09b_racha_penalti_contra")
-	var canto := _partida._tela(Vector3(-2.4, 1.2, Partida.GOL_Z))
-	_partida.tocar(canto)
-	_partida.soltar(canto)
-	await _esperar(0.5)
-	await _print("09c_racha_mergulho")
-	await _ate(func() -> bool: return _partida.fase == PartidaTela.Fase.LANCE, 10.0)
-	print("captura: depois do pênalti = ", _partida._lances_log)
-	await _esperar(0.8)
-	await _print("09d_racha_falta")
-	await _medir("racha esperando o lance", 2.0)
-	# chute riscando: da bola até o ângulo, com uma curvinha
-	var bola := _partida._tela(_partida._bola)
-	var angulo := _partida._tela(Vector3(-2.6, 1.9, Partida.GOL_Z))
-	var dobra := (bola + angulo) * 0.5 + Vector2(-90, 0)
-	_partida.tocar(bola)
-	for k in range(1, 12):
-		var f := k / 12.0
-		_partida.arrastar(bola.lerp(dobra, f).lerp(dobra.lerp(angulo, f), f))
-	_partida._risco_ms -= 260
-	_partida._apertou_ms -= 260
-	_partida.soltar(angulo)
-	print("captura: chute saiu = ", _partida.fase == PartidaTela.Fase.CHUTE)
-	await _esperar(0.4)
-	await _print("09e_racha_chute")
-	await _ate(func() -> bool: return _partida.fase == PartidaTela.Fase.LANCE, 8.0)
-	print("captura: lances = ", _partida._lances_log, " | placar ", _partida._nos, " x ", _partida._eles)
-	await _esperar(0.8)
-	await _print("09f_racha_tabela")
-	# tabela: toca num colega, depois no lugar para ele correr
-	var livre := -1
-	for i in _partida._atores.size():
-		var ator: Dictionary = _partida._atores[i]
-		if ator["lado"] == "nos" and ator["papel"] == "jogador" and i != _partida._com_bola:
-			livre = i
-			break
-	var pos_livre: Vector3 = _partida._atores[livre]["pos"]
-	var corpo := _partida._tela(pos_livre + Vector3(0, PartidaTela.ALTURA_BOLEIRO * 0.45, 0))
-	_partida.tocar(corpo)
-	_partida.soltar(corpo)
-	print("captura: escolheu o colega = ", _partida._escolhido == livre)
-	var lugar := _partida._tela(Vector3(pos_livre.x * 0.4, 0, 28.0))
-	_partida.tocar(lugar)
-	_partida.soltar(lugar)
-	var alvo_livre: Vector3 = _partida._atores[livre]["alvo"]
-	print("captura: colega vai correr = ", alvo_livre.distance_to(pos_livre) > 1.0)
-	await _esperar(0.6)
-	await _print("09g_racha_corrida")
-	# passe: arrasta de quem tem a bola até o colega
-	var de := _partida._tela(_partida._bola)
-	var ate := _partida._tela(_partida._atores[livre]["pos"] + Vector3(0, PartidaTela.ALTURA_BOLEIRO * 0.45, 0))
-	_partida.tocar(de)
-	_partida.arrastar(de.lerp(ate, 0.5))
-	_partida._apertou_ms -= 300
-	_partida.soltar(ate)
-	print("captura: passe saiu = ", _partida.fase == PartidaTela.Fase.PASSE)
-	await _esperar(0.5)
-	await _print("09h_racha_passe")
-	await _esperar(1.2)
-	print("captura: depois do passe = ", PartidaTela.Fase.keys()[_partida.fase], " | com bola ", _partida._com_bola)
-	# empate vai pros pênaltis: 3 pra cada, depois alternadas
-	_partida._nos = 1
-	_partida._eles = 1
-	_partida._limpar_lance()
-	_partida._fim_do_tempo()
-	await _esperar(0.4)
-	print("captura: empate vai pros pênaltis = ", _partida._disputa)
-	var cobrancas := 0
-	while _partida.fase != PartidaTela.Fase.RESULTADO and cobrancas < 30:
-		await _ate(func() -> bool: return _partida.fase in [PartidaTela.Fase.LANCE, PartidaTela.Fase.PEN_ELES, PartidaTela.Fase.RESULTADO], 8.0)
-		if _partida.fase == PartidaTela.Fase.LANCE:
-			# bate no canto, longe do goleiro
-			var bp := _partida._tela(_partida._bola)
-			var cp := _partida._tela(Vector3(2.9 if cobrancas % 4 == 0 else -2.9, 0.8, Partida.GOL_Z))
-			_partida.tocar(bp)
-			for k in range(1, 10):
-				_partida.arrastar(bp.lerp(cp, k / 10.0))
-			_partida._risco_ms -= 250
-			_partida._apertou_ms -= 250
-			_partida.soltar(cp)
-			if cobrancas == 0:
-				await _esperar(0.35)
-				await _print("09i1_racha_cobranca")
-		elif _partida.fase == PartidaTela.Fase.PEN_ELES:
-			var qp := _partida._tela(Vector3(-2.4, 1.2, Partida.GOL_Z))
-			_partida.tocar(qp)
-			_partida.soltar(qp)
-		cobrancas += 1
-		await _ate(func() -> bool: return _partida.fase in [PartidaTela.Fase.POS_LANCE, PartidaTela.Fase.RESULTADO], 8.0)
-		if cobrancas == 1 and not _partida._dp_log.is_empty() and bool(_partida._dp_log.back()["gol"]):
-			await _esperar(0.25)
-			await _print("09i0_racha_gol")
-		if cobrancas == 2:
-			await _print("09i2_racha_disputa")
-		await _ate(func() -> bool: return _partida.fase != PartidaTela.Fase.POS_LANCE, 4.0)
-	print("captura: disputa acabou = ", _partida.fase == PartidaTela.Fase.RESULTADO, " | pênaltis ", _partida._pen_texto, " | cobranças ", cobrancas, " | venceu ", _partida._venceu)
-	await _print("09i_racha_resultado")
-	var voltar: Rect2 = _partida._botoes["voltar"]["r"]
-	_toque_falso(voltar.get_center())
-	await _esperar(0.6)
-	print("captura: racha voltou pro campo = ", not _partida.ativo)
+	await _captura_racha()
 	# dispensar: arrastando por cima da Kombi
 	var d := _boleiros[1]
 	_comecar_arrasto(d, d.position + Vector2(0, -120))
@@ -2344,7 +2283,7 @@ func _rodar_captura() -> void:
 	var diag := "dedo %d | moleque_em %d | prancheta %s | lateral '%s' | topo %d | ponto %s | moeda %s | bolinha %s | figurinhas %s | ocupado %d | em_teste %s | painel %s" % [_dedo, _meio_fio.moleque_em(ponto_mf),
 		str(_hud.na_prancheta(ponto_mf)), _hud.lateral_em(ponto_mf), _camada_do_topo(), str(ponto_mf), str(moeda_no_ponto), str(bolinha_no_ponto),
 		str(_hud.figurinhas.area().has_point(ponto_mf)), _ocupado(), str(Estado.fila[0].get("em_teste", false)), str(_painel.aberto)]
-	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _testes, _time_tela, _partida, _descoberta, _confirmar, _embaixadinha]:
+	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _testes, _time_tela, _racha_tela, _descoberta, _confirmar, _embaixadinha]:
 		if "ativo" in t and bool(t.get("ativo")):
 			diag += " | ATIVO " + String(t.name) + " " + t.get_script().resource_path.get_file()
 	_toque_falso(ponto_mf)
@@ -2550,7 +2489,7 @@ func _captura_retorno() -> void:
 	_apertar_botao("bau")
 	await _esperar(0.3)
 	print("captura: baú abriu = ", bau_pronto and not Estado.bau_pronto(), " | volta em ", Estado.bau_falta(), " s")
-	_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta())
+	_hud.atualizar_laterais(Estado.novidades(), Estado.bau_falta(), Estado.torcida_falta())
 	await _esperar(0.2)
 	await _print("21f_laterais")
 	_conferir_textos(self)
@@ -2559,7 +2498,7 @@ func _captura_retorno() -> void:
 ## A tela cheia aberta mais de cima: o que estiver em camadas abaixo dela fica coberto.
 func _camada_do_topo() -> int:
 	var topo := -1
-	for t: Node in [_painel, _descoberta, _embaixadinha, _confirmar, _partida, _time_tela, _estagios, _contratar, _quadro, _volta, _testes, _subida, _tutorial]:
+	for t: Node in [_painel, _descoberta, _embaixadinha, _confirmar, _racha_tela, _time_tela, _estagios, _contratar, _quadro, _volta, _testes, _subida, _tutorial]:
 		var aberta := false
 		if "ativo" in t:
 			aberta = bool(t.get("ativo"))
@@ -2622,6 +2561,130 @@ func _tinta_do_rotulo(l: Label, so_letras := false) -> Rect2:
 	var p0 := xf * local.position
 	var p1 := xf * local.end
 	return Rect2(p0, Vector2.ZERO).expand(p1)
+
+
+
+## Captura do racha: convite, vestiário, VS, um jogo com gestos de verdade e 10 rachas seguidos.
+func _captura_racha() -> void:
+	# libera o racha (3 descobertos no mundo) e chega um convite
+	_racha_tela.robo = 0.0
+	Estado.racha = RachaJogo.novo()
+	Estado.marcar_tutorial("racha")
+	_novo_convite(true)
+	_atualizar_convites()
+	await _esperar(0.6)
+	print("captura: convite chegou = ", (Estado.racha["convites"] as Array).size() == 1, " | pílula aparece = ", _hud.area_convite().size.x > 0.0)
+	await _print("24a_convite_racha")
+	_novo_convite(false)
+	_novo_convite(false)
+	_novo_convite(false)
+	print("captura: convites param em 3 = ", (Estado.racha["convites"] as Array).size() == 3)
+	# toque na pílula abre o vestiário
+	_toque_falso(_hud.area_convite().get_center())
+	await _esperar(0.5)
+	print("captura: vestiário do racha abriu = ", _racha_tela.ativo and _racha_tela.fase == RachaTela.Fase.LOBBY)
+	await _print("24b_vestiario_racha")
+	_toque_falso(_racha_tela.centro_botao("convite_0"))
+	await _esperar(0.6)
+	print("captura: VS do racha = ", _racha_tela.fase == RachaTela.Fase.VS, " | convite usado = ", (Estado.racha["convites"] as Array).size() == 2)
+	await _print("24c_vs_racha")
+	_toque_falso(_racha_tela.centro_botao("jogar"))
+	await _esperar(0.4)
+	print("captura: partida começou = ", _racha_tela.fase == RachaTela.Fase.JOGO or _racha_tela.fase == RachaTela.Fase.LANCE)
+	await _print("24d_partida")
+	# o robô joga com gestos de verdade (toque, arrasto, soltar) e a gente fotografa cada lance
+	_racha_tela.robo = 0.85
+	var fotos := {}
+	var limite := 240.0
+	while _racha_tela.fase != RachaTela.Fase.FIM and limite > 0.0:
+		await _esperar(0.1)
+		limite -= 0.1
+		var tipo := String(_racha_tela.lance_atual.get("jogada", ""))
+		if _racha_tela.fase == RachaTela.Fase.LANCE and tipo != "" and not fotos.has(tipo):
+			fotos[tipo] = true
+			await _esperar(0.35)
+			await _print("24e_lance_%s" % tipo)
+		if _racha_tela.fase == RachaTela.Fase.GOL and not fotos.has("gol"):
+			fotos["gol"] = true
+			await _print("24f_gol")
+	print("captura: racha acabou = ", _racha_tela.fase == RachaTela.Fase.FIM, " | lances fotografados = ", fotos.keys())
+	await _esperar(0.6)
+	await _print("24g_fim_racha")
+	var res := _racha_tela.resultado()
+	print("captura: placar do fim confere = ", _placar_confere(res), " | ", res.get("nos", -1), " x ", res.get("eles", -1), " pen ", res.get("penaltis", ""))
+	_toque_falso(_racha_tela.centro_botao("valeu"))
+	await _esperar(0.5)
+	print("captura: VALEU volta pro vestiário = ", _racha_tela.fase == RachaTela.Fase.LOBBY)
+	_toque_falso(_racha_tela.centro_botao("voltar"))
+	await _esperar(0.4)
+	print("captura: racha voltou pro campo = ", not _racha_tela.ativo)
+	# 10 rachas seguidos, rápido, sem travar
+	var ok := 0
+	var vitorias := 0
+	var penaltis := 0
+	_racha_tela.velocidade = 6.0
+	for k in 10:
+		_racha_tela.robo = 0.8 if k % 3 != 2 else 0.15
+		_novo_convite(false)
+		_jogar_racha(0, false)
+		_racha_tela.acionar("jogar")
+		var t := 120.0
+		while _racha_tela.fase != RachaTela.Fase.FIM and t > 0.0:
+			await _esperar(0.1)
+			t -= 0.1
+		var r := _racha_tela.resultado()
+		if _racha_tela.fase == RachaTela.Fase.FIM and _placar_confere(r):
+			ok += 1
+		if bool(r.get("venceu", false)):
+			vitorias += 1
+		if String(r.get("penaltis", "")) != "":
+			penaltis += 1
+		_racha_tela.acionar("valeu")
+		await _esperar(0.1)
+	_racha_tela.fechar()
+	print("captura: 10 rachas seguidos sem travar = ", ok == 10, " | ok ", ok, " | vitórias ", vitorias, " | pênaltis ", penaltis)
+	print("captura: torcida ligada depois de vencer = ", vitorias == 0 or Estado.torcida_falta() > 0, " | revanche guardada = ",
+		vitorias == 10 or (Estado.racha["convites"] as Array).any(func(c: Dictionary) -> bool: return bool(c["revanche"])))
+	# campeonato: três vitórias dão o troféu
+	var trofeus := Estado.trofeus
+	_racha_tela.robo = 1.0
+	for k in 3:
+		_novo_convite(false)
+		_abrir_vestiario_racha()
+		await _esperar(0.2)
+		if k == 0:
+			await _print("24h_campeonato")
+		_racha_tela.acionar("campeonato")
+		_racha_tela.acionar("jogar")
+		var t := 120.0
+		while _racha_tela.fase != RachaTela.Fase.FIM and t > 0.0:
+			await _esperar(0.1)
+			t -= 0.1
+		if not bool(_racha_tela.resultado().get("venceu", false)):
+			break
+		_racha_tela.acionar("valeu")
+		await _esperar(0.1)
+	var camp := _campeonato()
+	print("captura: campeonato do bairro deu troféu = ", bool(camp["campeao"]) == (Estado.trofeus > trofeus), " | campeão ", camp["campeao"], " | rodada ", camp["rodada"])
+	await _print("24i_campeao")
+	_racha_tela.fechar()
+	_racha_tela.robo = 0.0
+	_racha_tela.velocidade = 1.0
+	await _esperar(0.3)
+
+
+## O placar bate com os gols dos lances (gols nossos e deles registrados no log).
+func _placar_confere(res: Dictionary) -> bool:
+	if res.is_empty():
+		return false
+	var n := 0
+	var e := 0
+	for l: Dictionary in res.get("lances", []):
+		if String(l.get("jogada", "")) == "chute" and String(l.get("res", "")) == "gol":
+			n += 1
+		elif String(l.get("res", "")) == "gol_deles":
+			e += 1
+	return n == int(res["nos"]) and e == int(res["eles"])
 
 
 func _toque_falso(p: Vector2) -> void:

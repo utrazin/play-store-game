@@ -51,6 +51,8 @@ var peneira: int = 0
 var sem_sorte: int = 0
 var trofeus: int = 0
 var rachas: int = 0
+## Racha novo (RachaJogo): convites guardados, Campeonato do Bairro, Torcida inflamada, placar geral.
+var racha: Dictionary = RachaJogo.novo()
 ## Bolinhas de poder ativas: tipo -> segundos restantes.
 var poderes: Dictionary = {}
 ## Saco embaralhado das bolinhas: sai uma de cada antes de repetir.
@@ -377,9 +379,16 @@ func chegadas_offline(segundos: float) -> int:
 ## Multiplicador do cachê: melhoria, troféus do racha e bolinha de cachê em dobro.
 func mult_cache() -> float:
 	var m := efeito("mult_cache", 1.0) * bonus_trofeus() * mult_festa()
+	if torcida_falta() > 0:
+		m *= float(GameData.racha("torcida_mult", 2.0))
 	if poder_ativo("dobro"):
 		m *= float(GameData.poder("dobro").get("mult_cache", 2.0))
 	return m
+
+
+## Segundos que faltam da Torcida inflamada (ganhou racha: cachê em dobro).
+func torcida_falta() -> int:
+	return RachaJogo.torcida_falta(racha, agora())
 
 
 func bonus_trofeus() -> float:
@@ -756,6 +765,7 @@ func serializar() -> Dictionary:
 		"contratados": contratados.duplicate(),
 		"retorno": retorno.duplicate(true),
 		"skins": skins.duplicate(),
+		"racha": racha.duplicate(true),
 		"notificacoes": notificacoes,
 		"spawn_progresso": spawn_progresso,
 		"toques_kombi": toques_kombi,
@@ -813,6 +823,7 @@ func desserializar(d: Dictionary) -> void:
 	juncoes = _ler_contagem(d.get("juncoes", {}))
 	contratados = _ler_contagem(d.get("contratados", {}))
 	retorno = Retorno.limpar(d.get("retorno", {}))
+	racha = RachaJogo.limpar(d.get("racha", {}))
 	skins = []
 	for sk: Variant in d.get("skins", []):
 		if not (String(sk) in skins):
@@ -960,6 +971,7 @@ func novo_jogo() -> void:
 	juncoes = {}
 	contratados = {}
 	retorno = Retorno.novo()
+	racha = RachaJogo.novo()
 	skins = []
 	notificacoes = false
 	spawn_progresso = float(GameData.bal("spawn_progresso_inicial", 0.7))

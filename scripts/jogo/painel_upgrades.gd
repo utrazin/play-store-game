@@ -352,13 +352,15 @@ func _efeito_texto(id: String, nv: int) -> String:
 		"treino_chute":
 			if nv <= 0:
 				return "sem treino de chute"
-			return "chute %s mais certeiro" % Economia.porcento(minf(0.85, 0.025 * nv / 0.2))
+			return "goleiro deles cobre %d%% menos do gol" % (3 * nv)
 		"treino_passe":
 			if nv <= 0:
 				return "sem treino de passe"
-			return "zaga corta %s menos" % Economia.porcento(0.06 * nv / 0.75)
+			return "passe e drible com %d%% mais tempo" % (6 * nv)
 		"treino_goleiro":
-			return "pega %s no canto certo" % Economia.porcento(Partida.pega_do_goleiro(nv))
+			if nv <= 0:
+				return "sem treino de goleiro"
+			return "%d%% mais tempo pra pular no canto" % (8 * nv)
 		"peneira_calma":
 			return "anel +%d%%, bola %d%% mais lenta" % [8 * nv, 7 * nv]
 	return ""

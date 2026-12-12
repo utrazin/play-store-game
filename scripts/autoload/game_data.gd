@@ -142,9 +142,9 @@ func bal(chave: String, padrao: Variant) -> Variant:
 	return balanco.get(chave, padrao)
 
 
-## Um valor do bloco "desafio" do balance.json (o racha).
+## Um valor do bloco "racha" do balance.json.
 func racha(chave: String, padrao: Variant) -> Variant:
-	var d: Dictionary = balanco.get("desafio", {})
+	var d: Dictionary = balanco.get("racha", {})
 	return d.get(chave, padrao)
 
 
