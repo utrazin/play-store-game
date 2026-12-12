@@ -73,8 +73,8 @@ func _testar_config() -> void:
 
 func _testar_economia() -> void:
 	# o placar só reaproveita as plaquinhas quando ponto e vírgula ficam no mesmo lugar
-	_checar(Hud.forma("11,2|mi") != Hud.forma("1,24|mi"), "placar remonta quando a vírgula muda de lugar")
-	_checar(Hud.forma("1,24|mi") == Hud.forma("9,87|mi"), "placar só troca os números quando a forma é a mesma")
+	_checar(Economia.forma_placar("11,2|mi") != Economia.forma_placar("1,24|mi"), "placar remonta quando a vírgula muda de lugar")
+	_checar(Economia.forma_placar("1,24|mi") == Economia.forma_placar("9,87|mi"), "placar só troca os números quando a forma é a mesma")
 	_checar(String(Economia.placar(11230000.0)["digitos"]) == "11,2" and String(Economia.placar(11230000.0)["sufixo"]) == "mi", "11,23 milhões aparece como 11,2 mi")
 	_checar(Economia.curto(1234567.0) == "1,23 mi" and Economia.curto(12345.0) == "12,3 mil", "número curto com vírgula e sufixo certo")
 	var d := {"custo_base": 15, "fator_custo": 1.15, "max": 3}

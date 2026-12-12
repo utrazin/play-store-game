@@ -150,7 +150,7 @@ func atualizar_placar(valor: float) -> void:
 	var sufixo := String(d["sufixo"])
 	# mesma forma = mesmas posições de ponto e vírgula. Só comparar o tamanho deixava "1,24 mi"
 	# virar "11,2 mi" com a vírgula no lugar velho (o "11,23 mi que aparecia como 1,12" do Enzo)
-	var mesmo_formato := Hud.forma(antigo) == Hud.forma(txt) and not _lista_placas.is_empty()
+	var mesmo_formato := Economia.forma_placar(antigo) == Economia.forma_placar(txt) and not _lista_placas.is_empty()
 	if mesmo_formato:
 		var idx := 0
 		for i in digitos.length():
@@ -168,13 +168,6 @@ func atualizar_placar(valor: float) -> void:
 
 
 ## A forma do texto do placar: todo algarismo vira 0 ("11,2|mi" -> "00,0|mi").
-static func forma(txt: String) -> String:
-	var out := ""
-	for ch in txt:
-		out += "0" if ch >= "0" and ch <= "9" else ch
-	return out
-
-
 func _montar_placas(digitos: String, sufixo: String) -> void:
 	for c in _placas.get_children():
 		_placas.remove_child(c)

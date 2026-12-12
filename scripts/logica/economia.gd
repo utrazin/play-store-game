@@ -151,3 +151,12 @@ static func placar(v: float) -> Dictionary:
 ## Segundos com uma casa e vírgula: 3.72 -> "3,7 s".
 static func segundos(v: float) -> String:
 	return ("%.1f s" % v).replace(".", ",")
+
+
+## Forma do texto do placar com os números trocados por 0. Se a forma muda (a vírgula
+## andou, o sufixo trocou), o placar remonta as plaquinhas em vez de só trocar os números.
+static func forma_placar(txt: String) -> String:
+	var out := ""
+	for ch in txt:
+		out += "0" if ch >= "0" and ch <= "9" else ch
+	return out
