@@ -1702,6 +1702,7 @@ func _pegar_bolinha(bo: Bolinha) -> void:
 ## Pílulas dos poderes ativos no alto do campo: ícone e segundos que faltam.
 func _montar_pilulas() -> void:
 	for c in _pilulas.get_children():
+		_pilulas.remove_child(c)
 		c.queue_free()
 	var i := 0
 	var tipos := Estado.poderes.keys()
@@ -1901,6 +1902,21 @@ func _flutuar(texto: String, pos: Vector2, tamanho: int = 56, cor: Color = Color
 	# texto que nasce perto da borda (lateral, Kombi) desliza pra dentro da tela
 	var meia := minf(Texto.LUCKIEST.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho).x * 0.5 + 24.0, 500.0)
 	pos.x = clampf(pos.x, meia, 1080.0 - meia)
+	# dois textos nascendo no mesmo lugar não se atropelam: o novo sobe por cima do outro
+	for _volta_i in 4:
+		var mexeu := false
+		for c in _voo.get_children():
+			var f := c as Flutuante
+			if f == null or f.is_queued_for_deletion():
+				continue
+			var centro := f.position + f.size * 0.5
+			var meia_f := Texto.LUCKIEST.get_string_size(f.text, HORIZONTAL_ALIGNMENT_LEFT, -1, f.get_theme_font_size("font_size")).x * 0.5
+			var alto := (f.size.y + tamanho * 1.4) * 0.5
+			if absf(centro.x - pos.x) < meia + meia_f and absf(centro.y - pos.y) < alto:
+				pos.y = centro.y - alto - 4.0
+				mexeu = true
+		if not mexeu:
+			break
 	_voo.add_child(Flutuante.criar(texto, pos, tamanho, cor))
 
 
@@ -2328,6 +2344,9 @@ func _rodar_captura() -> void:
 	var diag := "dedo %d | moleque_em %d | prancheta %s | lateral '%s' | topo %d | ponto %s | moeda %s | bolinha %s | figurinhas %s | ocupado %d | em_teste %s | painel %s" % [_dedo, _meio_fio.moleque_em(ponto_mf),
 		str(_hud.na_prancheta(ponto_mf)), _hud.lateral_em(ponto_mf), _camada_do_topo(), str(ponto_mf), str(moeda_no_ponto), str(bolinha_no_ponto),
 		str(_hud.figurinhas.area().has_point(ponto_mf)), _ocupado(), str(Estado.fila[0].get("em_teste", false)), str(_painel.aberto)]
+	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _testes, _time_tela, _partida, _descoberta, _confirmar, _embaixadinha]:
+		if "ativo" in t and bool(t.get("ativo")):
+			diag += " | ATIVO " + String(t.name) + " " + t.get_script().resource_path.get_file()
 	_toque_falso(ponto_mf)
 	await _esperar(0.3)
 	print("captura: toque no meio-fio pôs o moleque em campo = ", _boleiros.size() == antes_b + 1 and Estado.fila.size() == antes_f - 1,
