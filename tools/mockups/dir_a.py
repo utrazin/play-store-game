@@ -27,7 +27,33 @@ def chalk_icon(kind, x, y):
         return (f'<g transform="translate({x},{y})"><path d="M -30 -6 L 16 -6 Q 36 -6 36 14 Q 36 34 14 34 Q -6 34 -8 14 L -30 14 Z" {s}/>'
                 f'<circle cx="14" cy="14" r="7" {S(5)}/><path d="M -30 -6 L -40 -6 L -40 14 L -30 14" {S(5)}/>'
                 f'<path d="M 10 -18 Q 14 -40 34 -36" {S(5)}/></g>')
+    if kind == "contratar":
+        # prancheta de contrato com a caneta assinando
+        return (f'<g transform="translate({x},{y})"><path d="M -30 -34 L 22 -34 L 22 36 L -30 36 Z" {s}/>'
+                f'<path d="M -20 -18 L 10 -18 M -20 -4 L 10 -4 M -20 10 L -2 10" {S(5)}/>'
+                f'<path d="M 8 30 L 40 -8 L 48 0 L 16 38 L 6 40 Z" {S(6)}/></g>')
+    if kind == "mapa":
+        # mapa dobrado com o caminho tracejado até o X
+        return (f'<g transform="translate({x},{y})"><path d="M -40 -26 L -14 -34 L 14 -24 L 40 -32 L 40 30 L 14 38 L -14 28 L -40 36 Z" {s}/>'
+                f'<path d="M -14 -34 L -14 28 M 14 -24 L 14 38" {S(4)}/>'
+                f'<path d="M -30 22 Q -20 0 -4 8 Q 10 14 18 -6" {S(5)} stroke-dasharray="7 7"/>'
+                f'<path d="M 20 -20 L 32 -8 M 32 -20 L 20 -8" {S(6)}/></g>')
+    if kind == "racha":
+        # bola com os gomos e a trave atrás
+        return (f'<g transform="translate({x},{y})"><path d="M -36 34 L -36 -26 L 36 -26 L 36 34" {S(6)}/>'
+                f'<circle cx="0" cy="10" r="24" {s}/>'
+                f'<path d="M 0 -2 L 11 6 L 7 19 L -7 19 L -11 6 Z" {S(5)}/></g>')
+    if kind == "vestiario":
+        # camisa pendurada no cabide
+        return (f'<g transform="translate({x},{y})"><path d="M -6 -40 Q -6 -48 2 -48 Q 10 -48 10 -40 Q 10 -34 2 -30" {S(5)}/>'
+                f'<path d="M -16 -26 L -40 -12 L -32 6 L -22 0 L -22 38 L 22 38 L 22 0 L 32 6 L 40 -12 L 16 -26 Q 0 -16 -16 -26 Z" {s}/>'
+                f'<path d="M -2 4 L -2 22" {S(6)}/></g>')
     return ""
+
+
+## Os 5 botões da barra de baixo do plano novo (etapa 5): x do centro, tipo do ícone e nome.
+BOTOES_5 = [(150, "upgrades", "Melhorias"), (345, "contratar", "Contratar"), (540, "mapa", "Mapa"),
+            (735, "racha", "Racha"), (930, "vestiario", "Vestiário")]
 
 
 def scoreboard(x, y, w, h):
@@ -80,7 +106,7 @@ def stage_sign(x, y, label="VÁRZEA"):
     return "".join(o)
 
 
-def clipboard(top, novo=True, contador="3"):
+def clipboard(top, novo=True, contador="3", botoes=None):
     o = []
     x0, x1 = 18, 1062
     o.append(f'<rect x="{x0+6}" y="{top+12}" width="{x1-x0}" height="400" rx="40" fill="{INK}" opacity="0.45"/>')
@@ -99,17 +125,22 @@ def clipboard(top, novo=True, contador="3"):
              + "".join(f'<circle cx="{xx}" cy="{yy}" r="11" stroke="{CH}" stroke-width="4" fill="none"/>' for xx, yy in ((300, by0 + 262), (640, by0 + 270)))
              + '</g>')
     o.append(chalk(faint))
-    centers = [(175, "album", "Álbum"), (415, "upgrades", "Upgrades"), (665, "estagios", "Estágios"), (905, "ajustes", "Ajustes")]
+    centers = botoes or [(175, "album", "Álbum"), (415, "upgrades", "Upgrades"), (665, "estagios", "Estágios"), (905, "ajustes", "Ajustes")]
     cy = by0 + 118
     btns = []
+    tam = 44 if len(centers) <= 4 else 37
     for i, (cx, kind, label) in enumerate(centers):
-        wob = (3, -2, 4, -3)[i]
+        wob = (3, -2, 4, -3, 2)[i % 5]
         btns.append(f'<path d="M {cx-70} {cy+wob} C {cx-72} {cy-74} {cx+66} {cy-80} {cx+72} {cy-4} C {cx+76} {cy+70} {cx-60} {cy+80} {cx-74} {cy+8} L {cx-66} {cy-14}" '
                     f'stroke="{CH}" stroke-width="7" fill="none" stroke-linecap="round"/>')
         btns.append(chalk_icon(kind, cx, cy))
-        btns.append(text(cx, cy + 136, label, 44, "Kalam", CH, "middle", weight=700))
+        btns.append(text(cx, cy + 136, label, tam, "Kalam", CH, "middle", weight=700))
+    if botoes:
+        o.append(chalk("".join(btns)))
+        btns = []
     # seta tática ligando álbum -> upgrades
-    btns.append(f'<path d="M 255 {cy-60} Q 295 {cy-112} 340 {cy-74}" stroke="#ffd23f" stroke-width="6" fill="none" stroke-dasharray="14 10" stroke-linecap="round"/>'
+    if not botoes:
+        btns.append(f'<path d="M 255 {cy-60} Q 295 {cy-112} 340 {cy-74}" stroke="#ffd23f" stroke-width="6" fill="none" stroke-dasharray="14 10" stroke-linecap="round"/>'
                 f'<path d="M 322 {cy-86} L 342 {cy-72} L 322 {cy-60}" stroke="#ffd23f" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
     # sublinhado no ativo (nenhum: está no jogo)
     o.append(chalk("".join(btns)))

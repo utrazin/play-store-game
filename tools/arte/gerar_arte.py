@@ -243,7 +243,7 @@ def hud():
                ancora=(30, 12))
     colete_vazio()
     # prancheta de baixo, sem o cartão de contador (o jogo põe o número)
-    render("prancheta", dir_a.clipboard(40, novo=False, contador=None), 1080, 470, cortar=False)
+    render("prancheta", dir_a.clipboard(40, novo=False, contador=None, botoes=dir_a.BOTOES_5), 1080, 470, cortar=False)
     render("cartao_amarelo", dir_a.card_badge(50, 60, "", "#ffd23f", 0, 44), 100, 120, ancora=(50, 60))
 
 
@@ -346,6 +346,24 @@ ICONES = {
     "poste": lambda: (  # poste aceso
         '<path d="M -6 44 L -6 -24 Q -6 -38 8 -38 L 26 -38" {s}/><path d="M 14 -38 L 38 -38 L 32 -26 L 20 -26 Z" {s}/>'
         '<path d="M 26 -18 L 26 -8 M 14 -16 L 8 -6 M 38 -16 L 44 -6" {t}/><path d="M -20 44 L 8 44" {s}/>'),
+    # plano novo (etapa 5)
+    "meio_fio": lambda: (  # meio-fio com três moleques sentados esperando
+        '<path d="M -50 18 L 50 18 L 50 36 L -50 36 Z" {s}/>'
+        '<circle cx="-30" cy="-22" r="8" {t}/><circle cx="0" cy="-26" r="8" {t}/><circle cx="30" cy="-22" r="8" {t}/>'
+        '<path d="M -30 -12 L -30 14 M 0 -16 L 0 14 M 30 -12 L 30 14" {t}/>'),
+    "fama": lambda: (  # megafone do bairro com estrela
+        '<path d="M -40 -8 L -14 -8 L 22 -30 L 22 30 L -14 8 L -40 8 Z" {s}/><path d="M -30 8 L -24 32" {s}/>'
+        '<path d="M 38 -46 L 42 -36 L 52 -36 L 44 -30 L 47 -20 L 38 -26 L 29 -20 L 32 -30 L 24 -36 L 34 -36 Z" {t}/>'
+        '<path d="M 32 -4 L 46 -4 M 30 14 L 42 22" {t}/>'),
+    "porteiro": lambda: (  # portão aberto com a seta pra dentro
+        '<path d="M -34 40 L -34 -40 L 10 -40 L 10 40" {s}/><path d="M -34 40 L 10 40" {t}/>'
+        '<circle cx="0" cy="2" r="4" {t}/><path d="M 20 0 L 50 0 M 38 -12 L 50 0 L 38 12" {s}/>'),
+    "capitao": lambda: (  # braçadeira de capitão
+        '<path d="M -44 -18 Q 0 -30 44 -18 L 44 18 Q 0 6 -44 18 Z" {s}/>'
+        '<path d="M 12 -14 Q -12 -18 -12 0 Q -12 14 12 10" {s}/>'),
+    "caseiro": lambda: (  # casinha do caseiro com a lua
+        '<path d="M -40 40 L -40 2 L -6 -28 L 28 2 L 28 40 Z" {s}/><path d="M -18 40 L -18 16 L 6 16 L 6 40" {t}/>'
+        '<path d="M 46 -46 Q 28 -42 30 -26 Q 34 -12 50 -18 Q 38 -24 46 -46 Z" {t}/>'),
 }
 
 
@@ -443,7 +461,7 @@ def prancheta_arvore():
     giz = [text(bx + 40, by + 96, "Treino do Prof.", 64, "Kalam", CH, "start", weight=700),
            f'<path d="M {bx+40} {by+118} q 220 -16 420 4" stroke="#ffd23f" stroke-width="7" fill="none" stroke-linecap="round"/>',
            f'<path d="M {bx+440} {by+104} L {bx+464} {by+122} L {bx+438} {by+138}" stroke="#ffd23f" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>']
-    nomes = ("Olheiro", "Treino", "Estrutura", "Minijogos")
+    nomes = ("Várzea", "Cachê", "Mundos", "Treinos")
     for i, (cx, nome, cor) in enumerate(zip(ARV_COLUNAS, nomes, CORES_RAMO)):
         giz.append(text(cx, ARV_TOPO_RAMO, nome, 40, "Kalam", cor, "middle", weight=700,
                         extra=f'transform="rotate({(-2, 1.5, -1, 2)[i]} {cx} {ARV_TOPO_RAMO})"'))

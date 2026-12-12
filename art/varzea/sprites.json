@@ -4229,6 +4229,24 @@
   "h": 70,
   "w": 100
  },
+ "upgrades/icone_capitao": {
+  "ax": 50,
+  "ay": 29,
+  "h": 52,
+  "w": 100
+ },
+ "upgrades/icone_caseiro": {
+  "ax": 46,
+  "ay": 51,
+  "h": 97,
+  "w": 101
+ },
+ "upgrades/icone_fama": {
+  "ax": 46,
+  "ay": 51,
+  "h": 89,
+  "w": 103
+ },
  "upgrades/icone_gandula": {
   "ax": 42,
   "ay": 32,
@@ -4252,6 +4270,12 @@
   "ay": 35,
   "h": 76,
   "w": 70
+ },
+ "upgrades/icone_meio_fio": {
+  "ax": 56,
+  "ay": 39,
+  "h": 81,
+  "w": 112
  },
  "upgrades/icone_olheiro_esperto": {
   "ax": 40,
@@ -4282,6 +4306,12 @@
   "ay": 45,
   "h": 91,
   "w": 97
+ },
+ "upgrades/icone_porteiro": {
+  "ax": 40,
+  "ay": 46,
+  "h": 92,
+  "w": 96
  },
  "upgrades/icone_poste": {
   "ax": 26,

@@ -1,44 +1,112 @@
 {
-  "_sobre": "Árvore de melhorias da Várzea: quatro ramos no quadro do Prof. custo = custo_base * fator_custo ^ nível. Os requisitos pedem nível de outra melhoria ou um tier já descoberto. O efeito de cada tipo é aplicado em scripts/autoload/estado.gd.",
+  "_sobre": "Melhorias em quatro ramos no quadro do Prof.: Várzea (Kombi, meio-fio, campo), Cachê (sem teto), Mundos (abrem com cada mundo) e Treinos (racha e Peneira). Preço: custo_base * fator_custo ^ nível, ou os degraus de \"custos\" (índice = nível que vai comprar). \"req_nivel\" pede o maior nível descoberto para cada degrau. Sem \"max\" e sem degraus não tem teto. Os números da Kombi, meio-fio, campo, Vaquinha e Fama vêm de data/economia.json (tools/validar_dados.py confere). O efeito de cada tipo é aplicado em scripts/autoload/estado.gd.",
   "ramos": [
     {
-      "id": "olheiro",
-      "nome": "Olheiro"
+      "id": "varzea",
+      "nome": "Várzea"
     },
     {
-      "id": "treino",
-      "nome": "Treino"
+      "id": "cache",
+      "nome": "Cachê"
     },
     {
-      "id": "estrutura",
-      "nome": "Estrutura"
+      "id": "mundos",
+      "nome": "Mundos"
     },
     {
-      "id": "jogos",
-      "nome": "Minijogos"
+      "id": "treinos",
+      "nome": "Treinos"
     }
   ],
   "upgrades": [
     {
-      "id": "olheiro_rapido",
-      "ramo": "olheiro",
+      "id": "kombi",
+      "ramo": "varzea",
       "linha": 0,
       "icone": "olheiro_rapido",
       "nome": "Kombi no talo",
-      "descricao": "O Seu Zé pisa fundo e a Kombi chega mais rápido.",
-      "custo_base": 25,
-      "fator_custo": 4.3,
-      "max": 10,
+      "descricao": "O Seu Zé pisa fundo e a Kombi chega mais rápido. Cada mundo novo libera um degrau, até 3 s.",
+      "custos": [
+        0,
+        450,
+        7500,
+        180000,
+        15000000,
+        2400000000,
+        600000000000,
+        180000000000000
+      ],
       "efeito": {
         "tipo": "intervalo_spawn",
-        "fator": 0.97
+        "tabela": [
+          10,
+          9,
+          8,
+          7,
+          6,
+          5,
+          4,
+          3
+        ]
       },
+      "req_nivel": [
+        0,
+        0,
+        0,
+        0,
+        8,
+        12,
+        16,
+        24
+      ],
       "requisitos": []
     },
     {
-      "id": "olho_clinico",
-      "ramo": "olheiro",
+      "id": "meio_fio",
+      "ramo": "varzea",
       "linha": 1,
+      "icone": "meio_fio",
+      "nome": "Meio-fio maior",
+      "descricao": "Mais lugar no meio-fio: a Kombi segue trazendo moleque enquanto você joga.",
+      "custo_base": 200,
+      "fator_custo": 3.0,
+      "max": 8,
+      "efeito": {
+        "tipo": "meio_fio",
+        "soma": 1
+      },
+      "requisitos": [
+        {
+          "upgrade": "kombi",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "id": "campo_maior",
+      "ramo": "varzea",
+      "linha": 2,
+      "icone": "campo_maior",
+      "nome": "Mais um prego",
+      "descricao": "Cabe mais um boleiro na tábua, em cada mundo.",
+      "custo_base": 150,
+      "fator_custo": 6.0,
+      "max": 6,
+      "efeito": {
+        "tipo": "capacidade",
+        "soma": 1
+      },
+      "requisitos": [
+        {
+          "upgrade": "meio_fio",
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "id": "olho_clinico",
+      "ramo": "varzea",
+      "linha": 3,
       "icone": "olho_clinico",
       "nome": "Olho clínico",
       "descricao": "Mais chance de descer da Kombi um moleque acima do normal.",
@@ -51,70 +119,20 @@
       },
       "requisitos": [
         {
-          "upgrade": "olheiro_rapido",
-          "nivel": 2
-        }
-      ]
-    },
-    {
-      "id": "peneira",
-      "ramo": "olheiro",
-      "linha": 2,
-      "icone": "peneira",
-      "nome": "Peneira caprichada",
-      "descricao": "A barra da Peneira enche com menos moleques.",
-      "custo_base": 5000,
-      "fator_custo": 6.0,
-      "max": 5,
-      "efeito": {
-        "tipo": "meta_peneira",
-        "soma": -3
-      },
-      "requisitos": [
-        {
-          "upgrade": "olho_clinico",
-          "nivel": 2
-        }
-      ]
-    },
-    {
-      "id": "olheiro_esperto",
-      "ramo": "olheiro",
-      "linha": 3,
-      "icone": "olheiro_esperto",
-      "nome": "Olheiro esperto",
-      "descricao": "Às vezes desce da Kombi um moleque dois níveis acima.",
-      "custo_base": 300000,
-      "fator_custo": 4.0,
-      "max": 5,
-      "efeito": {
-        "tipo": "sorte_dupla",
-        "soma": 0.008
-      },
-      "requisitos": [
-        {
-          "upgrade": "peneira",
+          "upgrade": "campo_maior",
           "nivel": 1
-        },
-        {
-          "upgrade": "olheiro_rapido",
-          "nivel": 8
-        },
-        {
-          "descoberto": 5
         }
       ]
     },
     {
       "id": "vaquinha",
-      "ramo": "treino",
+      "ramo": "cache",
       "linha": 0,
       "icone": "vaquinha",
       "nome": "Vaquinha gorda",
-      "descricao": "Todo boleiro rende mais cachê por segundo.",
+      "descricao": "Todo boleiro, em todo mundo, rende mais cachê por segundo. Não tem teto.",
       "custo_base": 40,
-      "fator_custo": 2.6,
-      "max": 20,
+      "fator_custo": 2.2,
       "efeito": {
         "tipo": "mult_cache",
         "fator": 1.12
@@ -123,87 +141,28 @@
     },
     {
       "id": "toque",
-      "ramo": "treino",
+      "ramo": "cache",
       "linha": 1,
       "icone": "toque",
       "nome": "Toque de craque",
-      "descricao": "Cada toque num boleiro rende mais.",
+      "descricao": "Cada toque num boleiro rende mais. Não tem teto.",
       "custo_base": 80,
-      "fator_custo": 3.0,
-      "max": 12,
+      "fator_custo": 2.2,
       "efeito": {
         "tipo": "mult_toque",
-        "fator": 1.25
+        "fator": 1.12
       },
       "requisitos": [
         {
           "upgrade": "vaquinha",
-          "nivel": 2
+          "nivel": 1
         }
       ]
-    },
-    {
-      "id": "massagista",
-      "ramo": "treino",
-      "linha": 2,
-      "icone": "massagista",
-      "nome": "Massagista",
-      "descricao": "As bolinhas de poder duram mais.",
-      "custo_base": 5000,
-      "fator_custo": 6,
-      "max": 5,
-      "efeito": {
-        "tipo": "duracao_poder",
-        "fator": 1.15
-      },
-      "requisitos": [
-        {
-          "upgrade": "toque",
-          "nivel": 3
-        }
-      ]
-    },
-    {
-      "id": "isotonico",
-      "ramo": "treino",
-      "linha": 3,
-      "icone": "isotonico",
-      "nome": "Isotônico",
-      "descricao": "Os boleiros soltam bolinha de poder mais vezes.",
-      "custo_base": 20000,
-      "fator_custo": 6,
-      "max": 5,
-      "efeito": {
-        "tipo": "intervalo_poder",
-        "fator": 0.9
-      },
-      "requisitos": [
-        {
-          "upgrade": "massagista",
-          "nivel": 2
-        }
-      ]
-    },
-    {
-      "id": "campo_maior",
-      "ramo": "estrutura",
-      "linha": 0,
-      "icone": "campo_maior",
-      "nome": "Mais um prego",
-      "descricao": "Cabe mais um boleiro na tábua do campo.",
-      "custo_base": 200,
-      "fator_custo": 5.0,
-      "max": 6,
-      "efeito": {
-        "tipo": "capacidade",
-        "soma": 1
-      },
-      "requisitos": []
     },
     {
       "id": "gandula",
-      "ramo": "estrutura",
-      "linha": 1,
+      "ramo": "cache",
+      "linha": 2,
       "icone": "gandula",
       "nome": "Gandula",
       "descricao": "Um moleque recolhe as moedas do chão pra você.",
@@ -216,19 +175,70 @@
       },
       "requisitos": [
         {
-          "upgrade": "campo_maior",
+          "upgrade": "toque",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "id": "massagista",
+      "ramo": "cache",
+      "linha": 3,
+      "icone": "massagista",
+      "nome": "Massagista",
+      "descricao": "As bolinhas de poder duram mais.",
+      "custo_base": 5000,
+      "fator_custo": 6,
+      "max": 5,
+      "efeito": {
+        "tipo": "duracao_poder",
+        "fator": 1.15
+      },
+      "requisitos": [
+        {
+          "upgrade": "gandula",
           "nivel": 1
         }
       ]
     },
     {
+      "id": "fama",
+      "ramo": "mundos",
+      "linha": 0,
+      "icone": "fama",
+      "nome": "Fama do bairro",
+      "descricao": "O nome do time corre o bairro: o moleque já desce da Kombi jogando melhor.",
+      "custos": [
+        0,
+        4000000,
+        3000000000,
+        8000000000000
+      ],
+      "efeito": {
+        "tipo": "nivel_chegada",
+        "tabela": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "req_nivel": [
+        0,
+        8,
+        12,
+        16
+      ],
+      "requisitos": []
+    },
+    {
       "id": "ima",
-      "ramo": "estrutura",
-      "linha": 2,
-      "icone": "ima",
-      "nome": "Roupeiro",
-      "descricao": "De tempos em tempos ele junta dois iguais sozinho.",
-      "custo_base": 10000,
+      "ramo": "mundos",
+      "linha": 1,
+      "icone": "capitao",
+      "nome": "Capitão",
+      "descricao": "O capitão chama o par: de tempos em tempos ele junta dois iguais sozinho.",
+      "custo_base": 100000000.0,
       "fator_custo": 5,
       "max": 6,
       "efeito": {
@@ -237,42 +247,65 @@
       },
       "requisitos": [
         {
-          "upgrade": "gandula",
+          "upgrade": "fama",
           "nivel": 1
         },
         {
-          "upgrade": "campo_maior",
-          "nivel": 3
-        },
-        {
-          "descoberto": 4
+          "descoberto": 12
         }
       ]
     },
     {
-      "id": "poste",
-      "ramo": "estrutura",
-      "linha": 3,
-      "icone": "poste",
-      "nome": "Poste aceso",
-      "descricao": "O campo rende por mais horas com o jogo fechado.",
-      "custo_base": 20000,
-      "fator_custo": 5,
-      "max": 6,
+      "id": "porteiro",
+      "ramo": "mundos",
+      "linha": 2,
+      "icone": "porteiro",
+      "nome": "Porteiro",
+      "descricao": "Quando abre vaga, o moleque do meio-fio entra em campo sozinho.",
+      "custo_base": 200000000.0,
+      "fator_custo": 1,
+      "max": 1,
       "efeito": {
-        "tipo": "offline_horas",
+        "tipo": "porteiro",
         "soma": 1
       },
       "requisitos": [
         {
           "upgrade": "ima",
           "nivel": 1
+        },
+        {
+          "descoberto": 12
+        }
+      ]
+    },
+    {
+      "id": "caseiro",
+      "ramo": "mundos",
+      "linha": 3,
+      "icone": "caseiro",
+      "nome": "Caseiro do campo",
+      "descricao": "Alguém toma conta com o jogo fechado: rende por mais horas e com mais cachê.",
+      "custo_base": 500000000000.0,
+      "fator_custo": 5,
+      "max": 5,
+      "efeito": {
+        "tipo": "offline_horas",
+        "soma": 2
+      },
+      "requisitos": [
+        {
+          "upgrade": "porteiro",
+          "nivel": 1
+        },
+        {
+          "descoberto": 16
         }
       ]
     },
     {
       "id": "treino_chute",
-      "ramo": "jogos",
+      "ramo": "treinos",
       "linha": 0,
       "icone": "treino_chute",
       "nome": "Chute no muro",
@@ -287,7 +320,7 @@
     },
     {
       "id": "treino_passe",
-      "ramo": "jogos",
+      "ramo": "treinos",
       "linha": 1,
       "icone": "treino_passe",
       "nome": "Bobinho",
@@ -307,7 +340,7 @@
     },
     {
       "id": "treino_goleiro",
-      "ramo": "jogos",
+      "ramo": "treinos",
       "linha": 2,
       "icone": "treino_goleiro",
       "nome": "Paredão",
@@ -327,7 +360,7 @@
     },
     {
       "id": "peneira_calma",
-      "ramo": "jogos",
+      "ramo": "treinos",
       "linha": 3,
       "icone": "peneira_calma",
       "nome": "Cronômetro calmo",

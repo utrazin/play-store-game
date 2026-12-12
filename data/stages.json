@@ -16,7 +16,8 @@
       "particula_merge": "poeira",
       "pronto": true,
       "arte": "",
-      "placa": "VÁRZEA"
+      "placa": "VÁRZEA",
+      "prep": "na"
     },
     {
       "id": 2,
@@ -33,7 +34,8 @@
       "particula_merge": "papel_picado",
       "pronto": true,
       "arte": "estadio/",
-      "placa": "ESTÁDIO"
+      "placa": "ESTÁDIO",
+      "prep": "no"
     },
     {
       "id": 3,
@@ -50,7 +52,8 @@
       "particula_merge": "fogos",
       "pronto": false,
       "arte": "",
-      "placa": "NOITE EUROPEIA"
+      "placa": "NOITE EUROPEIA",
+      "prep": "na"
     },
     {
       "id": 4,
@@ -67,7 +70,8 @@
       "particula_merge": "papel_picado",
       "pronto": false,
       "arte": "",
-      "placa": "FINAL DA COPA"
+      "placa": "FINAL DA COPA",
+      "prep": "na"
     }
   ]
 }

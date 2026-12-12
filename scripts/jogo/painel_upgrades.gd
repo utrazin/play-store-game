@@ -1,7 +1,7 @@
 class_name PainelUpgrades
 extends Node2D
 ## Prancheta do "Treino do Prof." com a árvore de melhorias a giz: quatro ramos
-## (Olheiro, Treino, Estrutura, Minijogos), quatro bolinhas em cada. Tocar numa bolinha mostra
+## (Várzea, Cachê sem teto, Mundos que abrem com cada mundo, Treinos), quatro bolinhas em cada. Tocar numa bolinha mostra
 ## o detalhe embaixo; a placa de comprar compra a que está escolhida.
 ## Abre por cima do jogo (o jogo continua rodando atrás, escurecido).
 ## A geometria bate com tools/arte/gerar_arte.py (prancheta_arvore).
@@ -25,11 +25,15 @@ const AMARELO := Color("#ffd23f")
 const VERDE := Color("#7fe08a")
 ## Nome curto embaixo de cada bolinha (o nome inteiro vai no detalhe).
 const CURTO := {
-	"olheiro_rapido": "Kombi", "olho_clinico": "Olho clínico", "peneira": "Peneira", "olheiro_esperto": "Esperto",
-	"vaquinha": "Vaquinha", "toque": "Toque", "massagista": "Massagista", "isotonico": "Isotônico",
-	"campo_maior": "Prego", "gandula": "Gandula", "ima": "Roupeiro", "poste": "Poste",
+	"kombi": "Kombi", "meio_fio": "Meio-fio", "campo_maior": "Prego", "olho_clinico": "Olho clínico",
+	"vaquinha": "Vaquinha", "toque": "Toque", "gandula": "Gandula", "massagista": "Massagista",
+	"fama": "Fama", "porteiro": "Porteiro", "ima": "Capitão", "caseiro": "Caseiro",
 	"treino_chute": "Chute", "treino_passe": "Bobinho", "treino_goleiro": "Paredão", "peneira_calma": "Cronômetro",
 }
+## Quantos comprar por toque na placa: 1, 10 ou o máximo que dá.
+const LOTES: Array[int] = [1, 10, -1]
+const LOTE_X: Array[float] = [731.0, 811.0, 891.0]
+const LOTE_Y := 1352.0
 
 var aberto := false
 var area_tela := Rect2(0, 0, 1080, 1920)
@@ -51,6 +55,8 @@ var _placa_fundo: Sprite2D
 var _preco: Label
 var _tw: Tween
 var _t := 0.0
+var _lote := 0
+var _lotes: Array[Label] = []
 
 
 func _ready() -> void:
@@ -113,7 +119,7 @@ func _montar_no(d: Dictionary) -> Dictionary:
 		var nv := Estado.nivel(id)
 		if nv <= 0:
 			return
-		var cheio := nv >= int(d.get("max", 1))
+		var cheio := Economia.no_maximo(d, nv)
 		fundo_selo.draw_circle(Vector2(40, -40), 21.0, VERDE if cheio else AMARELO)
 		fundo_selo.draw_arc(Vector2(40, -40), 21.0, 0.0, TAU, 24, Texto.TINTA, 3.0, true))
 	no.add_child(fundo_selo)
@@ -149,6 +155,11 @@ func _montar_detalhe() -> void:
 	# o nível fica embaixo da placa de comprar
 	_d_nivel = Texto.rotulo("", Texto.KALAM, 32, AMARELO, PLACA + Vector2(PLACA_DENTRO.x + PLACA_TAM.x * 0.5, 172), Texto.Ancora.MEIO, 0, Texto.TINTA, 250.0)
 	_prancheta.add_child(_d_nivel)
+	# x1, x10, Máx a giz embaixo da placa
+	for i in LOTES.size():
+		var l := Texto.rotulo(["x1", "x10", "Máx"][i], Texto.KALAM, 34, COR_GIZ, Vector2(LOTE_X[i], LOTE_Y), Texto.Ancora.MEIO, 0, Texto.TINTA, 80.0)
+		_prancheta.add_child(l)
+		_lotes.append(l)
 
 
 func abrir() -> void:
@@ -209,6 +220,24 @@ func _no_max(id: String) -> bool:
 	return Economia.no_maximo(GameData.upgrade(id), Estado.nivel(id))
 
 
+## Quantos níveis o toque na placa compra agora (x1, x10 ou o máximo que dá para pagar).
+func qtd_lote(id: String) -> int:
+	var lote := LOTES[_lote]
+	if lote == 1:
+		return 1
+	if lote < 0:
+		return maxi(1, Estado.quantos_comprar(id, 100000))
+	return maxi(1, Estado.quantos_comprar(id, lote, false))
+
+
+func _preco_lote(id: String) -> float:
+	return Economia.custo_lote(GameData.upgrade(id), Estado.nivel(id), qtd_lote(id))
+
+
+func _pode_lote(id: String) -> bool:
+	return Estado.pode_comprar(id) and Estado.moedas >= _preco_lote(id)
+
+
 func _process(delta: float) -> void:
 	if aberto:
 		_t += delta
@@ -250,7 +279,11 @@ func _atualizar_detalhe() -> void:
 	var tam := _d_icone.texture.get_size()
 	_d_icone.scale = Vector2.ONE * minf(1.0, 96.0 / maxf(tam.x, tam.y))
 	_d_nome.text = String(d["nome"])
-	_d_nivel.text = "nível %d de %d" % [nv, int(d.get("max", 1))]
+	var mx := Economia.maximo(d)
+	_d_nivel.text = ("nível %d de %d" % [nv, mx]) if mx < 10000 else ("nível %d, sem teto" % nv)
+	for i in _lotes.size():
+		_lotes[i].add_theme_color_override("font_color", AMARELO if i == _lote else Color(COR_GIZ, 0.55))
+		_lotes[i].visible = not maximo and mx > 1
 	_d_desc.text = String(d["descricao"])
 	var pendente := Estado.requisito_pendente(id)
 	if pendente != "":
@@ -269,9 +302,9 @@ func _atualizar_detalhe() -> void:
 		_preco.add_theme_color_override("font_outline_color", Texto.TINTA)
 		_preco.add_theme_constant_override("outline_size", 8)
 	else:
-		var pode := Estado.pode_comprar(id)
+		var pode := _pode_lote(id)
 		GameData.aplicar(_placa_fundo, "upgrades/placa_amarela" if pode else "upgrades/placa_cinza")
-		_preco.text = "R$ " + Economia.curto(Estado.custo_upgrade(id))
+		_preco.text = "R$ " + Economia.curto(_preco_lote(id))
 		_preco.add_theme_color_override("font_color", Texto.TINTA if pode else Color("#2b2b2b"))
 		_preco.add_theme_constant_override("outline_size", 0)
 
@@ -283,22 +316,28 @@ func _efeito_texto(id: String, nv: int) -> String:
 	var fator := float(e.get("fator", 1.0))
 	var soma := float(e.get("soma", 0.0))
 	match id:
-		"olheiro_rapido":
-			return "moleque a cada %s" % Economia.segundos(float(GameData.bal("spawn_intervalo_s", 10.0)) * pow(fator, nv))
+		"kombi":
+			var tab: Array = e.get("tabela", [10])
+			return "moleque a cada %s" % Economia.segundos(float(tab[clampi(nv, 0, tab.size() - 1)]))
+		"meio_fio":
+			return "%d lugares no meio-fio" % (int(GameData.bal("meio_fio_inicial", 4)) + int(soma) * nv)
+		"fama":
+			var tf: Array = e.get("tabela", [1])
+			var nc := int(tf[clampi(nv, 0, tf.size() - 1)])
+			return "moleque chega no nível 1" if nc <= 1 else "moleque chega no nível %d" % nc
+		"porteiro":
+			return "entra sozinho" if nv > 0 else "você põe em campo"
+		"caseiro":
+			return "rende %d h fora, %s do cachê" % [int(float(GameData.bal("offline_horas_base", 2)) + soma * nv),
+				Economia.porcento(minf(1.0, float(GameData.bal("offline_taxa", 0.5)) + float(GameData.bal("caseiro_taxa", 0.1)) * nv))]
 		"olho_clinico":
 			return "%s de sorte" % Economia.porcento(float(GameData.bal("sorte_base", 0.03)) + soma * nv)
-		"peneira":
-			return "Peneira a cada %d moleques" % maxi(5, int(GameData.bal("peneira_meta", 30)) + int(soma) * nv)
-		"olheiro_esperto":
-			return "%s de sorte dupla" % _pct1(soma * nv)
 		"vaquinha":
 			return "cachê x%s" % _x(pow(fator, nv))
 		"toque":
 			return "toque x%s" % _x(pow(fator, nv))
 		"massagista":
 			return "poder dura %s" % Economia.segundos(float(GameData.bal("poder_dura_s", 15.0)) * pow(fator, nv))
-		"isotonico":
-			return "poder a cada %d s" % int(roundf(float(GameData.bal("poder_intervalo_s", 60.0)) * pow(fator, nv)))
 		"campo_maior":
 			return "%d vagas" % (int(GameData.bal("capacidade_campo_inicial", 6)) + int(soma) * nv)
 		"gandula":
@@ -308,10 +347,8 @@ func _efeito_texto(id: String, nv: int) -> String:
 			return "pega moeda em %d s" % int(tab[mini(nv, tab.size()) - 1])
 		"ima":
 			if nv <= 0:
-				return "sem roupeiro"
+				return "sem capitão"
 			return "junta a cada %d s" % int(roundf(float(GameData.bal("ima_intervalo_s", 30.0)) * pow(float(GameData.bal("ima_fator", 0.8)), nv - 1)))
-		"poste":
-			return "rende %d h fora" % int(float(GameData.bal("offline_horas_base", 2)) + soma * nv)
 		"treino_chute":
 			if nv <= 0:
 				return "sem treino de chute"
@@ -349,9 +386,15 @@ func tocar(p: Vector2) -> String:
 		if local.distance_to(no.position) < RAIO + 26.0 or Rect2(no.position + Vector2(-106, 50), Vector2(212, 74)).has_point(local):
 			escolher(String(n["id"]))
 			return ""
+	for i in LOTES.size():
+		if _lotes[i].visible and Rect2(Vector2(LOTE_X[i] - 40, LOTE_Y - 50), Vector2(80, 64)).has_point(local):
+			_lote = i
+			Juice.som("toque", 1.2)
+			atualizar()
+			return ""
 	var r := Rect2(PLACA + PLACA_DENTRO - Vector2(10, 14), PLACA_TAM + Vector2(20, 28))
 	if r.has_point(local):
-		if Estado.comprar(escolhido):
+		if _pode_lote(escolhido) and Estado.comprar_varios(escolhido, qtd_lote(escolhido)) > 0:
 			_animar_compra()
 			return escolhido
 		_negar()
@@ -412,8 +455,9 @@ func _desenhar_giz() -> void:
 		var livre := Estado.liberado(id)
 		var d := GameData.upgrade(id)
 		var nv := Estado.nivel(id)
-		var mx := maxi(1, int(d.get("max", 1)))
-		if nv >= mx:
+		var mx := mini(maxi(1, Economia.maximo(d)), 10000)
+		var sem_teto := Economia.maximo(d) >= 10000
+		if not sem_teto and nv >= mx:
 			_giz.draw_arc(c, RAIO - 2, 0.0, TAU, 48, VERDE, 7.0, true)
 		elif Estado.pode_comprar(id):
 			var p := 0.5 + 0.5 * sin(_t * 5.0)
@@ -422,7 +466,7 @@ func _desenhar_giz() -> void:
 		elif livre:
 			_giz.draw_arc(c, RAIO - 2, 0.0, TAU, 48, Color(cor_ramo, 0.75), 5.0, true)
 		# quanto do máximo já foi comprado, em volta da bolinha
-		if nv > 0 and nv < mx:
+		if nv > 0 and nv < mx and not sem_teto:
 			_giz.draw_arc(c, RAIO + 6, -PI / 2, -PI / 2 + TAU * float(nv) / float(mx), 40, Color(cor_ramo, 0.9), 4.0, true)
 		if id == escolhido:
 			var k := 1.0 + 0.03 * sin(_t * 6.0)

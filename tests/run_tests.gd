@@ -98,13 +98,26 @@ func _testar_economia() -> void:
 	_checar(Economia.chance_racha(30, 7, 0.5, 0.1, 0.1, 0.95) == 0.95, "chance do racha tem teto")
 	_checar(Economia.chance_racha(0, 20, 0.5, 0.1, 0.1, 0.95) == 0.1, "chance do racha tem piso")
 	_checar(Economia.porcento(0.62) == "62%", "porcentagem para mostrar")
+	# plano novo: degraus com tabela de preço, sem teto, lote e Máx
+	var k := {"custos": [0, 450, 7500, 180000], "efeito": {"tipo": "intervalo_spawn", "tabela": [10, 9, 8, 7]}}
+	_checar(Economia.custo(k, 0) == 450.0 and Economia.custo(k, 2) == 180000.0, "degrau da Kombi usa a tabela de preço")
+	_checar(Economia.maximo(k) == 3 and Economia.no_maximo(k, 3), "Kombi para no último degrau")
+	_checar(Economia.efeito([{"id": "k", "efeito": k["efeito"]}], {"k": 2}, "intervalo_spawn", 10.0) == 8.0, "efeito de tabela troca o valor")
+	var sem := {"custo_base": 40, "fator_custo": 2.2}
+	_checar(Economia.maximo(sem) >= 10000 and not Economia.no_maximo(sem, 500), "Vaquinha não tem teto")
+	_checar(is_equal_approx(Economia.custo_lote(sem, 0, 3), 40.0 + 88.0 + roundf(40.0 * 2.2 * 2.2)), "lote soma os preços")
+	_checar(Economia.quantos_cabem(sem, 0, 128.0, 99) == 2, "Máx compra só o que o dinheiro paga")
+	_checar(Economia.quantos_cabem(sem, 0, 1e30, 10) == 10, "lote respeita o limite")
+	_checar(Economia.mult_entrosa(9, [10, 25, 50], 2.0) == 1.0 and Economia.mult_entrosa(25, [10, 25, 50], 2.0) == 4.0, "Entrosamento dobra a cada marco")
+	_checar(Economia.preco_contrato(3, 1, 40.0, 2.5, 1.6) > Economia.preco_contrato(3, 0, 40.0, 2.5, 1.6), "cada contratado encarece o próximo")
 
 
 func _testar_upgrades() -> void:
 	var ups: Array = _ler("res://data/upgrades.json").get("upgrades", [])
 	_checar(ups.size() >= 5, "pelo menos 5 upgrades")
 	var tipos := ["intervalo_spawn", "sorte", "meta_peneira", "sorte_dupla", "mult_cache", "mult_toque",
-		"duracao_poder", "intervalo_poder", "capacidade", "gandula", "ima", "offline_horas", "minijogo"]
+		"duracao_poder", "intervalo_poder", "capacidade", "gandula", "ima", "offline_horas", "minijogo",
+		"meio_fio", "nivel_chegada", "porteiro"]
 	var ramos: Array = _ler("res://data/upgrades.json").get("ramos", [])
 	var ids_ramo: Array = ramos.map(func(r: Dictionary) -> String: return String(r.get("id", "")))
 	_checar(ramos.size() == 4, "quatro ramos na árvore")
@@ -131,8 +144,12 @@ func _testar_upgrades() -> void:
 				pede = true
 		_checar(pede, "upgrade %s pede o de cima (%s)" % [u.get("id", "?"), acima])
 	for u: Dictionary in ups:
-		for campo: String in ["id", "icone", "nome", "descricao", "custo_base", "fator_custo", "max", "efeito"]:
+		for campo: String in ["id", "icone", "nome", "descricao", "efeito"]:
 			_checar(u.has(campo), "upgrade %s tem %s" % [u.get("id", "?"), campo])
+		# preço: ou a tabela de degraus da economia, ou base e fator
+		_checar(u.has("custos") or (u.has("custo_base") and u.has("fator_custo")), "upgrade %s tem preço" % u.get("id", "?"))
+		if u.has("custos") and u.has("req_nivel"):
+			_checar((u["custos"] as Array).size() == (u["req_nivel"] as Array).size(), "upgrade %s tem um requisito por degrau" % u.get("id", "?"))
 		_checar(String((u["efeito"] as Dictionary).get("tipo", "")) in tipos, "upgrade %s tem efeito conhecido" % u.get("id", "?"))
 		_checar(ResourceLoader.exists("res://art/varzea/upgrades/icone_%s.png" % u.get("icone", "")), "ícone do upgrade %s existe" % u.get("id", "?"))
 
@@ -172,6 +189,8 @@ func _testar_save() -> void:
 	a.campo.append({"tier": 3, "x": 500.0, "y": 1000.0, "caixote": true, "peneira": false, "sorte": 1})
 	a.figurinhas = 17
 	a.fila = [{"tier": 2, "peneira": false, "sorte": 1}, {"tier": 4, "peneira": true, "sorte": 0}]
+	a.juncoes = {"3": 26}
+	a.contratados = {"2": 1}
 	var texto := JSON.stringify(a.serializar())
 	var b: Node = Est.new()
 	b.desserializar(Est.migrar(JSON.parse_string(texto)))
@@ -184,6 +203,10 @@ func _testar_save() -> void:
 	_checar(int(b.peneira) == 12 and int(b.sem_sorte) == 4, "save guarda a Peneira e a garantia")
 	_checar(int(b.trofeus) == 3, "save guarda os troféus")
 	_checar(int(b.figurinhas) == 17, "save guarda as figurinhas")
+	_checar(int(b.juncoes.get("3", 0)) == 26 and int(b.contratados.get("2", 0)) == 1, "save guarda as junções e os contratados")
+	_checar(is_equal_approx(b.mult_entrosa(3), 4.0) and b.proximo_marco(3) == 50, "26 junções do nível 3: dois marcos, o próximo é 50")
+	_checar(is_equal_approx(b.mult_festa(), 1.0), "na Várzea ainda não tem festa de mundo novo")
+	_checar(b.tiers_contrataveis(1).is_empty(), "loja da Várzea fechada antes do nível 8")
 	_checar(b.fila.size() == 2 and int(b.fila[0]["tier"]) == 2 and bool(b.fila[1]["peneira"]), "save guarda quem espera no meio-fio")
 	# meio-fio: 4 lugares no começo; com o jogo fechado a Kombi desce moleque até lotar
 	var m: Node = Est.new()

@@ -38,6 +38,8 @@ jobs:
         run: bash tools/ci/rodar_testes.sh
       - name: Simular a economia dos 4 mundos
         run: python3 tools/sim/simular_mundos.py --ci
+      - name: Conferir os dados (melhorias batem com a economia simulada)
+        run: python3 tools/validar_dados.py
       - name: Guardar logs
         if: always()
         uses: actions/upload-artifact@v4

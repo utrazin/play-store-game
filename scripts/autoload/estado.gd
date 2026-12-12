@@ -10,6 +10,7 @@ signal poderes_mudaram
 signal time_mudou
 signal estagio_mudou
 signal figurinhas_mudaram(valor: int)
+signal entrosou(tier: int, mult: float)
 
 const VERSAO_SAVE := 4
 const ARQ_SAVE := "user://save.json"
@@ -31,6 +32,10 @@ var campos: Dictionary = {}
 var espera: Dictionary = {}
 ## Quem desceu da Kombi e espera no meio-fio da Várzea: [{"tier", "peneira", "sorte"}, ...].
 var fila: Array = []
+## Entrosamento: quantas vezes cada nível já foi juntado ("7" -> 12).
+var juncoes: Dictionary = {}
+## Contratações feitas de cada nível ("5" -> 2): cada uma encarece a próxima.
+var contratados: Dictionary = {}
 var spawn_progresso: float = 0.0
 var toques_kombi: int = 0
 var fusoes: int = 0
@@ -230,6 +235,12 @@ func producao_fora() -> float:
 func requisito_pendente(id: String) -> String:
 	var d := GameData.upgrade(id)
 	var falta: Array[String] = []
+	# degraus que pedem um nível descoberto (Kombi 6 s com o 1º nível 8, Fama 3 com o 12...)
+	if d.has("req_nivel") and not Economia.no_maximo(d, nivel(id)):
+		var reqs: Array = d["req_nivel"]
+		var prox := nivel(id) + 1
+		if prox < reqs.size() and int(reqs[prox]) > 1 and maior_descoberto() < int(reqs[prox]):
+			falta.append(texto_chegar(int(reqs[prox])))
 	for r: Variant in d.get("requisitos", []):
 		var rd: Dictionary = r
 		if rd.has("upgrade"):
@@ -239,8 +250,17 @@ func requisito_pendente(id: String) -> String:
 		elif rd.has("descoberto"):
 			var t := int(rd["descoberto"])
 			if maior_descoberto() < t:
-				falta.append("descobrir %s" % GameData.nome_exibido(GameData.jogador_por_tier(t)))
+				falta.append(texto_chegar(t))
 	return " e ".join(falta)
+
+
+## "chegar no Estádio" quando o nível é o primeiro de um mundo; senão "descobrir <craque>".
+func texto_chegar(t: int) -> String:
+	for e: Dictionary in GameData.estagios:
+		var f := GameData.estagio_faixa(int(e["id"]))
+		if f[0] == t and t > 1:
+			return "chegar %s %s" % [GameData.preposicao(int(e["id"])), String(e["nome"])]
+	return "descobrir %s" % GameData.nome_exibido(GameData.jogador_por_tier(t))
 
 
 func liberado(id: String) -> bool:
@@ -252,15 +272,40 @@ func pode_comprar(id: String) -> bool:
 	return not d.is_empty() and liberado(id) and not Economia.no_maximo(d, nivel(id)) and moedas >= custo_upgrade(id)
 
 
-func comprar(id: String) -> bool:
-	if not pode_comprar(id):
-		return false
-	if not gastar(custo_upgrade(id)):
-		return false
-	upgrades[id] = nivel(id) + 1
+## Quantos níveis dá para comprar de uma vez (até `limite`), parando no degrau que pede mundo novo.
+func quantos_comprar(id: String, limite: int, so_o_que_paga := true) -> int:
+	var d := GameData.upgrade(id)
+	if d.is_empty() or not liberado(id):
+		return 0
+	var n := Economia.quantos_cabem(d, nivel(id), moedas if so_o_que_paga else INF, limite)
+	if d.has("req_nivel"):
+		var reqs: Array = d["req_nivel"]
+		var ok := 0
+		while ok < n:
+			var lv := nivel(id) + ok + 1
+			if lv < reqs.size() and int(reqs[lv]) > 1 and maior_descoberto() < int(reqs[lv]):
+				break
+			ok += 1
+		n = ok
+	return n
+
+
+## Compra `qtd` níveis seguidos (1 por padrão). Devolve quantos comprou.
+func comprar(id: String, qtd: int = 1) -> bool:
+	return comprar_varios(id, qtd) > 0
+
+
+func comprar_varios(id: String, qtd: int) -> int:
+	var n := quantos_comprar(id, qtd)
+	if n <= 0:
+		return 0
+	var d := GameData.upgrade(id)
+	if not gastar(Economia.custo_lote(d, nivel(id), n)):
+		return 0
+	upgrades[id] = nivel(id) + n
 	upgrades_mudaram.emit()
 	salvar()
-	return true
+	return n
 
 
 func quantos_da_pra_comprar() -> int:
@@ -289,6 +334,16 @@ func intervalo_spawn() -> float:
 	return v
 
 
+## De que nível o moleque desce da Kombi (Fama do bairro: 1, 2, 3 ou 4).
+func nivel_chegada() -> int:
+	return maxi(1, int(efeito("nivel_chegada", 1.0)))
+
+
+## Parte do cachê que rende com o jogo fechado (Caseiro do campo leva de 50% a 100%).
+func taxa_offline() -> float:
+	return minf(1.0, float(GameData.bal("offline_taxa", 0.5)) + float(GameData.bal("caseiro_taxa", 0.1)) * nivel("caseiro"))
+
+
 func capacidade() -> int:
 	return int(efeito("capacidade", float(GameData.bal("capacidade_campo_inicial", 10))))
 
@@ -315,7 +370,7 @@ func chegadas_offline(segundos: float) -> int:
 
 ## Multiplicador do cachê: melhoria, troféus do racha e bolinha de cachê em dobro.
 func mult_cache() -> float:
-	var m := efeito("mult_cache", 1.0) * bonus_trofeus()
+	var m := efeito("mult_cache", 1.0) * bonus_trofeus() * mult_festa()
 	if poder_ativo("dobro"):
 		m *= float(GameData.poder("dobro").get("mult_cache", 2.0))
 	return m
@@ -371,7 +426,96 @@ func horas_offline() -> float:
 
 
 func cache_do_tier(tier: int) -> float:
-	return float(GameData.cache_por_tier.get(tier, 0.0)) * mult_cache()
+	return float(GameData.cache_por_tier.get(tier, 0.0)) * mult_entrosa(tier) * mult_cache()
+
+
+## Cachê base de cada nível já com o Entrosamento (o resto do multiplicador vem de mult_cache).
+func tabela_cache() -> Dictionary:
+	var t := {}
+	for k: Variant in GameData.cache_por_tier:
+		t[k] = float(GameData.cache_por_tier[k]) * mult_entrosa(int(k))
+	return t
+
+
+# ------------------------------------------------------------------ Entrosamento e Festa da subida
+
+## Quantas vezes o nível `tier` já foi juntado.
+func juncoes_de(tier: int) -> int:
+	return int(juncoes.get(str(tier), 0))
+
+
+## Cachê do nível x2 a cada marco de junções (10, 25, 50, 100, 200).
+func mult_entrosa(tier: int) -> float:
+	return Economia.mult_entrosa(juncoes_de(tier), GameData.bal("entrosa_marcos", [10, 25, 50, 100, 200]), float(GameData.bal("entrosa_fator", 2.0)))
+
+
+## Próximo marco de Entrosamento do nível (-1 se já passou de todos).
+func proximo_marco(tier: int) -> int:
+	var n := juncoes_de(tier)
+	for k: Variant in GameData.bal("entrosa_marcos", [10, 25, 50, 100, 200]):
+		if n < int(k):
+			return int(k)
+	return -1
+
+
+## Dois do nível `tier` viraram um: conta para o Entrosamento. Devolve true se bateu um marco.
+func registrar_juncao(tier: int) -> bool:
+	var antes := mult_entrosa(tier)
+	juncoes[str(tier)] = juncoes_de(tier) + 1
+	var depois := mult_entrosa(tier)
+	if depois > antes:
+		entrosou.emit(tier, depois)
+		return true
+	return false
+
+
+## Quantos mundos de cima já foram alcançados (o primeiro nível de lá já foi descoberto).
+func mundos_alcancados() -> int:
+	var n := 0
+	for e: Dictionary in GameData.estagios:
+		var f := GameData.estagio_faixa(int(e["id"]))
+		if f[0] > 1 and f[0] in descobertos:
+			n += 1
+	return n
+
+
+## Festa da subida: cachê de tudo x4, para sempre, a cada mundo novo alcançado.
+func mult_festa() -> float:
+	return pow(float(GameData.bal("festa_mundo", 4.0)), mundos_alcancados())
+
+
+# ------------------------------------------------------------------ contratação
+
+## Níveis que dá para contratar no mundo `e`: do primeiro até 3 abaixo do melhor de lá.
+## A loja da Várzea só abre depois da primeira subida.
+func tiers_contrataveis(e: int = -1) -> Array:
+	var m := estagio if e < 0 else e
+	var f := GameData.estagio_faixa(m)
+	if m == 1 and not (GameData.estagio_faixa(2)[0] in descobertos):
+		return []
+	var topo := maior_no_estagio(m) - int(GameData.bal("loja_distancia", 3))
+	var r: Array = []
+	for t in range(f[0], topo + 1):
+		r.append(t)
+	return r
+
+
+func preco_contrato(t: int) -> float:
+	var m := GameData.estagio_do_tier(t)
+	var enc: Array = GameData.bal("loja_compra_mundo", [1.6, 1.4, 1.35, 1.3])
+	return Economia.preco_contrato(t, int(contratados.get(str(t), 0)), float(GameData.bal("loja_preco_base", 40.0)),
+		float(GameData.bal("loja_preco_fator", 2.5)), float(enc[clampi(m - 1, 0, enc.size() - 1)]))
+
+
+## Paga e conta a contratação. Quem põe o boleiro em campo é o main.
+func contratar(t: int) -> bool:
+	if not (t in tiers_contrataveis(GameData.estagio_do_tier(t))):
+		return false
+	if not gastar(preco_contrato(t)):
+		return false
+	contratados[str(t)] = int(contratados.get(str(t), 0)) + 1
+	contar("contratou")
+	return true
 
 
 func registrar_descoberta(tier: int) -> bool:
@@ -393,7 +537,7 @@ func registrar_descoberta(tier: int) -> bool:
 func sortear_caixote() -> Dictionary:
 	# a Kombi só desce na Várzea, então o sorteio é sempre de lá, esteja você onde estiver
 	var maior := maior_no_estagio(1)
-	var base := base_estagio(1)
+	var base := clampi(nivel_chegada(), base_estagio(1), maior)
 	if peneira_cheia():
 		peneira = 0
 		var faixa: Array = GameData.bal("peneira_faixa", [5, 3])
@@ -469,6 +613,8 @@ func serializar() -> Dictionary:
 		"campos": campos.duplicate(true),
 		"espera": espera.duplicate(true),
 		"fila": fila.duplicate(true),
+		"juncoes": juncoes.duplicate(),
+		"contratados": contratados.duplicate(),
 		"spawn_progresso": spawn_progresso,
 		"toques_kombi": toques_kombi,
 		"fusoes": fusoes,
@@ -522,6 +668,8 @@ func desserializar(d: Dictionary) -> void:
 		for it: Variant in fl:
 			if it is Dictionary:
 				fila.append({"tier": maxi(1, int(it.get("tier", 1))), "peneira": bool(it.get("peneira", false)), "sorte": int(it.get("sorte", 0))})
+	juncoes = _ler_contagem(d.get("juncoes", {}))
+	contratados = _ler_contagem(d.get("contratados", {}))
 	spawn_progresso = float(d.get("spawn_progresso", 0.0))
 	toques_kombi = int(d.get("toques_kombi", 0))
 	fusoes = int(d.get("fusoes", 0))
@@ -555,6 +703,14 @@ func desserializar(d: Dictionary) -> void:
 		if e is Array and (e as Array).size() >= 2:
 			var ea: Array = e
 			eventos.append([float(ea[0]), String(ea[1]), ea[2] if ea.size() > 2 and ea[2] is Dictionary else {}])
+
+
+func _ler_contagem(v: Variant) -> Dictionary:
+	var r := {}
+	if v is Dictionary:
+		for k: Variant in v:
+			r[str(int(str(k)))] = maxi(0, int(v[k]))
+	return r
 
 
 func _ler_campo(lista: Variant) -> Array:
@@ -653,6 +809,8 @@ func novo_jogo() -> void:
 	campos = {}
 	espera = {}
 	fila = []
+	juncoes = {}
+	contratados = {}
 	spawn_progresso = float(GameData.bal("spawn_progresso_inicial", 0.7))
 	toques_kombi = 0
 	fusoes = 0

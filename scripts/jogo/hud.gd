@@ -18,16 +18,27 @@ const CABIDE_X := Vector2(204, 394)          # onde ficam os coletes
 const CABIDE_Y: Array[float] = [40.0, 94.0]
 const FITA_CENTRO := Vector2(896, 170)
 const VACA := Vector2(900, 200)
+## Barra de baixo do plano novo: Melhorias, Contratar, Mapa, Racha e Vestiário
+## (o desenho a giz está em art/varzea/prancheta.png, gerado por tools/mockups/dir_a.py).
 const BOTOES: Array[Dictionary] = [
-	{"id": "album", "x": 175.0},
-	{"id": "upgrades", "x": 415.0},
-	{"id": "estagios", "x": 665.0},
-	{"id": "ajustes", "x": 905.0},
+	{"id": "upgrades", "x": 150.0},
+	{"id": "contratar", "x": 345.0},
+	{"id": "mapa", "x": 540.0},
+	{"id": "racha", "x": 735.0},
+	{"id": "vestiario", "x": 930.0},
 ]
+## Botões redondos da lateral direita (Álbum e Ajustes), até a etapa dos menus.
+const LATERAIS: Array[Dictionary] = [
+	{"id": "album", "nome": "Álbum", "y": 524.0},
+	{"id": "ajustes", "nome": "Ajustes", "y": 662.0},
+]
+const LATERAL_X := 1006.0
+const LATERAL_R := 46.0
 
 var altura: float = 1920.0
 
 var _placas: Node2D
+var _laterais: Node2D
 var _lista_placas: Array[Sprite2D] = []
 var _escala_placas := 1.0
 var _texto_placar := ""
@@ -90,6 +101,13 @@ func _ready() -> void:
 	add_child(figurinhas)
 	Estado.figurinhas_mudaram.connect(figurinhas.atualizar)
 
+	_laterais = Node2D.new()
+	_laterais.draw.connect(_desenhar_laterais)
+	add_child(_laterais)
+	for b: Dictionary in LATERAIS:
+		_laterais.add_child(Texto.rotulo(String(b["nome"]), Texto.KALAM, 26, Texto.CREME,
+			Vector2(LATERAL_X, float(b["y"]) + LATERAL_R + 26), Texto.Ancora.MEIO, 6, Texto.TINTA, 130.0))
+
 	_prancheta = GameData.sprite("prancheta")
 	add_child(_prancheta)
 	_contador = Node2D.new()
@@ -105,7 +123,7 @@ func posicionar(h: float) -> void:
 	altura = h
 	if _prancheta:
 		_prancheta.position = Vector2(0, h - 370)
-		_contador.position = Vector2(492, h - 220)
+		_contador.position = Vector2(227, h - 220)
 
 
 # ------------------------------------------------------------------ tema do estágio
@@ -364,9 +382,43 @@ func botao_em(p: Vector2) -> String:
 	if p.y < altura - 300 or p.y > altura - 20:
 		return ""
 	for b: Dictionary in BOTOES:
-		if absf(p.x - float(b["x"])) < 115.0:
+		if absf(p.x - float(b["x"])) < 96.0:
 			return String(b["id"])
 	return ""
+
+
+## Botão da lateral direita no ponto (Álbum, Ajustes), ou "".
+func lateral_em(p: Vector2) -> String:
+	for b: Dictionary in LATERAIS:
+		if p.distance_to(Vector2(LATERAL_X, float(b["y"]))) < LATERAL_R + 22.0:
+			return String(b["id"])
+	return ""
+
+
+func _desenhar_laterais() -> void:
+	for b: Dictionary in LATERAIS:
+		var c := Vector2(LATERAL_X, float(b["y"]))
+		_laterais.draw_circle(c + Vector2(4, 7), LATERAL_R, Color(0, 0, 0, 0.4))
+		_laterais.draw_circle(c, LATERAL_R, Color("#b0743a"))
+		_laterais.draw_circle(c, LATERAL_R - 10, Color("#1f3b2c"))
+		_laterais.draw_arc(c, LATERAL_R, 0.0, TAU, 40, Texto.TINTA, 6.0, true)
+		_laterais.draw_arc(c, LATERAL_R - 10, 0.0, TAU, 40, Texto.TINTA, 3.0, true)
+		var giz := Color("#f6f1e4")
+		if String(b["id"]) == "album":
+			# álbum aberto
+			var esq := PackedVector2Array([c + Vector2(-20, -14), c + Vector2(-2, -18), c + Vector2(-2, 16), c + Vector2(-20, 20), c + Vector2(-20, -14)])
+			var dir := PackedVector2Array([c + Vector2(2, -18), c + Vector2(20, -14), c + Vector2(20, 20), c + Vector2(2, 16), c + Vector2(2, -18)])
+			_laterais.draw_polyline(esq, giz, 4.0, true)
+			_laterais.draw_polyline(dir, giz, 4.0, true)
+			_laterais.draw_line(c + Vector2(-15, -6), c + Vector2(-7, -8), giz, 3.0, true)
+			_laterais.draw_line(c + Vector2(7, -8), c + Vector2(15, -6), giz, 3.0, true)
+		else:
+			# apito do Prof.
+			var corpo := PackedVector2Array([c + Vector2(-20, -6), c + Vector2(6, -6), c + Vector2(16, -2), c + Vector2(20, 8),
+				c + Vector2(14, 18), c + Vector2(2, 20), c + Vector2(-6, 12), c + Vector2(-6, 6), c + Vector2(-20, 6), c + Vector2(-20, -6)])
+			_laterais.draw_polyline(corpo, giz, 4.0, true)
+			_laterais.draw_arc(c + Vector2(6, 8), 5.0, 0.0, TAU, 12, giz, 3.0, true)
+			_laterais.draw_arc(c + Vector2(14, -16), 8.0, PI, PI * 1.8, 8, giz, 3.0, true)
 
 
 ## Área da prancheta (toques aqui nunca vão pro campo).
@@ -381,7 +433,7 @@ func afundar_botao(id: String) -> void:
 			var cx := float(b["x"])
 			var cy := altura - 370 + 40 + 50 + 118
 			marca.draw.connect(func() -> void:
-				marca.draw_circle(Vector2(cx, cy), 96.0, Color(1, 1, 1, 0.12)))
+				marca.draw_circle(Vector2(cx, cy), 86.0, Color(1, 1, 1, 0.12)))
 			add_child(marca)
 			var tw := marca.create_tween()
 			tw.tween_property(marca, "modulate:a", 0.0, 0.3)

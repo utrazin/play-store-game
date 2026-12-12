@@ -48,6 +48,7 @@ var _peneira_teste: PeneiraTeste
 var _partida: PartidaTela
 var _subida: SubidaTela
 var _estagios: EstagiosTela
+var _contratar: ContratarTela
 var _testes: TestesTela
 ## Durante a subida de estágio a faixa de "novo boleiro" não aparece (a festa é outra).
 var _subindo := false
@@ -200,6 +201,9 @@ func _montar() -> void:
 	_tela.add_child(_time_tela)
 	_estagios = EstagiosTela.new()
 	_tela.add_child(_estagios)
+	_contratar = ContratarTela.new()
+	_contratar.pedir_contrato = _contratar_boleiro
+	_tela.add_child(_contratar)
 	_testes = TestesTela.new()
 	_tela.add_child(_testes)
 	_subida = SubidaTela.new()
@@ -259,6 +263,7 @@ func _relayout() -> void:
 	_time_tela.area_tela = _descoberta.area_tela
 	_tutorial.area_tela = _descoberta.area_tela
 	_estagios.area_tela = _descoberta.area_tela
+	_contratar.area_tela = _descoberta.area_tela
 	_testes.area_tela = _descoberta.area_tela
 	_subida.area_tela = _descoberta.area_tela
 	if _time_tela.ativo:
@@ -410,7 +415,7 @@ func _producao() -> float:
 	for b in _boleiros:
 		if not b.no_racha:
 			tiers.append(b.tier)
-	return Economia.producao(tiers, GameData.cache_por_tier, Estado.mult_cache())
+	return Economia.producao(tiers, Estado.tabela_cache(), Estado.mult_cache())
 
 
 func _atualizar_hud() -> void:
@@ -490,7 +495,7 @@ func _ganho_offline(segundos: float) -> void:
 	if chegaram > 0:
 		_meio_fio.sincronizar()
 		Estado.registrar_evento("chegaram_offline", {"quantos": chegaram})
-	var ganho := Economia.ganho_offline(_producao() + Estado.producao_fora(), segundos, Estado.horas_offline(), float(GameData.bal("offline_taxa", 0.5)))
+	var ganho := Economia.ganho_offline(_producao() + Estado.producao_fora(), segundos, Estado.horas_offline(), Estado.taxa_offline())
 	if ganho < 1.0:
 		return
 	Estado.ganhar(ganho)
@@ -548,6 +553,9 @@ func _ao_tocar(p: Vector2) -> void:
 	if _estagios.ativo:
 		_estagios.tocar(p)
 		return
+	if _contratar.ativo:
+		_contratar.tocar(p)
+		return
 	if _testes.ativo:
 		_testes.tocar(p)
 		return
@@ -580,6 +588,10 @@ func _ao_tocar(p: Vector2) -> void:
 		return
 	if _hud.na_prancheta(p):
 		_botao = _hud.botao_em(p)
+		return
+	var lateral := _hud.lateral_em(p)
+	if lateral != "":
+		_botao = lateral
 		return
 	# coisas pequenas que somem primeiro: bolinhas e moedas
 	for bo in _bolinhas:
@@ -625,7 +637,7 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
-	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _testes.ativo:
+	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo:
 		return
 	if _partida.ativo:
 		_partida.arrastar(p)
@@ -647,6 +659,9 @@ func _ao_soltar(p: Vector2) -> void:
 	if _estagios.ativo:
 		_estagios.soltar(p)
 		return
+	if _contratar.ativo:
+		_contratar.soltar(p)
+		return
 	if _testes.ativo:
 		_testes.soltar(p)
 		return
@@ -664,6 +679,8 @@ func _ao_soltar(p: Vector2) -> void:
 		return
 	if _botao != "":
 		var b := _hud.botao_em(p)
+		if b == "":
+			b = _hud.lateral_em(p)
 		if b == _botao:
 			_apertar_botao(b)
 		_botao = ""
@@ -751,10 +768,19 @@ func _apertar_botao(id: String) -> void:
 	match id:
 		"upgrades":
 			_painel.abrir()
+		"contratar":
+			_contratar.abrir()
+		"mapa", "estagios":
+			_abrir_estagios()
+		"racha":
+			if _racha:
+				_aviso.mostrar("O convite de racha está na placa do campo. Toca nela!", 2.6)
+			else:
+				_aviso.mostrar("O próximo convite de racha chega em %s." % Economia.segundos(maxf(1.0, _t_racha)), 2.6)
+		"vestiario":
+			_abrir_time(false)
 		"album":
 			_aviso.mostrar("O álbum de figurinhas chega numa próxima etapa.")
-		"estagios":
-			_abrir_estagios()
 		"ajustes":
 			_confirmar.perguntar_relatorio(func(sim: bool) -> void:
 				if sim:
@@ -888,7 +914,7 @@ func _abrir_estagios() -> void:
 		for c: Variant in Estado.campos[k]:
 			if not bool((c as Dictionary).get("caixote", false)):
 				tiers.append(int((c as Dictionary)["tier"]))
-		rende[int(str(k))] = Economia.producao(tiers, GameData.cache_por_tier, Estado.mult_cache())
+		rende[int(str(k))] = Economia.producao(tiers, Estado.tabela_cache(), Estado.mult_cache())
 	_estagios.rende = rende
 	_estagios.abrir(func(id: int) -> void:
 		if id > 0:
@@ -969,6 +995,9 @@ func _subir(a: Boleiro, b: Boleiro, tier: int) -> void:
 		b.queue_free()
 		_poeira(destino, true)
 		Estado.fusoes += 1
+		var entrosou := Estado.registrar_juncao(tier - 1)
+		if entrosou:
+			_festejar_entrosamento(tier - 1, destino)
 		_festa_subida(tier))
 
 
@@ -1000,7 +1029,19 @@ func _festa_subida(tier: int) -> void:
 		if not manteve:
 			Estado.definir_time(time)
 		Estado.registrar_evento("time_subida", {"nome": time["nome"], "manteve": manteve})
-		_trocar_estagio(prox, [{"tier": tier, "x": 540.0, "y": 1080.0}]))
+		_trocar_estagio(prox, [{"tier": tier, "x": 540.0, "y": 1080.0}])
+		_festa_do_mundo_novo(prox))
+
+
+## Festa da subida: chegar num mundo novo multiplica o cachê de tudo, para sempre.
+func _festa_do_mundo_novo(mundo: int) -> void:
+	var fator := float(GameData.bal("festa_mundo", 4.0))
+	var nome := String(GameData.estagio(mundo).get("nome", ""))
+	get_tree().create_timer(1.4).timeout.connect(func() -> void:
+		_flutuar("Cachê x%s!" % Economia.curto(fator), Vector2(540, _h * 0.38), 76, Color("#ffd23f"))
+		_aviso.mostrar("Festa da subida! Chegar %s %s deixou o cachê de tudo x%s, para sempre." % [GameData.preposicao(mundo), nome, Economia.curto(fator)], 4.0)
+		_hud.pulsar_placar()
+		_atualizar_hud())
 
 
 ## Os rivais do racha: os times do bairro na Várzea, os clubes de mentirinha no Estádio.
@@ -1206,14 +1247,29 @@ func _fundir(a: Boleiro, b: Boleiro, tier: int) -> void:
 		_poeira(destino, true)
 		_impacto_fusao(tier, destino)
 		Estado.fusoes += 1
+		var entrosou := Estado.registrar_juncao(tier - 1)
 		Estado.registrar_evento("fusao", {"tier": tier})
 		var nome := GameData.nome_exibido(GameData.jogador_por_tier(tier))
 		_flutuar(nome + "!", destino + Vector2(0, -290), 52, Color("#fff3dc"))
-		var ganho := Estado.cache_do_tier(tier) * Estado.mult_cache() - 2.0 * Estado.cache_do_tier(tier - 1) * Estado.mult_cache()
+		var ganho := Estado.cache_do_tier(tier) - 2.0 * Estado.cache_do_tier(tier - 1)
 		if ganho > 0.0:
 			_flutuar("+" + Texto.dinheiro(ganho) + "/s", destino + Vector2(0, -215), 36, Color("#8ff08a"))
+		if entrosou:
+			_festejar_entrosamento(tier - 1, destino)
 		Estado.registrar_descoberta(tier)
 		_atualizar_hud())
+
+
+## Bateu um marco de Entrosamento: o cachê daquele nível dobra para sempre.
+func _festejar_entrosamento(tier: int, onde: Vector2) -> void:
+	var nome := GameData.nome_exibido(GameData.jogador_por_tier(tier))
+	var mult := Estado.mult_entrosa(tier)
+	_flutuar("Entrosamento!", onde + Vector2(0, -380), 50, Color("#ffd23f"))
+	var prox := Estado.proximo_marco(tier)
+	var falta := "" if prox < 0 else " Próximo marco: %d junções." % prox
+	_aviso.mostrar("%s entrosou! Cachê dele x%s.%s" % [nome, Economia.curto(mult), falta], 3.2)
+	Juice.som("descoberta")
+	Estado.registrar_evento("entrosamento", {"tier": tier, "mult": mult})
 
 
 ## Junta sozinho o par mais baixo do campo (roupeiro e bolinha de juntar).
@@ -1327,6 +1383,25 @@ func _entrar_em_campo(i: int, tier: int) -> void:
 		Faiscas.soltar(_efeitos, b.position + Vector2(0, -90), Faiscas.Tipo.CONFETE, 14, 0.9)
 	Estado.registrar_descoberta(tier)
 	_atualizar_hud()
+
+
+## Contratação (botão Contratar): paga e põe o boleiro em campo, se tem vaga.
+func _contratar_boleiro(t: int) -> bool:
+	if _ocupado() >= Estado.capacidade():
+		_aviso.mostrar("Campo cheio! Junta dois iguais antes de contratar.", 2.6)
+		return false
+	if Estado.moedas < Estado.preco_contrato(t):
+		_aviso.mostrar("Falta cachê pra esse contrato.", 2.0)
+		return false
+	if not Estado.contratar(t):
+		return false
+	var b := _criar_boleiro(t, Vector2(540.0, _limites().end.y), false)
+	b.correr_para(_ponto_livre())
+	_poeira(b.position, true)
+	Estado.registrar_evento("contratou", {"tier": t})
+	_flutuar("Contratado!", Vector2(540.0, _limites().end.y - 260.0), 52, Color("#ffd23f"))
+	_atualizar_hud()
+	return true
 
 
 ## O Porteiro manda o primeiro da fila entrar sozinho quando abre vaga (quem é da Peneira espera você).
@@ -1626,7 +1701,7 @@ func _producao_total() -> float:
 	var tiers: Array = []
 	for b in _boleiros:
 		tiers.append(b.tier)
-	return Economia.producao(tiers, GameData.cache_por_tier, Estado.mult_cache())
+	return Economia.producao(tiers, Estado.tabela_cache(), Estado.mult_cache())
 
 
 func _escalar_no_racha(b: Boleiro) -> void:
@@ -1774,7 +1849,7 @@ func _rodar_captura() -> void:
 		_caixotes.erase(c)
 		c.queue_free()
 	Estado.moedas = 48720.0
-	Estado.upgrades = {"olheiro_rapido": 6, "olho_clinico": 2, "vaquinha": 5, "toque": 3, "campo_maior": 6, "gandula": 1}
+	Estado.upgrades = {"kombi": 3, "meio_fio": 2, "olho_clinico": 2, "vaquinha": 5, "toque": 3, "campo_maior": 4, "gandula": 1}
 	Estado.descobertos = [1, 2, 3, 4, 5, 6, 7]
 	Estado.peneira = 21
 	Estado.trofeus = 2
@@ -1843,9 +1918,11 @@ func _rodar_captura() -> void:
 	var f2 := _criar_boleiro(2, Vector2(690, 1150), false)
 	await _esperar(0.3)
 	var fusoes_antes := Estado.fusoes
+	Estado.juncoes["2"] = 9
 	_fundir(f1, f2, 3)
 	await _esperar(0.3)
 	print("captura: fusão fez o estouro = ", Estado.fusoes == fusoes_antes + 1, " | efeitos vivos ", Juice.efeitos_vivos)
+	print("captura: 10ª junção do nível 2 entrosou = ", is_equal_approx(Estado.mult_entrosa(2), 2.0), " | próximo marco ", Estado.proximo_marco(2))
 	await _print("03b_estouro")
 	_remover_boleiro(_boleiros.back())
 	await _esperar(0.8)
@@ -1871,9 +1948,23 @@ func _rodar_captura() -> void:
 	else:
 		Estado.upgrades["olho_clinico"] = nivel_antes
 	_painel.escolher("olho_clinico")
-	_painel.escolher("olheiro_esperto")
+	_painel.escolher("fama")
 	await _esperar(0.3)
 	await _print("06_arvore_trancado")
+	print("captura: Fama abre no Estádio = ", Estado.requisito_pendente("fama") == "chegar no Estádio brasileiro", " | ", Estado.requisito_pendente("fama"))
+	print("captura: degrau da Kombi pede mundo = ", Estado.requisito_pendente("kombi") == "chegar no Estádio brasileiro", " | ", _painel._d_efeito.text)
+	# Vaquinha sem teto com o Máx: compra tudo o que dá de uma vez
+	_painel.escolher("vaquinha")
+	_painel._lote = 2
+	var vaq_antes := Estado.nivel("vaquinha")
+	Estado.ganhar(Economia.custo_lote(GameData.upgrade("vaquinha"), vaq_antes, 6))
+	var qtd := _painel.qtd_lote("vaquinha")
+	_painel.tocar(_painel.centro_placa())
+	await _esperar(0.3)
+	await _print("06a_arvore_maximo")
+	print("captura: Máx comprou de uma vez = ", Estado.nivel("vaquinha") - vaq_antes >= 6, " | ", qtd, " níveis")
+	_painel._lote = 0
+	Estado.upgrades["vaquinha"] = vaq_antes
 	Estado.upgrades["treino_chute"] = 2
 	Estado.upgrades["treino_passe"] = 1
 	_painel.escolher("treino_goleiro")
@@ -2102,7 +2193,7 @@ func _rodar_captura() -> void:
 	print("captura: racha terminou = ", _racha == null, " | troféus = ", Estado.trofeus)
 	_conferir_textos(self)
 	# confere o caminho de toque de verdade (eventos de tela, como no celular)
-	_toque_falso(Vector2(415, _h - 162))
+	_toque_falso(Vector2(150, _h - 162))
 	await _esperar(0.5)
 	print("captura: painel abriu pelo toque = ", _painel.aberto)
 	_conferir_textos(_painel)
@@ -2165,6 +2256,7 @@ func _captura_estagio2() -> void:
 	_subida.escolher(3)
 	await _esperar(1.2)
 	print("captura: no estádio = ", Estado.estagio == 2, " | time ", Estado.meu_time["nome"], " = ", clube["nome"])
+	print("captura: festa da subida deixou o cachê x4 = ", is_equal_approx(Estado.mult_festa(), 4.0))
 	print("captura: craque novo no campo = ", _boleiros.size() == 1 and _boleiros[0].tier == topo + 1)
 	print("captura: a várzea continua rendendo = ", Estado.producao_fora() > 0.0)
 	# um campo de estádio com alguns boleiros (a Kombi só desce na Várzea)
@@ -2177,6 +2269,22 @@ func _captura_estagio2() -> void:
 	_atualizar_hud()
 	await _esperar(1.0)
 	await _print("19_estadio")
+	# Contratar: no Estádio, até 3 níveis abaixo do melhor de lá (12), então 8 e 9
+	print("captura: loja do estádio = ", Estado.tiers_contrataveis() == [8, 9], " | ", Estado.tiers_contrataveis())
+	_contratar.abrir()
+	await _esperar(0.3)
+	await _print("19b_contratar")
+	Estado.ganhar(Estado.preco_contrato(8) * 3.0)
+	var antes_c := _boleiros.size()
+	var preco_1 := Estado.preco_contrato(8)
+	var ok_c := _contratar.contratar(8)
+	print("captura: contratou no estádio = ", ok_c and _boleiros.size() == antes_c + 1, " | o próximo encarece ", Estado.preco_contrato(8) > preco_1)
+	print("captura: o 12 não dá pra contratar = ", not _contratar.contratar(12))
+	await _esperar(0.3)
+	await _print("19c_contratou")
+	_conferir_textos(_contratar)
+	_contratar.fechar()
+	print("captura: loja da várzea abriu com a subida = ", Estado.tiers_contrataveis(1) == [1, 2, 3, 4])
 	_abrir_estagios()
 	await _esperar(0.3)
 	await _print("20_estagios")
@@ -2259,7 +2367,7 @@ func _camada(n: Node) -> int:
 ## A tela cheia aberta mais de cima: o que estiver em camadas abaixo dela fica coberto.
 func _camada_do_topo() -> int:
 	var topo := -1
-	for t: Node in [_painel, _descoberta, _peneira_teste, _confirmar, _partida, _time_tela, _estagios, _testes, _subida, _tutorial]:
+	for t: Node in [_painel, _descoberta, _peneira_teste, _confirmar, _partida, _time_tela, _estagios, _contratar, _testes, _subida, _tutorial]:
 		var aberta := false
 		if "ativo" in t:
 			aberta = bool(t.get("ativo"))

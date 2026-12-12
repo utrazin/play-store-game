@@ -113,6 +113,11 @@ func prefixo_arte(id: int) -> String:
 	return String(estagio(id).get("arte", ""))
 
 
+## "no" ou "na" antes do nome do mundo ("chegar no Estádio", "na Noite europeia").
+func preposicao(id: int) -> String:
+	return String(estagio(id).get("prep", "no"))
+
+
 func estagio_do_tier(tier: int) -> int:
 	for e: Dictionary in estagios:
 		var t: Array = e["tiers"]

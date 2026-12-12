@@ -7,12 +7,61 @@ const SUFIXOS: Array[String] = ["", "mil", "mi", "bi", "tri", "quatri", "quinti"
 
 
 ## Custo do próximo nível de um upgrade (definição de data/upgrades.json).
+## Com "custos" a melhoria tem degraus de preço fixos (índice = nível que vai comprar);
+## sem, o preço cresce custo_base * fator_custo ^ nível.
 static func custo(def: Dictionary, nivel: int) -> float:
+	if def.has("custos"):
+		var c: Array = def["custos"]
+		return float(c[clampi(nivel + 1, 0, c.size() - 1)])
 	return roundf(float(def["custo_base"]) * pow(float(def["fator_custo"]), nivel))
 
 
+## Nível máximo. Sem "max" e sem degraus, a melhoria não tem teto.
+static func maximo(def: Dictionary) -> int:
+	if def.has("custos"):
+		return (def["custos"] as Array).size() - 1
+	return int(def.get("max", 999999))
+
+
 static func no_maximo(def: Dictionary, nivel: int) -> bool:
-	return nivel >= int(def.get("max", 999))
+	return nivel >= maximo(def)
+
+
+## Quanto custa comprar `qtd` níveis seguidos a partir de `nivel`.
+static func custo_lote(def: Dictionary, nivel: int, qtd: int) -> float:
+	var total := 0.0
+	for i in qtd:
+		if no_maximo(def, nivel + i):
+			break
+		total += custo(def, nivel + i)
+	return total
+
+
+## Quantos níveis seguidos dá para pagar com `dinheiro` (no máximo `limite`).
+static func quantos_cabem(def: Dictionary, nivel: int, dinheiro: float, limite: int) -> int:
+	var n := 0
+	var gasto := 0.0
+	while n < limite and not no_maximo(def, nivel + n):
+		var c := custo(def, nivel + n)
+		if gasto + c > dinheiro:
+			break
+		gasto += c
+		n += 1
+	return n
+
+
+## Entrosamento: o cachê de um nível dobra a cada marco de junções daquele nível.
+static func mult_entrosa(juncoes: int, marcos: Array, fator: float) -> float:
+	var m := 1.0
+	for k: Variant in marcos:
+		if juncoes >= int(k):
+			m *= fator
+	return m
+
+
+## Preço de contratar um boleiro do nível `t`, já tendo contratado `n` dele.
+static func preco_contrato(t: int, n: int, base: float, fator: float, encarece: float) -> float:
+	return roundf(base * pow(fator, t - 1) * pow(encarece, n))
 
 
 ## Soma o efeito de todos os upgrades de um tipo.
@@ -24,7 +73,12 @@ static func efeito(defs: Array, niveis: Dictionary, tipo: String, base: float) -
 		if String(e["tipo"]) != tipo:
 			continue
 		var n := int(niveis.get(String(d["id"]), 0))
-		if e.has("fator"):
+		if e.has("tabela"):
+			# degraus: o valor do nível substitui o anterior (ex.: Kombi 10, 9, 8... segundos)
+			var tab: Array = e["tabela"]
+			if n > 0:
+				valor = float(tab[clampi(n, 0, tab.size() - 1)])
+		elif e.has("fator"):
 			valor *= pow(float(e["fator"]), n)
 		elif e.has("soma"):
 			valor += float(e["soma"]) * n
