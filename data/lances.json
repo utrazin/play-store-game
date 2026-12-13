@@ -1,0 +1,71 @@
+{
+  "_leia": "Lances do racha. Posições em metros: [x de lado, z até a linha do gol]. dica = caminho fantasma [x, y, z]. objetivo.tipo: toques (max), passes (min) ou estilo (curva, angulo, chapeu, cobertura, drible).",
+  "racha": [
+    {
+      "id": "primeiro_gol",
+      "nome": "Primeiro gol",
+      "rival": "Unidos do Morro",
+      "fala": "Desenha da bola até o gol. Canto é melhor que meio.",
+      "voce": [0.0, 13.5],
+      "parceiros": [],
+      "zagueiros": [[1.4, 8.6]],
+      "zaga": {"reacao": 0.25, "vel": 3.8},
+      "goleiro": {"reacao": 0.42, "vel": 4.0},
+      "objetivo": {"tipo": "toques", "max": 1, "texto": "Gol com um chute só"},
+      "dica": [[0.1, 0.0, 13.0], [-1.2, 0.3, 9.0], [-2.6, 1.0, 4.5], [-3.7, 1.6, 0.0]]
+    },
+    {
+      "id": "tabela",
+      "nome": "Tabela no beco",
+      "rival": "Beira-Rio da Vila",
+      "fala": "Termina o traço no parceiro pra passar. Depois chuta dele.",
+      "voce": [-1.2, 14.5],
+      "parceiros": [[3.0, 9.5]],
+      "zagueiros": [[-0.6, 10.2], [1.2, 6.0]],
+      "zaga": {"reacao": 0.2, "vel": 4.0},
+      "goleiro": {"reacao": 0.36, "vel": 4.2},
+      "objetivo": {"tipo": "passes", "min": 1, "texto": "Gol depois de um passe"},
+      "dica": [[-1.1, 0.0, 14.0], [0.6, 0.0, 12.2], [3.0, 0.0, 9.8]]
+    },
+    {
+      "id": "barreira",
+      "nome": "Barreira de chinelo",
+      "rival": "Juventude do Campão",
+      "fala": "Faz o traço curvar em volta da barreira.",
+      "voce": [1.5, 13.0],
+      "parceiros": [],
+      "zagueiros": [[1.8, 8.6], [0.8, 8.4], [-0.2, 8.6]],
+      "zaga": {"reacao": 0.3, "vel": 2.6},
+      "goleiro": {"reacao": 0.34, "vel": 4.3},
+      "objetivo": {"tipo": "estilo", "estilo": "curva", "texto": "Gol com curva"},
+      "dica": [[1.6, 0.0, 12.5], [3.6, 0.4, 9.0], [3.4, 1.2, 4.5], [2.6, 1.8, 0.0]]
+    },
+    {
+      "id": "lencol",
+      "nome": "Lençol no zagueirão",
+      "rival": "Real Matagal",
+      "fala": "Risco rápido até o parceiro joga a bola por cima. Cuidado com a poça.",
+      "voce": [0.0, 15.5],
+      "parceiros": [[-2.8, 7.5]],
+      "zagueiros": [[-1.4, 11.4], [-1.8, 5.2], [1.4, 9.0]],
+      "zaga": {"reacao": 0.18, "vel": 4.4},
+      "goleiro": {"reacao": 0.32, "vel": 4.4},
+      "poca": [1.0, 9.5, 4.2, 12.8],
+      "objetivo": {"tipo": "estilo", "estilo": "chapeu", "texto": "Bola por cima de um zagueiro"},
+      "dica": [[0.0, 0.0, 15.0], [-1.4, 2.6, 11.4], [-2.8, 0.0, 7.8]]
+    },
+    {
+      "id": "arrancada",
+      "nome": "Arrancada no terrão",
+      "rival": "Ferroviário da Linha",
+      "fala": "Traço que termina no campo vazio leva a bola no pé. Passa pelo zagueiro e chuta.",
+      "voce": [-2.0, 15.0],
+      "parceiros": [[3.4, 11.0]],
+      "zagueiros": [[-1.6, 10.8], [0.6, 7.4], [2.6, 8.0]],
+      "zaga": {"reacao": 0.22, "vel": 4.2},
+      "goleiro": {"reacao": 0.3, "vel": 4.6},
+      "objetivo": {"tipo": "estilo", "estilo": "drible", "texto": "Passe pelo zagueiro com a bola no pé"},
+      "dica": [[-2.0, 0.0, 14.5], [-3.6, 0.0, 12.4], [-3.4, 0.0, 9.6]]
+    }
+  ]
+}

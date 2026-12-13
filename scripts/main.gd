@@ -102,11 +102,18 @@ var _prod_cache := 0.0
 var _sobre_par: Boleiro
 var _ultimo_flash: ColorRect
 var _sem_save := false
+## O ?lance da web só vale na primeira vez (voltar do racha cai no campo).
+static var _lance_visto := false
 
 
 func _ready() -> void:
 	randomize()
 	_captura = _arg_captura()
+	if _captura == "" and not _lance_visto and _pediu_lance():
+		_lance_visto = true
+		Estado.carregar()
+		get_tree().change_scene_to_file.call_deferred("res://scenes/lance.tscn")
+		return
 	_sem_save = _captura != ""
 	if _sem_save:
 		Estado.novo_jogo()
@@ -1974,12 +1981,33 @@ func _abrir_vestiario_racha() -> void:
 		_aviso.mostrar("O racha libera quando você descobrir %d níveis neste mundo." % int(GameData.racha("liberar_descobertos", 3)), 2.8)
 		Juice.som("erro")
 		return
+	if _captura == "":
+		_ir_para_o_lance()
+		return
 	if not Estado.viu_tutorial("racha"):
 		_tutorial.abrir(RachaTela.paginas_tutorial(), func() -> void:
 			Estado.marcar_tutorial("racha")
 			_racha_tela.abrir_lobby(_dados_racha()))
 		return
 	_racha_tela.abrir_lobby(_dados_racha())
+
+
+## O racha novo é o lance desenhado com o dedo (cena própria). Guarda tudo e vai.
+func _ir_para_o_lance() -> void:
+	Juice.som("apito")
+	Estado.salvar()
+	Estado.coletar_campo = Callable()
+	get_tree().change_scene_to_file("res://scenes/lance.tscn")
+
+
+## Abre direto no racha: --lance na linha de comando ou ?lance no endereço da web.
+func _pediu_lance() -> bool:
+	if "--lance" in OS.get_cmdline_user_args():
+		return true
+	if OS.has_feature("web"):
+		var busca: Variant = JavaScriptBridge.eval("window.location.search", true)
+		return busca is String and "lance" in String(busca)
+	return false
 
 
 ## Monta a partida a partir do convite `i` (ou do jogo do campeonato) e entra no VS.

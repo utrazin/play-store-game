@@ -19,6 +19,9 @@ enum Ancora { INICIO, MEIO, FIM }
 static func rotulo(texto: String, fonte: Font, tamanho: int, cor: Color, base: Vector2,
 		ancora: Ancora = Ancora.MEIO, contorno: int = 0, cor_contorno: Color = TINTA, largura: float = 800.0) -> Label:
 	var l := RotuloSeguro.new()
+	if fonte == LUCKIEST:
+		# as minúsculas da Luckiest desenham mais largas do que medem e vazavam: só maiúsculas
+		texto = texto.to_upper()
 	l.tam_base = tamanho
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.text = texto
@@ -41,6 +44,15 @@ static func rotulo(texto: String, fonte: Font, tamanho: int, cor: Color, base: V
 			l.position.x = base.x - largura
 	l.position.y = base.y - fonte.get_ascent(tamanho)
 	l.pivot_offset = Vector2(base.x - l.position.x, fonte.get_ascent(tamanho))
+	if fonte == LUCKIEST:
+		# o acento das maiúsculas da Luckiest passa da altura da fonte e o rótulo cortava (VARZEA)
+		var folga := ceilf(tamanho * 0.32)
+		var sb := StyleBoxEmpty.new()
+		sb.content_margin_top = folga
+		l.add_theme_stylebox_override("normal", sb)
+		l.position.y -= folga
+		l.size.y += folga
+		l.pivot_offset.y += folga
 	return l
 
 

@@ -86,6 +86,8 @@
   "peneira_cima_meta": 25,
   "peneira_cima_premio": 1,
   "temporada_bonus": 0.5,
+  "lance_figurinhas_estrela": 2,
+  "lance_segundos_estrela": 40,
   "offline_taxa": 0.5,
   "offline_horas": 2,
   "festa_mundo": 4.0,

@@ -58,6 +58,8 @@ func encaixar() -> void:
 			position.y += fonte.get_ascent(_tam) - fonte.get_ascent(novo)
 		_tam = novo
 		add_theme_font_size_override("font_size", novo)
+		# trocado durante o desenho, o Label não se redesenha sozinho: pede de novo
+		queue_redraw.call_deferred()
 
 
 func cabe(fonte: Font, tam: int) -> bool:
@@ -66,7 +68,8 @@ func cabe(fonte: Font, tam: int) -> bool:
 		var largura := 0.0
 		for linha in text.split("\n"):
 			largura = maxf(largura, fonte.get_string_size(linha, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x)
-		return largura + contorno <= size.x + 0.5
+		# folga: a letra desenhada passa um pouco do avanço medido (a última era cortada)
+		return largura + contorno + tam * 0.08 <= size.x + 0.5
 	return altura_texto(fonte, tam) <= caixa_alt + 0.5
 
 

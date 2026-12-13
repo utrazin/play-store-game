@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_testar_estagios()
 	_testar_retorno()
 	_testar_mundos_de_cima()
+	_testar_lance()
 	if _falhas == 0:
 		print("OK: todos os testes passaram")
 	else:
@@ -892,3 +893,130 @@ func _testar_mundos_de_cima() -> void:
 	_checar(b.temporada == 2 and b.almanaque.size() == 30, "save guarda a temporada e o Almanaque")
 	a.free()
 	b.free()
+
+
+# ------------------------------------------------------------------ lance do racha
+
+func _traco(pontos: Array, n: int = 24) -> PackedVector2Array:
+	## Traço na tela passando pelos pontos (em ordem), com n pedacinhos entre cada par.
+	var r := PackedVector2Array()
+	for i in range(1, pontos.size()):
+		var a: Vector2 = pontos[i - 1]
+		var b: Vector2 = pontos[i]
+		for k in n:
+			r.append(a.lerp(b, float(k) / n))
+	r.append(pontos[pontos.size() - 1])
+	return r
+
+
+func _jogar_lance(j: LanceJogo, traco: PackedVector2Array, segundos: float = 0.55) -> String:
+	var tp := j.soltar(traco, segundos)
+	var limite := 0
+	while j.estado == LanceJogo.Fase.BOLA and limite < 2000:
+		j.passo(1.0 / 120.0)
+		limite += 1
+	return tp
+
+
+func _fase(id: String) -> Dictionary:
+	for f in LanceJogo.carregar_fases():
+		if String(f["id"]) == id:
+			return f
+	return {}
+
+
+func _testar_lance() -> void:
+	LanceFisica.cx = 540.0
+	LanceFisica.oy = 0.0
+	var fases := LanceJogo.carregar_fases()
+	_checar(fases.size() >= 5, "lance: tem pelo menos 5 fases")
+	for f in fases:
+		_checar(String(f.get("nome", "")) != "" and (f["objetivo"] as Dictionary).has("texto"), "lance: fase com nome e objetivo")
+	# a câmera ida e volta
+	for p in [Vector3(0, 0, 14), Vector3(-3, 0, 6), Vector3(2.5, 0, 10)]:
+		var volta := LanceFisica.chao(LanceFisica.tela(p))
+		_checar(volta.distance_to(p) < 0.01, "lance: tela e chão batem em %s" % str(p))
+	var g := LanceFisica.no_gol(LanceFisica.tela(Vector3(-2, 1.5, 0)))
+	_checar(g.distance_to(Vector3(-2, 1.5, 0)) < 0.01, "lance: boca do gol bate")
+	_checar(absf(LanceFisica.y_linha_gol() - LanceFisica.Y_LINHA) < 0.5, "lance: linha do gol na altura certa")
+	_checar(LanceFisica.na_linha(0, 1) == "gol" and LanceFisica.na_linha(4.5, 1) == "trave"
+		and LanceFisica.na_linha(6, 1) == "fora" and LanceFisica.na_linha(0, 3.6) == "fora", "lance: gol, trave e fora")
+
+	# chute no canto entra, no meio o goleiro pega
+	var f1 := _fase("primeiro_gol")
+	var j := LanceJogo.new(f1)
+	var de := LanceFisica.tela(j.bola)
+	var canto := LanceFisica.tela(Vector3(-3.9, 1.9, 0))
+	_checar(j.prever(_traco([de, canto])).get("tipo") == "chute", "lance: traço até o gol é chute")
+	_jogar_lance(j, _traco([de, de.lerp(canto, 0.5) + Vector2(-30, 0), canto]), 0.4)
+	_checar(j.resultado == "gol", "lance: chute no canto é gol (deu %s)" % j.resultado)
+	_checar(j.estrelas()[0] and j.estrelas()[1], "lance: gol com um chute só dá 2 estrelas")
+	_checar("angulo" in j.estilos, "lance: canto alto conta ângulo")
+	j = LanceJogo.new(f1)
+	_jogar_lance(j, _traco([de, LanceFisica.tela(Vector3(0.3, 1.0, 0))]), 0.6)
+	_checar(j.resultado == "defesa" or j.resultado == "cortou", "lance: chute no meio não entra (deu %s)" % j.resultado)
+	j = LanceJogo.new(f1)
+	_jogar_lance(j, _traco([de, LanceFisica.tela(Vector3(-2.0, 5.0, 0))]), 0.5)
+	_checar(j.resultado == "fora", "lance: chute alto demais vai pra fora (deu %s)" % j.resultado)
+	j = LanceJogo.new(f1)
+	_jogar_lance(j, _traco([de, de.lerp(LanceFisica.tela(Vector3(-4.5, 1.2, 0)), 0.5) + Vector2(-30, 0), LanceFisica.tela(Vector3(-4.5, 1.2, 0))]), 0.4)
+	_checar(j.resultado == "trave", "lance: na trave (deu %s)" % j.resultado)
+	_checar(j.quantas_estrelas() == 0, "lance: sem gol, sem estrela")
+
+	# passe: curvado passa, reto no zagueiro é cortado
+	var f2 := _fase("tabela")
+	j = LanceJogo.new(f2)
+	de = LanceFisica.tela(j.bola)
+	var parceiro := LanceFisica.tela(j.nos[1]["pos"])
+	var tp := _jogar_lance(j, _traco([de, LanceFisica.tela(Vector3(1.2, 0, 13.0)), parceiro]), 0.7)
+	_checar(tp == "passe" and j.dono == 1 and j.estado == LanceJogo.Fase.MIRANDO, "lance: passe chega no parceiro (dono %d, %s)" % [j.dono, j.resultado])
+	j = LanceJogo.new(f2)
+	var zag := LanceFisica.tela(j.zagueiros[0]["pos"])
+	_jogar_lance(j, _traco([de, zag, parceiro]), 0.7)
+	_checar(j.resultado == "cortou", "lance: passe em cima do zagueiro é cortado (deu %s)" % j.resultado)
+
+	# passe por cima do zagueiro: chapéu
+	var f4 := _fase("lencol")
+	j = LanceJogo.new(f4)
+	de = LanceFisica.tela(j.bola)
+	parceiro = LanceFisica.tela(j.nos[1]["pos"])
+	_jogar_lance(j, _traco([de, parceiro]), 0.12)
+	_checar(j.alto and j.dono == 1, "lance: risco rápido é passe por cima e chega (dono %d, %s)" % [j.dono, j.resultado])
+	_checar("chapeu" in j.estilos, "lance: bola por cima do zagueiro conta chapéu")
+
+	# conduzir não passa do limite
+	j = LanceJogo.new(f1)
+	de = LanceFisica.tela(j.bola)
+	tp = j.soltar(_traco([de, de + Vector2(-400, -60)]), 0.6)
+	_checar(tp == "conduzir" and LanceFisica.comprimento3(j.caminho) <= 7.6, "lance: conduzir leva no máximo 7,5 m")
+	_checar(j.soltar(_traco([de, de + Vector2(5, -10)]), 0.1) == "", "lance: traço curtinho não vale")
+
+	# desafio do dia: mesmo dia, mesmo lance; dias diferentes mudam; sempre jogável
+	var d1 := LanceJogo.desafio_do_dia(20000)
+	_checar(JSON.stringify(d1) == JSON.stringify(LanceJogo.desafio_do_dia(20000)), "lance: desafio do dia repete no mesmo dia")
+	var mudou := false
+	for dia in range(20001, 20030):
+		var d := LanceJogo.desafio_do_dia(dia)
+		mudou = mudou or JSON.stringify(d) != JSON.stringify(d1)
+		_checar((d["zagueiros"] as Array).size() >= 2, "lance: desafio tem zagueiros (dia %d)" % dia)
+		var jd := LanceJogo.new(d)
+		_checar(jd.nos.size() == 1 + (d["parceiros"] as Array).size(), "lance: desafio monta o time")
+	_checar(mudou, "lance: desafio muda com o dia")
+	# estrelas guardadas e pagamento
+	var est: Node = root.get_node_or_null("Estado")
+	if est == null:
+		_checar(false, "lance: Estado carregado")
+		return
+	est.novo_jogo()
+	var pago: Dictionary = est.registrar_lance("primeiro_gol", 2)
+	_checar(int(est.lances["primeiro_gol"]) == 2 and int(pago["novas"]) == 2 and float(pago["moedas"]) > 0.0, "lance: guarda estrelas e paga")
+	_checar(int(est.registrar_lance("primeiro_gol", 1)["novas"]) == 0 and int(est.lances["primeiro_gol"]) == 2, "lance: pior resultado não apaga as estrelas")
+	var salvo: Dictionary = est.serializar()
+	est.novo_jogo()
+	_checar(est.lances.is_empty(), "lance: jogo novo zera os lances")
+	est.desserializar(salvo)
+	_checar(int(est.lances.get("primeiro_gol", 0)) == 2, "lance: estrelas voltam do save")
+	est.lances["dia"] = 3
+	est.dia_desafio = 1
+	est.conferir_desafio()
+	_checar(not est.lances.has("dia") and est.dia_desafio == est.hoje(), "lance: virou o dia, desafio zera")

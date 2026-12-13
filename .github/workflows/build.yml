@@ -74,6 +74,13 @@ jobs:
             2>&1 | tee build/prints/captura.log
           # a captura tem que ir até o fim e sem texto vazando
           grep -q "captura: textos vazando = 0" build/prints/captura.log
+      - name: Rodar a captura do racha (lance)
+        run: |
+          timeout 240 xvfb-run -a -s "-screen 0 1080x1920x24" \
+            godot --path . --rendering-driver opengl3 --resolution 1080x1920 res://scenes/lance.tscn -- --captura="$PWD/build/prints" \
+            2>&1 | tee build/prints/captura_lance.log
+          grep -q "captura: lance textos vazando = 0" build/prints/captura_lance.log
+          ! grep -a "captura: lance" build/prints/captura_lance.log | grep -q "= false"
       - name: Guardar os prints
         if: always()
         uses: actions/upload-artifact@v4

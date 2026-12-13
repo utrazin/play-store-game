@@ -67,6 +67,10 @@ var peneira_cima: Dictionary = {}
 var sem_sorte: int = 0
 var trofeus: int = 0
 var rachas: int = 0
+## Lances do racha novo: id da fase -> melhor número de estrelas (0 a 3).
+var lances: Dictionary = {}
+## Dia do desafio do racha que está em `lances["dia"]` (vira o dia, zera).
+var dia_desafio: int = 0
 ## Racha novo (RachaJogo): convites guardados, Campeonato do Bairro, Torcida inflamada, placar geral.
 var racha: Dictionary = RachaJogo.novo()
 ## Bolinhas de poder ativas: tipo -> segundos restantes.
@@ -303,6 +307,54 @@ func puxar_espera(vagas: int) -> Array:
 	else:
 		espera[k] = esp
 	return entram
+
+
+## Cachê por segundo de tudo: o estágio da tela e os outros.
+func producao_total() -> float:
+	var tiers: Array = []
+	for c: Variant in campo:
+		var cd: Dictionary = c
+		if not bool(cd.get("caixote", false)):
+			tiers.append(int(cd.get("tier", 1)))
+	return Economia.producao(tiers, GameData.cache_por_tier, mult_cache()) + producao_fora()
+
+
+## Fim de um lance do racha: guarda as estrelas e paga. Estrela nova dá figurinha;
+## todo gol dá cachê (em segundos de produção), então vale jogar de novo.
+func registrar_lance(id: String, estrelas: int) -> Dictionary:
+	var antes := int(lances.get(id, 0))
+	var novas := maxi(0, estrelas - antes)
+	if estrelas > antes:
+		lances[id] = estrelas
+	var fig := novas * int(GameData.bal("lance_figurinhas_estrela", 2))
+	var grana := 0.0
+	if estrelas > 0:
+		var seg := float(GameData.bal("lance_segundos_estrela", 40.0)) * estrelas
+		grana = maxf(25.0 * estrelas, producao_total() * seg)
+		ganhar(grana)
+	if fig > 0:
+		ganhar_figurinhas(fig, "racha")
+	rachas += 1
+	contar("lances")
+	if estrelas > 0:
+		contar("lances_gol")
+	registrar_evento("lance", {"id": id, "estrelas": estrelas, "novas": novas})
+	return {"novas": novas, "moedas": grana, "figurinhas": fig}
+
+
+## O desafio de hoje: se o dia virou, as estrelas do desafio velho saem.
+func conferir_desafio() -> void:
+	var h := hoje()
+	if dia_desafio != h:
+		dia_desafio = h
+		lances.erase("dia")
+
+
+func estrelas_lances() -> int:
+	var n := 0
+	for k: Variant in lances:
+		n += int(lances[k])
+	return n
 
 
 ## Cachê por segundo dos estágios que não estão na tela (quem fica lá continua jogando).
@@ -923,6 +975,8 @@ func serializar() -> Dictionary:
 		"sem_sorte": sem_sorte,
 		"trofeus": trofeus,
 		"rachas": rachas,
+		"lances": lances.duplicate(),
+		"dia_desafio": dia_desafio,
 		"poderes": poderes.duplicate(),
 		"saco_poder": saco_poder.duplicate(),
 		"ultimo_poder": ultimo_poder,
@@ -1002,6 +1056,12 @@ func desserializar(d: Dictionary) -> void:
 	sem_sorte = int(d.get("sem_sorte", 0))
 	trofeus = int(d.get("trofeus", 0))
 	rachas = int(d.get("rachas", 0))
+	lances = {}
+	dia_desafio = int(d.get("dia_desafio", 0))
+	var la: Variant = d.get("lances", {})
+	if la is Dictionary:
+		for k: Variant in la:
+			lances[String(k)] = clampi(int(la[k]), 0, 3)
 	poderes = {}
 	var pw: Dictionary = d.get("poderes", {})
 	for k: Variant in pw:
@@ -1125,6 +1185,8 @@ func carregar() -> bool:
 
 func novo_jogo() -> void:
 	moedas = 0.0
+	lances = {}
+	dia_desafio = 0
 	figurinhas = 0
 	upgrades = {}
 	descobertos = [1]
