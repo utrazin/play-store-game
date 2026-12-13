@@ -4,6 +4,11 @@ extends Node2D
 ## terrão e o Seu Zé conta em voz alta. A bola cai e um anel fecha em volta dela: toque quando
 ## o anel encosta na bola. A cada 10 toques vem um truque (letra ou carretilha) que vale mais.
 ## No fim o Seu Zé diz quem você leva: normal, bom de bola ou craque. O jogo segue atrás.
+##
+## Etapa 14: cada mundo troca a roupa do desafio, com o mesmo esquema de anel que fecha.
+## Várzea: embaixadinha no terrão. Estádio: bola no travessão (ela volta do travessão).
+## Noite europeia: falta por cima da barreira. Final da Copa: pênalti com goleiro.
+## Nos três de cima o gandula rola a bola de novo depois de cada gol.
 
 enum Fase { FECHADO, PREPARA, SUBINDO, CAINDO, CAIU, RESULTADO }
 
@@ -20,6 +25,23 @@ const COR_VERMELHO := Color("#d8361f")
 const COR_PAPEL := Color("#f3e6c8")
 ## Onde o pé do moleque encontra a bola, o alto da subida e o chão (no palco).
 const CONTATO := Vector2(40, 330)
+## onde o pé encontra a bola nos desafios de chute (a bola vem rolando no chão)
+const CONTATO_CHUTE := Vector2(70, 386)
+## de onde o gandula rola a bola (Noite europeia e Copa)
+const GANDULA := Vector2(440, 400)
+## o gol dos desafios de chute: postes e travessão, no fundo do palco
+const GOL := {2: Rect2(60, -240, 380, 280), 3: Rect2(60, -240, 380, 280), 4: Rect2(-150, -230, 500, 270)}
+## o que muda de um mundo para o outro
+const ROUPAS := {
+	1: {"placa": "PENEIRA DO ZÉ", "um": "EMBAIXADINHA", "varios": "EMBAIXADINHAS",
+		"truques": ["LETRA", "CARRETILHA"], "faz": "Faça embaixadinha com o moleque."},
+	2: {"placa": "DESAFIO DO TRAVESSÃO", "um": "BOLA NO TRAVESSÃO", "varios": "BOLAS NO TRAVESSÃO",
+		"truques": ["DE CALCANHAR", "DE TRIVELA"], "faz": "Chute no travessão: a bola volta e você chuta de novo."},
+	3: {"placa": "FALTA NA BARREIRA", "um": "GOL DE FALTA", "varios": "GOLS DE FALTA",
+		"truques": ["FOLHA SECA", "NA GAVETA"], "faz": "Bata a falta por cima da barreira."},
+	4: {"placa": "PÊNALTI DECISIVO", "um": "PÊNALTI NA REDE", "varios": "PÊNALTIS NA REDE",
+		"truques": ["CAVADINHA", "PARADINHA"], "faz": "Bata o pênalti sem deixar o goleiro pegar."},
+}
 const ALTO_Y := -250.0
 const CHAO_Y := 420.0
 const RAIO_BOLA := 34.0
@@ -31,6 +53,12 @@ const BT_DE_NOVO := Rect2(-400, 526, 390, 100)
 const BT_VIDEO := Rect2(10, 526, 390, 100)
 
 var area_tela := Rect2(0, 0, 1080, 1920)
+## 1 Várzea, 2 Estádio, 3 Noite europeia, 4 Copa (a roupa do desafio)
+var mundo := 1
+var _contato := CONTATO
+var _mira := Vector2.ZERO        # onde o chute vai (gol ou travessão)
+var _goleiro_x := 0.0            # para onde o goleiro da Copa pulou (-1 esquerda, 1 direita)
+var _pos_contador := Vector2.ZERO
 var ativo := false
 var fase := Fase.FECHADO
 ## Pontos da tentativa (truque conta mais) e toques de verdade (o que deixa mais difícil).
@@ -93,6 +121,7 @@ func _ready() -> void:
 	_palco.add_child(_titulo)
 	_contador = Texto.rotulo("0", Texto.LUCKIEST, 140, Texto.CREME, Vector2(310, -200), Texto.Ancora.MEIO, 18, Texto.TINTA, 300.0)
 	_palco.add_child(_contador)
+	_pos_contador = _contador.position
 	_ze_fala = Texto.rotulo("", Texto.LUCKIEST, 44, Texto.TINTA, Vector2(-300, -10), Texto.Ancora.MEIO, 0, Texto.TINTA, 240.0)
 	_palco.add_child(_ze_fala)
 	_dica = Texto.rotulo("", Texto.KALAM, 38, Texto.CREME, Vector2(0, ALT * 0.5 - 40), Texto.Ancora.MEIO, 8, Texto.TINTA, 860.0)
@@ -116,9 +145,13 @@ func abrir(info: Dictionary, resposta: Callable) -> void:
 	_info = info
 	_resposta = resposta
 	_cfg = GameData.bal("embaixadinha", {})
+	mundo = clampi(int(info.get("mundo", 1)), 1, 4)
+	_contato = CONTATO if mundo == 1 else CONTATO_CHUTE
+	_titulo.text = "PENEIRA"
+	_contador.position = _pos_contador + (Vector2.ZERO if mundo == 1 else Vector2(-620, -50))
 	melhor = 0
 	tentativas = 0
-	_premios = premios_agora(_cfg)
+	_premios = premios_agora(_cfg, mundo)
 	ativo = true
 	visible = true
 	_resultado.visible = false
@@ -137,22 +170,27 @@ func abrir(info: Dictionary, resposta: Callable) -> void:
 
 
 ## Os três prêmios possíveis desta Peneira: {"normal", "bom", "craque"} (níveis).
-static func premios_agora(cfg: Dictionary) -> Dictionary:
-	var maior := Estado.maior_no_estagio(1)
-	var normal := clampi(Estado.nivel_chegada(), Estado.base_estagio(1), maior)
-	return {
-		"normal": int(Embaixadinha.premio(0, normal, maior, cfg)["tier"]),
-		"bom": int(Embaixadinha.premio(int(cfg.get("limiares", [10, 25])[0]), normal, maior, cfg)["tier"]),
-		"craque": int(Embaixadinha.premio(int(cfg.get("limiares", [10, 25])[1]), normal, maior, cfg)["tier"]),
-		"normal_base": normal, "maior": maior,
-	}
+static func premios_agora(cfg: Dictionary, de_mundo: int = 1) -> Dictionary:
+	return Estado.premios_peneira(de_mundo, cfg)
 
 
-## Nível que sai com `n` embaixadinhas.
+## Faixa que sai com `n` acertos: "normal", "bom" ou "craque".
+func faixa_de(n: int) -> String:
+	var lim: Array = _cfg.get("limiares", [10, 25])
+	if n >= int(lim[1]):
+		return "craque"
+	if n >= int(lim[0]):
+		return "bom"
+	return "normal"
+
+
+## Nível que sai com `n` acertos.
 func premio_de(n: int) -> int:
-	var maior := int(_premios.get("maior", 1))
-	var normal := int(_premios.get("normal_base", 1))
-	return int(Embaixadinha.premio(n, normal, maior, _cfg)["tier"])
+	return int(_premios.get(faixa_de(n), 1))
+
+
+func roupa() -> Dictionary:
+	return ROUPAS[mundo]
 
 
 func _comecar() -> void:
@@ -165,12 +203,13 @@ func _comecar() -> void:
 			_metas.remove_meta("passou_%d" % k)
 	_truque = ""
 	_truque_espera = ""
-	_bola = Vector2(CONTATO.x - 40, ALTO_Y - 40)
+	_bola = Vector2(CONTATO.x - 40, ALTO_Y - 40) if mundo == 1 else GANDULA
 	_alto = _bola
+	_goleiro_x = 0.0
 	_contador.text = "0"
 	for n: CanvasItem in [_metas, _contador, _ze_fala]:
 		n.visible = true
-	_ze_fala.text = "Bora, moleque!"
+	_ze_fala.text = "Bora, moleque!" if mundo == 1 else "Mostra aí!"
 	_grito.visible = false
 	_aviso_truque.visible = false
 	_resultado.visible = false
@@ -276,13 +315,16 @@ func _acertar(perfeito: bool, l: Vector2) -> void:
 	if perfeito:
 		perfeitos += 1
 	var tom := pow(2.0, float(mini(contatos, 24) % 12) / 12.0)
-	Juice.som("toque_bola", tom, 4.0)
+	if mundo == 1:
+		Juice.som("toque_bola", tom, 4.0)
 	if perfeito:
 		Juice.som("tique", 1.4)
 	Juice.vibrar(18 if perfeito else 12, 0.35)
 	_flash = 1.0
 	_flash_cor = COR_VERDE if perfeito else COR_AMARELO
-	Faiscas.soltar(_palco, CONTATO, Faiscas.Tipo.ESTRELAS, 8 if perfeito else 4, 0.6)
+	Faiscas.soltar(_palco, _contato, Faiscas.Tipo.ESTRELAS, 8 if perfeito else 4, 0.6)
+	if mundo > 1:
+		Juice.som("chute", 1.0 + 0.04 * mini(contatos, 10))
 	_chutar_moleque()
 	if _truque != "":
 		_truque_espera = _truque
@@ -305,7 +347,8 @@ func _completar_truque() -> void:
 	Juice.vibrar(60, 0.6)
 	Juice.tremer(0.15)
 	Faiscas.soltar(_palco, _bola, Faiscas.Tipo.CONFETE, 18, 0.9)
-	_gritar("%s! +%d" % ["LETRA" if qual == "letra" else "CARRETILHA", vale], COR_AMARELO)
+	var nomes: Array = roupa()["truques"]
+	_gritar("%s! +%d" % [nomes[0] if qual == "letra" else nomes[1], vale], COR_AMARELO)
 	_aviso_truque.visible = false
 	_contar_alto()
 
@@ -323,9 +366,12 @@ func _proxima_subida() -> void:
 	_bola_ini = _bola
 	# a bola não sobe sempre igual: um pouco mais alta, um pouco pro lado
 	_alto = Vector2(CONTATO.x + _rng.randf_range(-70.0, 70.0), ALTO_Y + _rng.randf_range(-30.0, 50.0))
+	if mundo > 1:
+		_alto = _mirar()
 	if Embaixadinha.vem_truque(contatos, _cfg):
 		_truque = Embaixadinha.qual_truque(contatos, _cfg)
-		_aviso_truque.text = "LETRA! Toca e arrasta pra cima" if _truque == "letra" else "CARRETILHA! Dois toques rápidos"
+		var nomes: Array = roupa()["truques"]
+		_aviso_truque.text = ("%s! Toca e arrasta pra cima" % nomes[0]) if _truque == "letra" else ("%s! Dois toques rápidos" % nomes[1])
 		_aviso_truque.visible = true
 		_aviso_truque.scale = Vector2.ONE * 0.5
 		_aviso_truque.create_tween().tween_property(_aviso_truque, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -364,8 +410,8 @@ func _mostrar_resultado() -> void:
 		c.queue_free()
 	var tier := premio_de(melhor)
 	var j := GameData.jogador_por_tier(tier)
-	var faixa := String(Embaixadinha.premio(melhor, int(_premios.get("normal_base", 1)), int(_premios.get("maior", 1)), _cfg)["faixa"])
-	var titulo: String = "%d EMBAIXADINHAS" % toques if toques != 1 else "1 EMBAIXADINHA"
+	var faixa := faixa_de(melhor)
+	var titulo: String = ("%d %s" % [toques, roupa()["varios"]]) if toques != 1 else ("1 %s" % roupa()["um"])
 	_resultado.add_child(Texto.rotulo(titulo, Texto.LUCKIEST, 62, COR_AMARELO, Vector2(0, -360), Texto.Ancora.MEIO, 12, Texto.TINTA, 820.0))
 	var linha := "Seu recorde: %d" % int(Estado.contagem.get("embaixadinha_recorde", 0))
 	if tentativas > 1:
@@ -439,19 +485,27 @@ func _process(delta: float) -> void:
 				_t = 0.0
 		Fase.SUBINDO:
 			var f := clampf(_t / _subida, 0.0, 1.0)
-			_bola = _bola_ini.lerp(_alto, 1.0 - (1.0 - f) * (1.0 - f))
+			var g := 1.0 - (1.0 - f) * (1.0 - f)
+			if mundo == 1:
+				_bola = _bola_ini.lerp(_alto, g)
+			else:
+				# o chute faz uma curva: por cima da barreira na falta, mais reto no travessão
+				var meio := (_bola_ini + _alto) * 0.5 + Vector2(0, -150.0 if mundo == 2 else -240.0 if mundo == 3 else -90.0)
+				_bola = _bola_ini.lerp(meio, g).lerp(meio.lerp(_alto, g), g)
 			if f >= 1.0:
+				if mundo > 1:
+					_chegou_no_alvo()
 				_bola_ini = _bola
 				fase = Fase.CAINDO
 				_t = 0.0
 		Fase.CAINDO:
 			var f := clampf(_t / _queda, 0.0, 1.0)
-			_bola = _bola_ini.lerp(CONTATO, f * f)
+			_bola = _bola_ini.lerp(_contato, f * f)
 			if _t > _queda + float(_jan["ok"]):
 				_cair("CAIU!")
 		Fase.CAIU:
 			var f := clampf(_t / 0.6, 0.0, 1.0)
-			var chao := Vector2(CONTATO.x + 150.0, CHAO_Y - RAIO_BOLA)
+			var chao := Vector2(_contato.x + 150.0, CHAO_Y - RAIO_BOLA)
 			_bola = _bola_ini.lerp(chao, f * f)
 			if f >= 1.0:
 				_bola.y = chao.y - absf(sin((_t - 0.6) * 8.0)) * 60.0 * maxf(0.0, 1.0 - (_t - 0.6) * 1.5)
@@ -477,6 +531,33 @@ func _contar_alto() -> void:
 			Juice.som("torcida", 1.0, -4.0)
 			_gritar("BOM DE BOLA!" if k == 0 else "CRAQUE!", COR_VERDE)
 	_metas.queue_redraw()
+
+
+## Para onde vai o próximo chute (Estádio, Noite europeia e Copa).
+func _mirar() -> Vector2:
+	var g: Rect2 = GOL[mundo]
+	match mundo:
+		2:
+			return Vector2(_rng.randf_range(g.position.x + 60.0, g.end.x - 60.0), g.position.y)
+		3:
+			return Vector2(_rng.randf_range(g.end.x - 110.0, g.end.x - 45.0), g.position.y + _rng.randf_range(40.0, 90.0))
+	var esq := _rng.randf() < 0.5
+	_goleiro_x = 1.0 if esq else -1.0  # o goleiro pula para o outro lado
+	var x := g.position.x + 75.0 if esq else g.end.x - 75.0
+	return Vector2(x, g.position.y + _rng.randf_range(50.0, 140.0))
+
+
+## A bola chegou: bate no travessão e volta, ou entra e o gandula rola outra.
+func _chegou_no_alvo() -> void:
+	if mundo == 2:
+		Juice.som("trave", 1.0 + 0.03 * mini(contatos, 12))
+		Faiscas.soltar(_palco, _bola, Faiscas.Tipo.ESTRELAS, 5, 0.5)
+		return
+	Juice.som("rede")
+	if contatos % 5 == 0:
+		Juice.som("torcida", 1.0, -8.0)
+	Faiscas.soltar(_palco, _bola, Faiscas.Tipo.CONFETE, 8, 0.6)
+	_bola = GANDULA
 
 
 func _frase_fim(n: int) -> String:
@@ -510,6 +591,8 @@ func _vestir_moleque() -> void:
 	var j := GameData.jogador_por_tier(int(_info.get("tier", 1)))
 	var id := String(j.get("id", "leo_pele"))
 	var nome := "jogadores/%s_juggle_d" % id
+	if mundo > 1:
+		nome = "jogadores/%s_run_d" % id
 	if not GameData.sprites.has(nome):
 		nome = "jogadores/%s_parado_d" % id
 	GameData.aplicar(_moleque, nome)
@@ -555,6 +638,22 @@ func _desenhar_palco() -> void:
 	caixa.border_color = Texto.TINTA
 	caixa.set_border_width_all(6)
 	p.draw_style_box(caixa, r)
+	if mundo > 1:
+		_desenhar_cena_chute(p, r)
+	else:
+		_desenhar_terrao(p, r)
+	# sombra da bola no chão (fica menor quando a bola está alta)
+	if mundo == 1 or _bola.y > 200.0:
+		var alt := clampf((CHAO_Y - _bola.y) / (CHAO_Y - ALTO_Y), 0.0, 1.0)
+		p.draw_set_transform(Vector2(_bola.x, CHAO_Y + 6), 0.0, Vector2(1.0, 0.3))
+		p.draw_circle(Vector2.ZERO, RAIO_BOLA * (1.3 - 0.6 * alt), Color(0, 0, 0, 0.3))
+		p.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_desenhar_ze(p, Vector2(-330, CHAO_Y))
+	_desenhar_balao_e_placas(p, r)
+
+
+## A Várzea: céu de fim de tarde, muro pichado e terrão.
+func _desenhar_terrao(p: Node2D, r: Rect2) -> void:
 	# céu de fim de tarde em faixas chapadas (sem degradê)
 	for i in 4:
 		var y := r.position.y + 8 + i * 70.0
@@ -576,12 +675,143 @@ func _desenhar_palco() -> void:
 		var x := r.position.x + 40 + fmod(i * 173.0, LARG - 80)
 		var y := 300.0 + fmod(i * 97.0, r.end.y - 340.0)
 		p.draw_line(Vector2(x, y), Vector2(x + 30, y + 3), COR_TERRA_ESCURA, 4.0)
-	# sombra da bola no chão (fica menor quando a bola está alta)
-	var alt := clampf((CHAO_Y - _bola.y) / (CHAO_Y - ALTO_Y), 0.0, 1.0)
-	p.draw_set_transform(Vector2(_bola.x, CHAO_Y + 6), 0.0, Vector2(1.0, 0.3))
-	p.draw_circle(Vector2.ZERO, RAIO_BOLA * (1.3 - 0.6 * alt), Color(0, 0, 0, 0.3))
+
+
+## Cores de cada mundo de cima: céu (alto, baixo), arquibancada, grama (clara, escura).
+const CORES_CENA := {
+	2: [Color("#4f97e0"), Color("#9fd0f5"), Color("#5a5f6e"), Color("#3f9c3a"), Color("#358a31")],
+	3: [Color("#070b22"), Color("#18224a"), Color("#20263a"), Color("#2f7d37"), Color("#286d2f")],
+	4: [Color("#3b2a7a"), Color("#e0785a"), Color("#4a3a5c"), Color("#3f9c3a"), Color("#358a31")],
+}
+const COR_TORCIDA := [Color("#f2d16b"), Color("#e8563a"), Color("#f6f1e4"), Color("#4a8fe0"), Color("#2f8f3a"), Color("#c03a7a")]
+
+
+## Estádio, Noite europeia e Copa: arquibancada, placa de LED, grama listrada e o gol.
+func _desenhar_cena_chute(p: Node2D, r: Rect2) -> void:
+	var c: Array = CORES_CENA[mundo]
+	var x0 := r.position.x + 8
+	var w := LARG - 16
+	# céu em faixas chapadas
+	for i in 5:
+		var y := r.position.y + 8 + i * 64.0
+		p.draw_rect(Rect2(x0, y, w, 66), (c[0] as Color).lerp(c[1], i / 4.0), true)
+	if mundo == 3:
+		# estrelas e as torres de luz da noite
+		for i in 18:
+			p.draw_circle(Vector2(x0 + fmod(i * 211.0, w), r.position.y + 20 + fmod(i * 67.0, 240.0)), 2.5, Color(1, 1, 0.9, 0.8))
+		for lado in [-1.0, 1.0]:
+			var t := Vector2(lado * 400.0, -380.0)
+			p.draw_circle(t, 90.0, Color(1, 0.95, 0.7, 0.12))
+			p.draw_circle(t, 50.0, Color(1, 0.95, 0.75, 0.25))
+			p.draw_rect(Rect2(t + Vector2(-44, -18), Vector2(88, 36)), Color("#e8eef8"), true)
+			p.draw_rect(Rect2(t + Vector2(-44, -18), Vector2(88, 36)), Texto.TINTA, false, 4.0)
+	elif mundo == 4:
+		# bandeirinhas de festa de final
+		for k in 2:
+			var y := r.position.y + 150.0 + k * 70.0
+			for i in 12:
+				var x := x0 + 20 + i * 78.0 + k * 39.0
+				var cor: Color = [Color("#ffd23f"), Color("#2f8f3a"), Color("#3f7fd8"), Color("#f6f1e4")][(i + k) % 4]
+				p.draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + 50, y + 4), Vector2(x + 22, y + 46)]), cor)
+			p.draw_line(Vector2(x0, y), Vector2(x0 + w, y + 6), Texto.TINTA, 3.0)
+	# arquibancada com a torcida em pontinhos
+	var arq := Rect2(x0, -330, w, 270)
+	p.draw_rect(arq, c[2], true)
+	for k in 6:
+		var y := arq.position.y + 26 + k * 42.0
+		p.draw_line(Vector2(x0, y + 16), Vector2(x0 + w, y + 16), Color(0, 0, 0, 0.25), 3.0)
+		for i in 26:
+			var x := x0 + 14 + i * 36.0 + (18.0 if k % 2 == 1 else 0.0)
+			var cor: Color = COR_TORCIDA[(i * 7 + k * 3) % COR_TORCIDA.size()]
+			if mundo == 3:
+				cor = cor.darkened(0.45)
+			p.draw_circle(Vector2(x, y), 11.0, cor)
+	p.draw_line(Vector2(x0, arq.position.y), Vector2(x0 + w, arq.position.y), Texto.TINTA, 5.0)
+	# placa de LED com o nome do desafio
+	var led := Rect2(x0, -62, w, 62)
+	p.draw_rect(led, Color("#10131c"), true)
+	p.draw_rect(led, Texto.TINTA, false, 5.0)
+	Tutorial.escrever(p, String(roupa()["placa"]), Vector2(0, -16), 40, Color("#ffd23f") if mundo != 3 else Color("#9fe8ff"), Texto.ANTON, 0)
+	# grama listrada
+	var grama := Rect2(x0, 0, w, r.end.y - 8)
+	for i in 8:
+		var faixa := Rect2(x0, i * 82.0, w, 82)
+		if faixa.position.y < grama.end.y:
+			faixa.size.y = minf(82.0, grama.end.y - faixa.position.y)
+			p.draw_rect(faixa, c[3] if i % 2 == 0 else c[4], true)
+	p.draw_line(Vector2(x0, 40), Vector2(x0 + w, 40), Color(1, 1, 1, 0.8), 5.0)
+	if mundo == 4:
+		p.draw_circle(_contato + Vector2(0, RAIO_BOLA - 4), 9.0, Color(1, 1, 1, 0.9))  # marca do pênalti
+	_desenhar_gol(p)
+	if mundo == 3:
+		_desenhar_barreira(p)
+	elif mundo == 4:
+		_desenhar_goleiro(p)
+
+
+func _desenhar_gol(p: Node2D) -> void:
+	var g: Rect2 = GOL[mundo]
+	var chao := g.end.y
+	# rede
+	var fundo := Rect2(g.position + Vector2(18, 16), g.size - Vector2(36, 16))
+	p.draw_rect(fundo, Color(1, 1, 1, 0.12), true)
+	var passo := 22.0
+	var x := fundo.position.x
+	while x <= fundo.end.x:
+		p.draw_line(Vector2(x, fundo.position.y), Vector2(x, chao), Color(1, 1, 1, 0.35), 2.0)
+		x += passo
+	var y := fundo.position.y
+	while y <= chao:
+		p.draw_line(Vector2(fundo.position.x, y), Vector2(fundo.end.x, y), Color(1, 1, 1, 0.35), 2.0)
+		y += passo
+	p.draw_line(g.position, g.position + Vector2(18, 16), Color(1, 1, 1, 0.6), 3.0)
+	p.draw_line(Vector2(g.end.x, g.position.y), Vector2(g.end.x - 18, g.position.y + 16), Color(1, 1, 1, 0.6), 3.0)
+	# postes e travessão: contorno de tinta e branco
+	var pts := PackedVector2Array([Vector2(g.position.x, chao), g.position, Vector2(g.end.x, g.position.y), Vector2(g.end.x, chao)])
+	p.draw_polyline(pts, Texto.TINTA, 18.0)
+	p.draw_polyline(pts, Color("#f6f6f2"), 10.0)
+
+
+## A barreira da falta: quatro de braço cruzado, que pulam quando a bola passa.
+func _desenhar_barreira(p: Node2D) -> void:
+	var pulo := 0.0
+	if fase == Fase.SUBINDO:
+		pulo = sin(clampf(_t / maxf(_subida, 0.01), 0.0, 1.0) * PI) * 46.0
+	for i in 4:
+		var pe := Vector2(170.0 + i * 52.0, 44.0 - pulo)
+		p.draw_rect(Rect2(pe + Vector2(-20, -96), Vector2(40, 96)), Texto.TINTA, true)
+		p.draw_rect(Rect2(pe + Vector2(-16, -92), Vector2(32, 56)), Color("#c8102e"), true)
+		p.draw_rect(Rect2(pe + Vector2(-16, -36), Vector2(32, 32)), Color("#f6f1e4"), true)
+		p.draw_rect(Rect2(pe + Vector2(-17, -70), Vector2(34, 10)), Color("#a5713f"), true)  # braços na frente
+		p.draw_circle(pe + Vector2(0, -110), 17.0, Texto.TINTA)
+		p.draw_circle(pe + Vector2(0, -110), 13.0, Color("#c98d5f") if i % 2 == 0 else Color("#7a4a2a"))
+
+
+## O goleiro da final: espera no meio e pula para o lado errado quando você acerta.
+func _desenhar_goleiro(p: Node2D) -> void:
+	var g: Rect2 = GOL[4]
+	var mergulho := 0.0
+	if fase == Fase.SUBINDO:
+		mergulho = sin(clampf(_t / maxf(_subida, 0.01), 0.0, 1.0) * PI * 0.5)
+	var balanco := sin(_t * 5.0) * 6.0 if fase != Fase.SUBINDO else 0.0
+	var pe := Vector2(g.get_center().x + balanco + _goleiro_x * 150.0 * mergulho, g.end.y - 30.0 * mergulho)
+	p.draw_set_transform(pe, _goleiro_x * mergulho * 1.2, Vector2.ONE)
+	p.draw_rect(Rect2(-30, -70, 26, 70), Texto.TINTA, true)
+	p.draw_rect(Rect2(4, -70, 26, 70), Texto.TINTA, true)
+	p.draw_rect(Rect2(-38, -160, 76, 96), Texto.TINTA, true)
+	p.draw_rect(Rect2(-33, -155, 66, 86), Color("#b5e61d"), true)
+	p.draw_rect(Rect2(-33, -70, 66, 26), Color("#1d1d1d"), true)
+	for lado in [-1.0, 1.0]:
+		p.draw_line(Vector2(lado * 34, -150), Vector2(lado * 74, -196), Texto.TINTA, 22.0)
+		p.draw_line(Vector2(lado * 34, -150), Vector2(lado * 74, -196), Color("#b5e61d"), 14.0)
+		p.draw_circle(Vector2(lado * 76, -200), 17.0, Texto.TINTA)
+		p.draw_circle(Vector2(lado * 76, -200), 12.0, Color("#f6f1e4"))
+	p.draw_circle(Vector2(0, -186), 28.0, Texto.TINTA)
+	p.draw_circle(Vector2(0, -186), 23.0, Color("#c98d5f"))
 	p.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_desenhar_ze(p, Vector2(-330, CHAO_Y))
+
+
+func _desenhar_balao_e_placas(p: Node2D, r: Rect2) -> void:
 	# balão de fala do Seu Zé
 	if _ze_fala.text != "":
 		var bal := Rect2(-430, -70, 260, 100)
@@ -640,16 +870,21 @@ func _desenhar_bola(n: Node2D) -> void:
 		n.draw_arc(c, raio, 0.0, TAU, 48, cor, 7.0, true)
 		# alvo fixo: o tamanho certo do anel
 		n.draw_arc(c, RAIO_BOLA + 4.0, 0.0, TAU, 40, Color(1, 1, 1, 0.35), 3.0, true)
-	n.draw_circle(c + Vector2(3, 5), RAIO_BOLA, Color(0, 0, 0, 0.25))
-	n.draw_circle(c, RAIO_BOLA + 4.0, Texto.TINTA)
-	n.draw_circle(c, RAIO_BOLA, GameData.cor_skin("bola", Color("#f6f1e4")))
+	# nos desafios de chute a bola fica menor quando vai lá no gol
+	var rb := RAIO_BOLA
+	if mundo > 1:
+		var longe := clampf((_contato.y - c.y) / (_contato.y - (GOL[mundo] as Rect2).position.y), 0.0, 1.0)
+		rb = RAIO_BOLA * (1.0 - 0.5 * longe)
+	n.draw_circle(c + Vector2(3, 5), rb, Color(0, 0, 0, 0.25))
+	n.draw_circle(c, rb + 4.0, Texto.TINTA)
+	n.draw_circle(c, rb, GameData.cor_skin("bola", Color("#f6f1e4")))
 	# gomos girando
 	for k in 5:
 		var a := _giro + k * TAU / 5.0
-		var g := c + Vector2(cos(a), sin(a)) * RAIO_BOLA * 0.55
-		n.draw_circle(g, RAIO_BOLA * 0.22, Color("#2b2b2b"))
-	n.draw_circle(c, RAIO_BOLA * 0.2, Color("#2b2b2b"))
-	n.draw_arc(c + Vector2(-8, -10), RAIO_BOLA * 0.6, deg_to_rad(200), deg_to_rad(260), 8, Color(1, 1, 1, 0.7), 4.0, true)
+		var g := c + Vector2(cos(a), sin(a)) * rb * 0.55
+		n.draw_circle(g, rb * 0.22, Color("#2b2b2b"))
+	n.draw_circle(c, rb * 0.2, Color("#2b2b2b"))
+	n.draw_arc(c + Vector2(-8, -10) * rb / RAIO_BOLA, rb * 0.6, deg_to_rad(200), deg_to_rad(260), 8, Color(1, 1, 1, 0.7), 4.0, true)
 
 
 ## O Seu Zé, motorista da Kombi: boné, bigode e camisa de botão, de braços cruzados.
@@ -710,15 +945,16 @@ func _botao(p: Node2D, r: Rect2, cor: Color, apertado: bool) -> void:
 
 
 ## Páginas do "como funciona" da primeira Peneira.
-static func paginas_tutorial() -> Array:
+static func paginas_tutorial(de_mundo: int = 1) -> Array:
 	var toque := Tutorial.no_toque()
+	var r: Dictionary = ROUPAS[clampi(de_mundo, 1, 4)]
 	return [
-		{"titulo": "PENEIRA DO SEU ZÉ", "desenho": _tut_anel,
-			"linhas": ["Faça embaixadinha com o moleque.",
+		{"titulo": "PENEIRA DO SEU ZÉ" if de_mundo <= 1 else String(r["placa"]), "desenho": _tut_anel,
+			"linhas": [String(r["faz"]),
 				"Toca quando o anel encostar na bola." if toque else "Clica (ou espaço) quando o anel",
 				"" if toque else "encostar na bola."]},
 		{"titulo": "QUANTO MAIS, MELHOR", "desenho": _tut_metas,
-			"linhas": ["10 embaixadinhas: leva um bom de bola.", "25: leva um craque.",
+			"linhas": ["10 %s: leva um bom de bola." % ("embaixadinhas" if de_mundo <= 1 else "acertos"), "25: leva um craque.",
 				"A cada 10 vem um truque que vale 3."]},
 	]
 

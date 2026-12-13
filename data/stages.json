@@ -50,8 +50,8 @@
         "destaque": "#e8eefc"
       },
       "particula_merge": "fogos",
-      "pronto": false,
-      "arte": "",
+      "pronto": true,
+      "arte": "noite/",
       "placa": "NOITE EUROPEIA",
       "prep": "na"
     },
@@ -68,8 +68,8 @@
         "destaque": "#0b2a6b"
       },
       "particula_merge": "papel_picado",
-      "pronto": false,
-      "arte": "",
+      "pronto": true,
+      "arte": "copa/",
       "placa": "FINAL DA COPA",
       "prep": "na"
     }

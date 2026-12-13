@@ -12,6 +12,8 @@ const ARRASTE_MIN := 14.0
 const RAIO_PAR := 110.0
 const ALTURAS_FUNDO: Array[int] = [1920, 2160, 2340, 2400]
 const COR_CEU := Color("#3c2a6b")
+## cor do céu acima do fundo (telas mais altas que a arte), igual ao topo de cada fundo
+const CEU_DO_MUNDO := {"": COR_CEU, "estadio/": Color("#2f6fd0"), "noite/": Color("#080e26"), "copa/": Color("#4a348c")}
 const COR_FORA := Color("#2a160b")
 const VINHETA := Color("#1a0800")
 const MAX_MOEDAS := 8
@@ -55,6 +57,7 @@ var _vestiario: VestiarioTela
 var _ajustes: AjustesTela
 var _almanaque: AlmanaqueTela
 var _loja: LojaTela
+var _cerimonia: CerimoniaTela
 var _t_laterais := 0.0
 ## Cachê da última volta (para o x3 da tela "Enquanto você tava fora").
 var _ganho_volta := 0.0
@@ -226,6 +229,8 @@ func _montar() -> void:
 	_tela.add_child(_almanaque)
 	_loja = LojaTela.new()
 	_tela.add_child(_loja)
+	_cerimonia = CerimoniaTela.new()
+	_tela.add_child(_cerimonia)
 	_ajustes = AjustesTela.new()
 	_ajustes.versao = "versão %s  ·  %s" % [String(ProjectSettings.get_setting("application/config/version", "dev")), OS.get_name()]
 	_ajustes.pediu.connect(_ao_pedir_ajuste)
@@ -297,6 +302,7 @@ func _relayout() -> void:
 	_vestiario.area_tela = _descoberta.area_tela
 	_almanaque.area_tela = _descoberta.area_tela
 	_loja.area_tela = _descoberta.area_tela
+	_cerimonia.area_tela = _descoberta.area_tela
 	_ajustes.area_tela = _descoberta.area_tela
 	_volta.area_tela = _descoberta.area_tela
 	_testes.area_tela = _descoberta.area_tela
@@ -459,7 +465,8 @@ func _atualizar_hud() -> void:
 
 
 func _atualizar_peneira() -> void:
-	_placa_peneira.atualizar(Estado.peneira, Estado.meta_peneira())
+	var b := Estado.barra_peneira()
+	_placa_peneira.atualizar(b.x, b.y)
 
 
 # ------------------------------------------------------------------ laço
@@ -664,6 +671,9 @@ func _ao_tocar(p: Vector2) -> void:
 	if _loja.ativo:
 		_loja.tocar(p)
 		return
+	if _cerimonia.ativo:
+		_cerimonia.tocar(p)
+		return
 	if _ajustes.ativo:
 		_ajustes.tocar(p)
 		return
@@ -750,7 +760,7 @@ func _ao_tocar(p: Vector2) -> void:
 
 func _ao_arrastar(p: Vector2, rel: Vector2) -> void:
 	_dedo_pos = p
-	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo or _vestiario.ativo or _almanaque.ativo or _loja.ativo or _ajustes.ativo or _embaixadinha.ativo:
+	if _time_tela.ativo or _tutorial.ativo or _subida.ativo or _estagios.ativo or _contratar.ativo or _testes.ativo or _volta.ativo or _quadro.ativo or _vestiario.ativo or _almanaque.ativo or _loja.ativo or _cerimonia.ativo or _ajustes.ativo or _embaixadinha.ativo:
 		return
 	if _racha_tela.ativo:
 		_racha_tela.arrastar(p)
@@ -792,6 +802,9 @@ func _ao_soltar(p: Vector2) -> void:
 		return
 	if _loja.ativo:
 		_loja.soltar(p)
+		return
+	if _cerimonia.ativo:
+		_cerimonia.soltar(p)
 		return
 	if _ajustes.ativo:
 		_ajustes.soltar(p)
@@ -1047,7 +1060,7 @@ func _aplicar_tema() -> void:
 	_kombi.aplicar_tema(prefixo)
 	Juice.tocar_musica("mundo_%d" % Estado.estagio)
 	_aplicar_skin_campo()
-	_ceu.color = COR_CEU if prefixo == "" else Color("#2f6fd0")
+	_ceu.color = CEU_DO_MUNDO.get(prefixo, COR_CEU)
 	_hud.atualizar_placar(Estado.moedas)
 
 
@@ -1062,8 +1075,26 @@ func _abrir_estagios() -> void:
 		rende[int(str(k))] = Economia.producao(tiers, Estado.tabela_cache(), Estado.mult_cache())
 	_estagios.rende = rende
 	_estagios.abrir(func(id: int) -> void:
-		if id > 0:
+		if id == EstagiosTela.ID_TEMPORADA:
+			_abrir_cerimonia()
+		elif id > 0:
 			_trocar_estagio(id))
+
+
+## Cerimônia do Rei: abre quando o último craque chega ao campo (e de novo pelo Mapa).
+## Na Temporada nova o Estado recomeça com o bônus, salva e a cena monta tudo do zero.
+func _abrir_cerimonia() -> void:
+	Estado.registrar_evento("cerimonia", {"temporada": Estado.temporada})
+	_cerimonia.abrir(func(escolha: String) -> void:
+		Estado.registrar_evento("cerimonia_escolha", {"escolha": escolha})
+		if escolha != "temporada":
+			return
+		Estado.coletar_campo = Callable()
+		Estado.nova_temporada()
+		if _sem_save:
+			return
+		Estado.salvar()
+		get_tree().reload_current_scene())
 
 
 ## Leva o time para outro estágio: guarda o campo de cá (que continua rendendo) e monta o de lá.
@@ -1419,7 +1450,27 @@ func _fundir(a: Boleiro, b: Boleiro, tier: int) -> void:
 		if entrosou:
 			_festejar_entrosamento(tier - 1, destino)
 		Estado.registrar_descoberta(tier)
+		_peneira_de_cima(destino)
 		_atualizar_hud())
+
+
+## Mundo de cima: cada junção enche a barra da Peneira de lá. Cheia, cai um caixote da
+## Peneira perto de quem juntou (a junção acabou de liberar a vaga dele).
+func _peneira_de_cima(perto: Vector2) -> void:
+	if Estado.estagio <= 1:
+		return
+	var cheia := Estado.juntou_em_cima()
+	_atualizar_peneira()
+	if not cheia or _ocupado() >= Estado.capacidade():
+		return
+	Estado.zerar_peneira_cima()
+	var premios := Estado.premios_peneira(Estado.estagio, GameData.bal("embaixadinha", {}))
+	var pos := _prender(perto + Vector2(randf_range(-180.0, 180.0), randf_range(-60.0, 140.0)))
+	var c := _criar_caixote({"tier": int(premios["normal"]), "peneira": true, "sorte": 0}, pos)
+	c.ja_no_chao()
+	_flutuar("Peneira!", pos + Vector2(0, -260), 54, Color("#9fd8ff"))
+	Juice.som("caixote_cai")
+	_atualizar_peneira()
 
 
 ## Bateu um marco de Entrosamento: o cachê daquele nível dobra para sempre.
@@ -1486,8 +1537,12 @@ func _ao_descobrir(tier: int) -> void:
 	if tier <= 1 or _subindo:
 		return
 	Estado.registrar_evento("descoberta", {"tier": tier})
-	_flutuar("+%d figurinhas" % int(GameData.bal("figurinhas_por_craque", 5)), _hud.figurinhas.position + Vector2(60, 110), 38, Color("#ffd23f"))
+	if Estado.descoberta_rendeu:
+		_flutuar("+%d figurinhas" % int(GameData.bal("figurinhas_por_craque", 5)), _hud.figurinhas.position + Vector2(60, 110), 38, Color("#ffd23f"))
 	_descoberta.mostrar(tier)
+	# o Rei chegou: depois da tela de descoberta vem a Cerimônia
+	if tier == GameData.jogadores.size():
+		_descoberta.terminou.connect(_abrir_cerimonia, CONNECT_ONE_SHOT)
 	if not _sem_save:
 		Estado.salvar()
 
@@ -1597,7 +1652,7 @@ func _jogar_peneira(cx: Caixote) -> void:
 	if cx.em_teste or cx.aberto:
 		return
 	cx.em_teste = true
-	_abrir_embaixadinha({"tier": cx.tier}, func(tier: int, _toques: int) -> void:
+	_abrir_embaixadinha({"tier": cx.tier, "mundo": Estado.estagio}, func(tier: int, _toques: int) -> void:
 		if not is_instance_valid(cx):
 			return
 		cx.tier = tier
@@ -1621,9 +1676,12 @@ func _abrir_embaixadinha(info: Dictionary, depois: Callable) -> void:
 		_embaixadinha.abrir(info, func(tier: int, toques: int) -> void:
 			Estado.registrar_evento("peneira", {"tier": tier, "toques": toques})
 			depois.call(tier, toques))
-	if not Estado.viu_tutorial("peneira"):
-		_tutorial.abrir(EmbaixadinhaTela.paginas_tutorial(), func() -> void:
-			Estado.marcar_tutorial("peneira")
+	# cada mundo tem o seu desafio: o "como funciona" aparece na primeira vez de cada um
+	var mundo := int(info.get("mundo", 1))
+	var chave := "peneira" if mundo <= 1 else "peneira_%d" % mundo
+	if not Estado.viu_tutorial(chave):
+		_tutorial.abrir(EmbaixadinhaTela.paginas_tutorial(mundo), func() -> void:
+			Estado.marcar_tutorial(chave)
 			abrir.call())
 		return
 	abrir.call()
@@ -2380,7 +2438,7 @@ func _rodar_captura() -> void:
 	var diag := "dedo %d | moleque_em %d | prancheta %s | lateral '%s' | topo %d | ponto %s | moeda %s | bolinha %s | figurinhas %s | ocupado %d | em_teste %s | painel %s" % [_dedo, _meio_fio.moleque_em(ponto_mf),
 		str(_hud.na_prancheta(ponto_mf)), _hud.lateral_em(ponto_mf), _camada_do_topo(), str(ponto_mf), str(moeda_no_ponto), str(bolinha_no_ponto),
 		str(_hud.figurinhas.area().has_point(ponto_mf)), _ocupado(), str(Estado.fila[0].get("em_teste", false)), str(_painel.aberto)]
-	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _vestiario, _almanaque, _loja, _ajustes, _testes, _time_tela, _racha_tela, _descoberta, _confirmar, _embaixadinha]:
+	for t: Node in [_tutorial, _subida, _estagios, _contratar, _volta, _quadro, _vestiario, _almanaque, _loja, _cerimonia, _ajustes, _testes, _time_tela, _racha_tela, _descoberta, _confirmar, _embaixadinha]:
 		if "ativo" in t and bool(t.get("ativo")):
 			diag += " | ATIVO " + String(t.name) + " " + t.get_script().resource_path.get_file()
 	var entrou_antes := int(Estado.contagem.get("entrou_em_campo", 0))
@@ -2398,6 +2456,7 @@ func _rodar_captura() -> void:
 	await _esperar(0.6)
 	await _print("16b_meio_fio_lotado")
 	await _captura_estagio2()
+	await _captura_mundos_de_cima()
 	print("captura: textos vazando = ", _vazamentos)
 	get_tree().quit()
 
@@ -2465,6 +2524,130 @@ func _captura_estagio2() -> void:
 	await _esperar(1.0)
 	print("captura: voltou pra várzea = ", Estado.estagio == 1, " | estádio guardado ", (Estado.campos.get("2", []) as Array).size())
 	await _print("21_varzea_de_novo")
+
+
+## Etapa 14: Noite europeia e Copa, a Peneira de cada mundo de cima (travessão, falta e
+## pênalti), o Mapa com a Temporada nova e a Cerimônia do Rei.
+func _captura_mundos_de_cima() -> void:
+	Estado.estagio_max = 4
+	Estado.descobertos.clear()
+	for t in range(1, GameData.jogadores.size()):
+		Estado.descobertos.append(t)
+	_montar_estagio(3, [])
+	await _esperar(0.4)
+	for b in _boleiros.duplicate():
+		_remover_boleiro(b)
+	var base3 := Estado.base_estagio()
+	for e: Array in [[base3, 300, 950], [base3 + 1, 760, 980], [base3 + 2, 540, 1250], [base3 + 3, 420, 1450]]:
+		_criar_boleiro(int(e[0]), Vector2(float(e[1]), float(e[2])), false)
+	for bo in _boleiros:
+		bo.parar()
+	_atualizar_hud()
+	await _esperar(1.0)
+	print("captura: noite europeia montada = ", Estado.estagio == 3 and _ceu.color == CEU_DO_MUNDO["noite/"])
+	await _print("22_noite_europeia")
+	# a Peneira de cima: a barra enche com junções no mundo e solta um caixote no campo
+	Estado.peneira_cima["3"] = Estado.meta_peneira_cima() - 1
+	var cx_antes := _caixotes.size()
+	_peneira_de_cima(Vector2(540, 1100))
+	await _esperar(0.6)
+	var cx_pen: Caixote = null
+	for c in _caixotes:
+		if is_instance_valid(c) and c.peneira:
+			cx_pen = c
+	print("captura: peneira de cima soltou caixote = ", _caixotes.size() == cx_antes + 1 and cx_pen != null,
+		" | barra zerou = ", Estado.barra_peneira().x == 0, " | meta ", Estado.meta_peneira_cima())
+	await _print("22b_peneira_de_cima_caixote")
+	if cx_pen != null:
+		_jogar_peneira(cx_pen)
+		await _jogar_roupa(3, "23")
+	# a Copa
+	_montar_estagio(4, [])
+	await _esperar(0.4)
+	var base4 := Estado.base_estagio()
+	for e: Array in [[base4, 300, 950], [base4 + 1, 760, 980], [base4 + 2, 540, 1250]]:
+		_criar_boleiro(int(e[0]), Vector2(float(e[1]), float(e[2])), false)
+	for bo in _boleiros:
+		bo.parar()
+	_atualizar_hud()
+	await _esperar(1.0)
+	print("captura: copa montada = ", Estado.estagio == 4 and _ceu.color == CEU_DO_MUNDO["copa/"])
+	await _print("24_copa")
+	_abrir_embaixadinha({"tier": base4, "mundo": 4}, func(_t: int, _n: int) -> void: pass)
+	await _jogar_roupa(4, "25")
+	_abrir_embaixadinha({"tier": Estado.base_estagio(2), "mundo": 2}, func(_t: int, _n: int) -> void: pass)
+	await _jogar_roupa(2, "25c")
+	# o Rei chegou: o Mapa ganha a Temporada nova e a Cerimônia abre
+	var temp_antes := Estado.temporada
+	Estado.registrar_descoberta(GameData.jogadores.size())
+	await _esperar(0.3)
+	print("captura: rei abriu descoberta e depois a cerimônia = ", _descoberta.ativo)
+	await _esperar(1.2)
+	await _print("25d_rei_descoberto")
+	_descoberta.pular()
+	await _esperar(0.8)
+	print("captura: cerimônia do rei abriu = ", _cerimonia.ativo and _camada_do_topo() == _cerimonia.get_index())
+	await _print("26_cerimonia_do_rei")
+	_conferir_textos(_cerimonia)
+	_cerimonia.acionar("temporada")
+	await _esperar(0.3)
+	print("captura: temporada nova pede confirmação = ", _cerimonia.ativo and _cerimonia.etapa == "confirmar")
+	await _print("27_temporada_nova_confirma")
+	_conferir_textos(_cerimonia)
+	_cerimonia.acionar("voltar")
+	await _esperar(0.2)
+	_cerimonia.acionar("ficar")
+	await _esperar(0.4)
+	print("captura: ficar nesta temporada fecha sem recomeçar = ", not _cerimonia.ativo and Estado.temporada == temp_antes)
+	_abrir_estagios()
+	await _esperar(0.4)
+	await _print("28_mapa_temporada")
+	_conferir_textos(_estagios)
+	var bt := _estagios._temporada().get_center()
+	print("captura: mapa tem a temporada nova = ", Estado.pode_temporada_nova() and _estagios._item_em(bt) == -3)
+	_estagios.tocar(bt)
+	_estagios.soltar(bt)
+	await _esperar(0.5)
+	print("captura: mapa abriu a cerimônia = ", _cerimonia.ativo and not _estagios.ativo)
+	_cerimonia.acionar("ficar")
+	await _esperar(0.3)
+
+
+## Joga uma Peneira dos mundos de cima: passa o "como funciona", acerta 4 e deixa passar.
+func _jogar_roupa(mundo: int, prefixo: String) -> void:
+	await _esperar(0.5)
+	var tut := _tutorial.ativo
+	if tut:
+		await _print("%s_tutorial_peneira_%d" % [prefixo, mundo])
+	for i in 6:
+		if not _tutorial.ativo:
+			break
+		_tecla_acao()
+		await _esperar(0.7)
+	var em := _embaixadinha
+	print("captura: peneira do mundo %d abriu = " % mundo, em.ativo and em.mundo == mundo, " | tutorial ", tut,
+		" | ", String(em.roupa()["placa"]))
+	for k in 4:
+		await _bola_no_ponto()
+		_tecla_acao()
+		if k == 1:
+			await _esperar(0.25)
+			await _print("%s_peneira_%d_acerto" % [prefixo, mundo])
+	print("captura: peneira do mundo %d contou = " % mundo, em.toques == 4, " | toques ", em.toques)
+	for i in 600:
+		if em.fase == EmbaixadinhaTela.Fase.RESULTADO:
+			break
+		await get_tree().process_frame
+	await _esperar(1.8)
+	var pr := Estado.premios_peneira(mundo, GameData.bal("embaixadinha", {}))
+	var teto := maxi(Estado.base_estagio(mundo) + 1, Estado.maior_no_estagio(mundo) - 1)
+	print("captura: resultado da peneira %d = " % mundo, em.fase == EmbaixadinhaTela.Fase.RESULTADO,
+		" | prêmio no teto = ", em.premio_de(em.melhor) <= teto and int(pr["normal"]) > Estado.base_estagio(mundo))
+	await _print("%s_peneira_%d_fim" % [prefixo, mundo])
+	_conferir_textos(em)
+	_toque_falso(em.centro_botao("levar"))
+	await _esperar(2.0)
+	print("captura: peneira do mundo %d fechou = " % mundo, not em.ativo)
 
 
 ## Espera o anel da embaixadinha encostar na bola (só na captura).
@@ -2732,7 +2915,7 @@ func _captura_retorno() -> void:
 ## A tela cheia aberta mais de cima: o que estiver em camadas abaixo dela fica coberto.
 func _camada_do_topo() -> int:
 	var topo := -1
-	for t: Node in [_painel, _descoberta, _embaixadinha, _confirmar, _racha_tela, _time_tela, _estagios, _contratar, _quadro, _vestiario, _almanaque, _loja, _ajustes, _volta, _testes, _subida, _tutorial]:
+	for t: Node in [_painel, _descoberta, _embaixadinha, _confirmar, _racha_tela, _time_tela, _estagios, _contratar, _quadro, _vestiario, _almanaque, _loja, _cerimonia, _ajustes, _volta, _testes, _subida, _tutorial]:
 		var aberta := false
 		if "ativo" in t:
 			aberta = bool(t.get("ativo"))

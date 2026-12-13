@@ -77,7 +77,7 @@ func _montar() -> void:
 
 func _montar_grade() -> void:
 	_rot("ALMANAQUE", Texto.LUCKIEST, 76, AMARELO, Vector2(_cx, _topo + 106), 12, 860.0)
-	_rot("%d de %d craques descobertos" % [Estado.descobertos.size(), GameData.jogadores.size()], Texto.KALAM, 30, GIZ, Vector2(_cx, _topo + 158), 6, 860.0)
+	_rot("%d de %d craques descobertos" % [Estado.almanaque.size(), GameData.jogadores.size()], Texto.KALAM, 30, GIZ, Vector2(_cx, _topo + 158), 6, 860.0)
 	for i in 4:
 		var e := i + 1
 		var r := Rect2(_cx - 452 + i * 228, _topo + 186, 214, 76)
@@ -95,7 +95,7 @@ func _montar_grade() -> void:
 	for i in lista.size():
 		var j: Dictionary = lista[i]
 		var tier := int(j["tier"])
-		var visto := tier in Estado.descobertos
+		var visto := Estado.conhece(tier)
 		var r := Rect2(_cx - 450 + (i % 2) * 460, _topo + 286 + floori(i / 2.0) * 252, 440, 236)
 		_cartoes.append({"r": r, "tier": tier, "visto": visto})
 		if visto:

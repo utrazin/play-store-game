@@ -37,6 +37,7 @@ class Jogo:
         s.comprados = {}; s.melhor = 0; s.primeira = {}; s.chegadas = 0
         s.subidas = {}   # quantas vezes chegou em cada mundo
         s.juncoes = {}   # quantas vezes juntou cada nível (Entrosamento)
+        s.jcima = {}; s.peneiras_cima = 0  # barra da Peneira de cada mundo de cima
         s.add(0, 1); s.add(0, 1)   # começa com dois moleques: 1ª junção em 3 s
     def ocupado(s, m): return sum(s.campo[m].values())
     def add(s, m, t):
@@ -63,6 +64,14 @@ class Jogo:
                     if s.campo[m].get(t, 0) >= 2:
                         s.campo[m][t] -= 2
                         s.juncoes[t] = s.juncoes.get(t, 0) + 1
+                        if m > 0:
+                            # Peneira dos mundos de cima: enche com as junções feitas lá
+                            s.jcima[m] = s.jcima.get(m, 0) + 1
+                            bm = s.melhor_mundo(m)
+                            if s.jcima[m] >= P['peneira_cima_meta'] and bm >= a + 2:
+                                s.jcima[m] = 0
+                                s.peneiras_cima += 1
+                                s.add(m, min(a + P['peneira_cima_premio'], bm - 1))
                         if t < b: s.add(m, t + 1)
                         elif m + 1 < len(P['mundos']):
                             s.subidas.setdefault(m + 1, []).append(s.t)

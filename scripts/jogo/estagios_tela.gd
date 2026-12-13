@@ -12,6 +12,9 @@ const COR_FUNDO := Color(0.03, 0.02, 0.01, 0.88)
 const COR_OK := Color("#2f8f3a")
 const COR_VOLTAR := Color("#8a5a2b")
 
+## Id devolvido quando o jogador toca em TEMPORADA NOVA (main abre a Cerimônia do Rei).
+const ID_TEMPORADA := -5
+
 var area_tela := Rect2(0, 0, 1080, 1920)
 var ativo := false
 ## Quanto cada estágio rende por segundo (o main preenche antes de abrir): id -> R$/s.
@@ -91,6 +94,9 @@ func abrir(resposta: Callable) -> void:
 		else:
 			_rot("?", Texto.LUCKIEST, 140, Color(1, 1, 1, 0.35), Vector2(r.position.x + 130, r.position.y + 210), 0, 240.0)
 	_rot("VOLTAR", Texto.BOWLBY, 46, Texto.CREME, Vector2(_voltar().get_center().x, _voltar().get_center().y + 18), 8, 400.0)
+	if Estado.pode_temporada_nova():
+		var tn := _temporada()
+		_rot("TEMPORADA NOVA", Texto.BOWLBY, 38, Texto.CREME, Vector2(tn.get_center().x, tn.get_center().y + 15), 8, 400.0)
 	_desenho.queue_redraw()
 
 
@@ -103,7 +109,15 @@ func _placa(i: int) -> Rect2:
 
 func _voltar() -> Rect2:
 	var fim := _placa(0).end.y
+	if Estado.pode_temporada_nova():
+		return Rect2(_cx - 460, fim + 36, 420, 112)
 	return Rect2(_cx - 220, fim + 36, 440, 112)
+
+
+## Botão da Temporada nova (só depois que o Rei chegou): abre de novo a Cerimônia.
+func _temporada() -> Rect2:
+	var fim := _placa(0).end.y
+	return Rect2(_cx + 40, fim + 36, 420, 112)
 
 
 func _cor(id: int) -> Color:
@@ -133,6 +147,9 @@ func soltar(p: Vector2) -> void:
 	if era == -1:
 		_fechar(0)
 		return
+	if era == -3:
+		_fechar(ID_TEMPORADA)
+		return
 	var id := int(GameData.estagios[era]["id"])
 	if id == Estado.estagio:
 		_fechar(0)
@@ -143,6 +160,8 @@ func soltar(p: Vector2) -> void:
 func _item_em(p: Vector2) -> int:
 	if _voltar().grow(14).has_point(p):
 		return -1
+	if Estado.pode_temporada_nova() and _temporada().grow(14).has_point(p):
+		return -3
 	for i in GameData.estagios.size():
 		if _placa(i).has_point(p):
 			return i
@@ -190,6 +209,13 @@ func _desenhar() -> void:
 	var vv := Rect2(v.position + Vector2(0, dv), v.size)
 	_desenho.draw_rect(vv, COR_VOLTAR, true)
 	_desenho.draw_rect(vv, Texto.TINTA, false, 6.0)
+	if Estado.pode_temporada_nova():
+		var t := _temporada()
+		var dt := 6.0 if _apertado == -3 else 0.0
+		_desenho.draw_rect(Rect2(t.position + Vector2(0, 10), t.size), Color(0, 0, 0, 0.45), true)
+		var tt := Rect2(t.position + Vector2(0, dt), t.size)
+		_desenho.draw_rect(tt, Color("#b8860b"), true)
+		_desenho.draw_rect(tt, Texto.TINTA, false, 6.0)
 
 
 ## Caminho tracejado a giz ligando os mundos, com o avião no meio e a taça no fim.

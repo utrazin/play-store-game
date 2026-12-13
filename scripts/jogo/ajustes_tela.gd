@@ -142,7 +142,7 @@ static func estatisticas() -> Array:
 		["Tempo jogado", "%d h %02d min" % [horas, minutos]],
 		["Moleques que entraram em campo", Economia.milhar(float(c.get("entrou_em_campo", 0)))],
 		["Junções no total", Economia.milhar(float(Estado.fusoes))],
-		["Craques descobertos", "%d de %d" % [Estado.descobertos.size(), GameData.jogadores.size()]],
+		["Craques descobertos", "%d de %d" % [Estado.almanaque.size(), GameData.jogadores.size()]],
 		["Contratados", Economia.milhar(float(contratados))],
 		["Cachê ganho na carreira", Texto.dinheiro(Estado.cache_total)],
 		["Mundos alcançados", "%d de %d" % [Estado.estagio_max, maxi(1, GameData.estagios.size())]],

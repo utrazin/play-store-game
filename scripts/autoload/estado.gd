@@ -22,6 +22,12 @@ var moedas: float = 0.0
 var figurinhas: int = 0
 var upgrades: Dictionary = {}          # id -> nível
 var descobertos: Array[int] = [1]
+## Todo craque já descoberto em qualquer temporada (o Almanaque não esquece).
+var almanaque: Array[int] = [1]
+## Temporada atual. A cada Temporada nova o cachê ganha um bônus que fica para sempre.
+var temporada: int = 1
+## A última descoberta deu figurinhas (era craque novo no Almanaque)?
+var descoberta_rendeu := false
 ## Quem está em campo no estágio que está na tela, para salvar: [{"tier", "x", "y"}] e
 ## caixotes [{"tier", "x", "y", "caixote": true}]
 var campo: Array = []
@@ -55,6 +61,8 @@ var toques_kombi: int = 0
 var fusoes: int = 0
 ## Caixotes abertos desde o último caixote da Peneira.
 var peneira: int = 0
+## Barra da Peneira de cada mundo de cima ("2", "3", "4"): junções feitas lá desde a última.
+var peneira_cima: Dictionary = {}
 ## Caixotes seguidos sem sorte (a garantia olha isso).
 var sem_sorte: int = 0
 var trofeus: int = 0
@@ -449,7 +457,7 @@ func chegadas_offline(segundos: float) -> int:
 
 ## Multiplicador do cachê: melhoria, troféus do racha e bolinha de cachê em dobro.
 func mult_cache() -> float:
-	var m := efeito("mult_cache", 1.0) * bonus_trofeus() * mult_festa()
+	var m := efeito("mult_cache", 1.0) * bonus_trofeus() * mult_festa() * mult_temporada()
 	if torcida_falta() > 0:
 		m *= float(GameData.racha("torcida_mult", 2.0))
 	if poder_ativo("dobro"):
@@ -742,8 +750,14 @@ func registrar_descoberta(tier: int) -> bool:
 		return false
 	descobertos.append(tier)
 	descobertos.sort()
-	# craque novo no álbum vale figurinha (o primeiro do jogo já vem de presente, sem prêmio)
-	if tier > 1:
+	var novo_no_almanaque := not (tier in almanaque)
+	if novo_no_almanaque:
+		almanaque.append(tier)
+		almanaque.sort()
+	# craque novo no álbum vale figurinha (o primeiro do jogo já vem de presente, sem prêmio);
+	# na Temporada nova, quem já estava no Almanaque não paga de novo
+	descoberta_rendeu = tier > 1 and novo_no_almanaque
+	if descoberta_rendeu:
 		ganhar_figurinhas(int(GameData.bal("figurinhas_por_craque", 5)), "craque")
 	descoberta.emit(tier)
 	return true
@@ -775,6 +789,64 @@ func abriu_caixote(era_peneira: bool) -> void:
 
 func peneira_cheia() -> bool:
 	return peneira >= meta_peneira()
+
+
+# ------------------------------------------------------------------ Peneira dos mundos de cima
+# Lá em cima não chega moleque, então a barra enche com as junções feitas no mundo.
+# Ela só começa a encher quando o mundo já tem alguém 2 níveis acima de quem chega,
+# para o prêmio nunca ser o nível de chegada nem passar do seu melhor.
+
+func meta_peneira_cima() -> int:
+	return maxi(5, int(GameData.bal("peneira_cima_meta", 25)) - (meta_peneira_base() - meta_peneira()))
+
+
+## Quanto o Olheiro de confiança tira da meta da Várzea (vale igual lá em cima).
+func meta_peneira_base() -> int:
+	return int(GameData.bal("peneira_meta", 40))
+
+
+func peneira_cima_ativa(e: int = -1) -> bool:
+	var m := estagio if e < 0 else e
+	return m > 1 and maior_no_estagio(m) >= base_estagio(m) + 2
+
+
+## Uma junção no mundo de cima atual. Devolve true quando a barra encheu.
+func juntou_em_cima() -> bool:
+	if not peneira_cima_ativa():
+		return false
+	var k := str(estagio)
+	peneira_cima[k] = mini(int(peneira_cima.get(k, 0)) + 1, meta_peneira_cima())
+	return int(peneira_cima[k]) >= meta_peneira_cima()
+
+
+func zerar_peneira_cima() -> void:
+	peneira_cima[str(estagio)] = 0
+
+
+## A barra que aparece na placa: a da Várzea ou a do mundo em que você está.
+func barra_peneira() -> Vector2i:
+	if estagio <= 1:
+		return Vector2i(peneira, meta_peneira())
+	return Vector2i(int(peneira_cima.get(str(estagio), 0)), meta_peneira_cima())
+
+
+## Os três prêmios da Peneira de um mundo: {"normal", "bom", "craque"} (níveis).
+## Na Várzea, até 2 abaixo do melhor de lá. Em cima, 1, 2 e 3 acima de quem chega,
+## sem passar de 1 abaixo do seu melhor no mundo.
+func premios_peneira(mundo: int, cfg: Dictionary) -> Dictionary:
+	if mundo <= 1:
+		var maior := maior_no_estagio(1)
+		var normal := clampi(nivel_chegada(), base_estagio(1), maior)
+		var lim: Array = cfg.get("limiares", [10, 25])
+		return {
+			"normal": int(Embaixadinha.premio(0, normal, maior, cfg)["tier"]),
+			"bom": int(Embaixadinha.premio(int(lim[0]), normal, maior, cfg)["tier"]),
+			"craque": int(Embaixadinha.premio(int(lim[1]), normal, maior, cfg)["tier"]),
+		}
+	var base := base_estagio(mundo)
+	var teto := maxi(base + 1, maior_no_estagio(mundo) - 1)
+	var p := int(GameData.bal("peneira_cima_premio", 1))
+	return {"normal": mini(base + p, teto), "bom": mini(base + p + 1, teto), "craque": mini(base + p + 2, teto)}
 
 
 # ------------------------------------------------------------------ bolinhas de poder
@@ -826,6 +898,8 @@ func serializar() -> Dictionary:
 		"figurinhas": figurinhas,
 		"upgrades": upgrades.duplicate(),
 		"descobertos": descobertos.duplicate(),
+		"almanaque": almanaque.duplicate(),
+		"temporada": temporada,
 		"campo": campo.duplicate(true),
 		"estagio": estagio,
 		"estagio_max": estagio_max,
@@ -845,6 +919,7 @@ func serializar() -> Dictionary:
 		"toques_kombi": toques_kombi,
 		"fusoes": fusoes,
 		"peneira": peneira,
+		"peneira_cima": peneira_cima.duplicate(),
 		"sem_sorte": sem_sorte,
 		"trofeus": trofeus,
 		"rachas": rachas,
@@ -871,6 +946,15 @@ func desserializar(d: Dictionary) -> void:
 		descobertos.append(int(t))
 	if descobertos.is_empty():
 		descobertos = [1]
+	almanaque = []
+	for t: Variant in d.get("almanaque", []):
+		if not (int(t) in almanaque):
+			almanaque.append(int(t))
+	for t in descobertos:
+		if not (t in almanaque):
+			almanaque.append(t)
+	almanaque.sort()
+	temporada = maxi(1, int(d.get("temporada", 1)))
 	estagio_max = maxi(1, int(d.get("estagio_max", 1)))
 	estagio = clampi(int(d.get("estagio", 1)), 1, estagio_max)
 	campo = _ler_campo(d.get("campo", []))
@@ -910,6 +994,11 @@ func desserializar(d: Dictionary) -> void:
 	toques_kombi = int(d.get("toques_kombi", 0))
 	fusoes = int(d.get("fusoes", 0))
 	peneira = int(d.get("peneira", 0))
+	peneira_cima = {}
+	var pc: Variant = d.get("peneira_cima", {})
+	if pc is Dictionary:
+		for k: Variant in pc:
+			peneira_cima[str(k)] = maxi(0, int(pc[k]))
 	sem_sorte = int(d.get("sem_sorte", 0))
 	trofeus = int(d.get("trofeus", 0))
 	rachas = int(d.get("rachas", 0))
@@ -1039,6 +1128,8 @@ func novo_jogo() -> void:
 	figurinhas = 0
 	upgrades = {}
 	descobertos = [1]
+	almanaque = [1]
+	temporada = 1
 	campo = [{"tier": 1, "x": 380.0, "y": 1040.0}]
 	estagio = 1
 	estagio_max = 1
@@ -1058,6 +1149,7 @@ func novo_jogo() -> void:
 	toques_kombi = 0
 	fusoes = 0
 	peneira = 0
+	peneira_cima = {}
 	sem_sorte = 0
 	trofeus = 0
 	rachas = 0
@@ -1072,6 +1164,65 @@ func novo_jogo() -> void:
 	sessoes = 0
 	contagem = {}
 	eventos = []
+
+
+# ------------------------------------------------------------------ Temporada nova
+
+## Bônus de cachê que cada Temporada nova soma para sempre (0,5 = +50%).
+func bonus_temporada_por_vez() -> float:
+	return float(GameData.bal("temporada_bonus", 0.5))
+
+
+func mult_temporada() -> float:
+	return 1.0 + bonus_temporada_por_vez() * float(temporada - 1)
+
+
+## Craque visto em alguma temporada (o Almanaque mostra todos).
+func conhece(tier: int) -> bool:
+	return tier in almanaque or tier in descobertos
+
+
+## A Temporada nova libera quando o último craque (o Rei) chega ao campo.
+func pode_temporada_nova() -> bool:
+	return GameData.jogadores.size() in descobertos
+
+
+## Recomeça do terrão com o bônus permanente. Fica: figurinhas, skins, Almanaque,
+## conquistas e recordes (contagem), troféus e rachas, o clube, opções, presente e
+## missões (retorno), tutoriais e o relatório. Recomeça: cachê, melhorias, os quatro
+## campos, Entrosamento, contratações, Peneira e bolinhas de poder.
+func nova_temporada() -> void:
+	for t in descobertos:
+		if not (t in almanaque):
+			almanaque.append(t)
+	almanaque.sort()
+	temporada += 1
+	moedas = 0.0
+	upgrades = {}
+	descobertos = [1]
+	campo = [{"tier": 1, "x": 380.0, "y": 1040.0}]
+	estagio = 1
+	estagio_max = 1
+	campos = {}
+	espera = {}
+	fila = []
+	juncoes = {}
+	contratados = {}
+	spawn_progresso = float(GameData.bal("spawn_progresso_inicial", 0.7))
+	toques_kombi = 0
+	peneira = 0
+	peneira_cima = {}
+	sem_sorte = 0
+	poderes = {}
+	saco_poder = []
+	ultimo_poder = ""
+	# o histórico e os troféus do racha ficam; convites e campeonato em andamento eram do mundo de antes
+	racha["torcida_ate"] = 0
+	racha["convites"] = []
+	racha["campeonato"] = {}
+	racha["t_convite"] = -1.0
+	contar("temporadas")
+	registrar_evento("temporada_nova", {"temporada": temporada})
 
 
 func apagar_save() -> void:

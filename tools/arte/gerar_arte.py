@@ -66,6 +66,18 @@ manifesto = {}
 cortes = {}  # nome -> caixa de corte usada (para a máscara do uniforme cair no mesmo lugar)
 
 
+def _rasterizar(svg, png):
+    """SVG para PNG: resvg (node tools/mockups/render.js) quando está instalado; sem ele,
+    o rasterizador em Python de tools/arte/svg_pil.py (Pillow + numpy, quase igual)."""
+    if not os.environ.get("ARTE_SEM_RESVG") and shutil.which("node") and \
+            os.path.isdir(os.path.join(MOCK, "node_modules", "@resvg")):
+        subprocess.run(["node", os.path.join(MOCK, "render.js"), svg, png], check=True)
+        return
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import svg_pil
+    svg_pil.main(svg, png)
+
+
 def render(nome, corpo, w, h, ancora=(0, 0), cortar=True, defs=DEFS):
     """Renderiza um SVG w x h, corta as bordas transparentes e guarda o ponto de apoio."""
     svg = os.path.join(TMP, nome.replace("/", "_") + ".svg")
@@ -73,7 +85,7 @@ def render(nome, corpo, w, h, ancora=(0, 0), cortar=True, defs=DEFS):
     os.makedirs(os.path.dirname(png), exist_ok=True)
     with open(svg, "w") as f:
         f.write(svg_doc(corpo, defs, w, h))
-    subprocess.run(["node", os.path.join(MOCK, "render.js"), svg, png], check=True)
+    _rasterizar(svg, png)
     ax, ay = ancora
     if cortar:
         im = Image.open(png)
@@ -157,7 +169,7 @@ def _mascaras(nome, corpo_por_padrao, w, h):
         tmp_png = svg[:-4] + ".png"
         with open(svg, "w") as f:
             f.write(svg_doc(corpo, DEFS, w, h))
-        subprocess.run(["node", os.path.join(MOCK, "render.js"), svg, tmp_png], check=True)
+        _rasterizar(svg, tmp_png)
         dest = os.path.join(SAIDA, "racha_kit", pid, nome.split("/", 1)[1] + ".png")
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         _classificar(Image.open(tmp_png).crop(bb)).save(dest, optimize=True)

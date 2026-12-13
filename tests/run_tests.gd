@@ -27,6 +27,7 @@ func _initialize() -> void:
 	_testar_cachorro()
 	_testar_estagios()
 	_testar_retorno()
+	_testar_mundos_de_cima()
 	if _falhas == 0:
 		print("OK: todos os testes passaram")
 	else:
@@ -700,7 +701,7 @@ func _testar_estagios() -> void:
 		_checar(int(t[0]) == ant + 1, "estágio %d começa logo depois do anterior" % int(e["id"]))
 		ant = int(t[1])
 	_checar(bool(est[0].get("pronto", false)) and bool(est[1].get("pronto", false)), "Várzea e Estádio estão prontos")
-	_checar(est.size() == 4 and not bool(est[2].get("pronto", true)) and not bool(est[3].get("pronto", true)), "Noite europeia e Final da Copa ainda não estão prontas")
+	_checar(est.size() == 4 and bool(est[2].get("pronto", false)) and bool(est[3].get("pronto", false)), "Noite europeia e Final da Copa estão prontas")
 	_checar(est.size() == 4 and int(est[3]["tiers"][1]) == 30, "a Final da Copa termina no Rei")
 	_checar(est.size() == 4 and int(est[0]["tiers"][1]) == 7 and int(est[1]["tiers"][1]) == 15, "Várzea vai até o 7 e o Estádio até o 15")
 	# o caixote e a Peneira do Estádio ficam dentro do Estádio
@@ -736,7 +737,7 @@ func _testar_estagios() -> void:
 		_checar(sprites.has(nome) and ResourceLoader.exists("res://art/varzea/%s.png" % nome), "arte %s existe" % nome)
 	var jogs: Array = _ler("res://data/players.json").get("jogadores", [])
 	for j: Dictionary in jogs:
-		if int(j["estagio"]) != 2:
+		if int(j["estagio"]) < 2:
 			continue
 		for pose: String in ["parado", "stand", "run", "juggle", "celebrate"]:
 			_checar(sprites.has("jogadores/%s_%s_d" % [j["id"], pose]), "sprite de %s (%s) existe" % [j["id"], pose])
@@ -829,3 +830,65 @@ func _testar_retorno() -> void:
 	_checar(not madrugada, "nenhuma notificação de madrugada")
 	_checar(por_dia.values().max() <= 2, "no máximo 2 notificações por dia")
 
+
+
+func _testar_mundos_de_cima() -> void:
+	var sprites := _ler("res://art/varzea/sprites.json")
+	for m: String in ["noite", "copa"]:
+		for nome: String in ["fundo_1920", "fundo_2400", "kombi", "placar", "plaquinha", "placa_estagio"]:
+			_checar(sprites.has("%s/%s" % [m, nome]) and ResourceLoader.exists("res://art/varzea/%s/%s.png" % [m, nome]), "arte %s/%s existe" % [m, nome])
+	var Est: GDScript = load("res://scripts/autoload/estado.gd")
+	var a: Node = Est.new()
+	a.novo_jogo()
+	# Peneira de cima: só enche quando o mundo tem alguém 2 níveis acima de quem chega
+	a.estagio = 3
+	a.estagio_max = 3
+	var b3: int = a.base_estagio(3)
+	a.descobertos.clear()
+	a.descobertos.append_array([1, 2, 3, 4, 5, 6, 7, 8, b3, b3 + 1])
+	_checar(not a.peneira_cima_ativa(), "Peneira de cima não enche sem alguém 2 acima de quem chega")
+	_checar(not a.juntou_em_cima(), "junção não conta antes da Peneira de cima ligar")
+	a.descobertos.append(b3 + 2)
+	_checar(a.peneira_cima_ativa(), "Peneira de cima liga com alguém 2 acima de quem chega")
+	var cheia := false
+	for i in a.meta_peneira_cima():
+		cheia = a.juntou_em_cima()
+	_checar(cheia and a.barra_peneira() == Vector2i(a.meta_peneira_cima(), a.meta_peneira_cima()), "barra da Peneira de cima enche com as junções")
+	a.zerar_peneira_cima()
+	_checar(a.barra_peneira().x == 0, "barra da Peneira de cima zera depois do caixote")
+	var pr: Dictionary = a.premios_peneira(3, {})
+	_checar(int(pr["normal"]) == b3 + 1 and int(pr["craque"]) <= b3 + 1, "prêmio da Peneira de cima fica 1 abaixo do seu melhor (%s)" % str(pr))
+	a.descobertos.append_array([b3 + 3, b3 + 4, b3 + 5])
+	pr = a.premios_peneira(3, {})
+	_checar(int(pr["normal"]) > b3 and int(pr["bom"]) > int(pr["normal"]) and int(pr["craque"]) < b3 + 5, "prêmios da Peneira de cima sobem por faixa sem passar do melhor (%s)" % str(pr))
+	# Temporada nova: recomeça o campo e guarda o que é para sempre
+	a.descobertos.clear()
+	for t in range(1, 31):
+		a.descobertos.append(t)
+	a.almanaque.clear()
+	a.almanaque.append_array(a.descobertos)
+	a.moedas = 1.0e12
+	a.upgrades = {"kombi": 5}
+	a.figurinhas = 77
+	a.skins.clear()
+	a.skins.append("bola_dourada")
+	a.trofeus = 4
+	a.contagem = {"embaixadinha_recorde": 31}
+	a.campos = {"2": [{"tier": 9, "x": 1.0, "y": 1.0}]}
+	a.estagio = 4
+	a.estagio_max = 4
+	_checar(a.pode_temporada_nova(), "Temporada nova libera com o Rei")
+	var m1: float = a.mult_temporada()
+	a.nova_temporada()
+	_checar(a.temporada == 2 and a.mult_temporada() > m1, "Temporada nova soma o bônus de cachê")
+	_checar(a.moedas == 0.0 and a.upgrades.is_empty() and a.descobertos.size() == 1 and a.estagio == 1 and a.estagio_max == 1 and a.campos.is_empty(), "Temporada nova recomeça do terrão")
+	_checar(a.figurinhas == 77 and "bola_dourada" in a.skins and a.trofeus == 4 and int(a.contagem.get("embaixadinha_recorde", 0)) == 31, "Temporada nova guarda figurinhas, skins, troféus e recordes")
+	_checar(a.almanaque.size() == 30 and a.conhece(30) and not a.pode_temporada_nova(), "Almanaque não esquece ninguém")
+	var fig: int = a.figurinhas
+	a.registrar_descoberta(2)
+	_checar(a.figurinhas == fig and not a.descoberta_rendeu, "redescobrir na Temporada nova não paga figurinha de novo")
+	var b: Node = Est.new()
+	b.desserializar(Est.migrar(JSON.parse_string(JSON.stringify(a.serializar()))))
+	_checar(b.temporada == 2 and b.almanaque.size() == 30, "save guarda a temporada e o Almanaque")
+	a.free()
+	b.free()
