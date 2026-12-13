@@ -69,9 +69,11 @@ jobs:
         run: |
           mkdir -p build/prints
           godot --headless --path . --import > /dev/null 2>&1 || true
-          timeout 300 xvfb-run -a -s "-screen 0 1080x1920x24" \
+          timeout 600 xvfb-run -a -s "-screen 0 1080x1920x24" \
             godot --path . --rendering-driver opengl3 --resolution 1080x1920 -- --captura="$PWD/build/prints" \
             2>&1 | tee build/prints/captura.log
+          # a captura tem que ir até o fim e sem texto vazando
+          grep -q "captura: textos vazando = 0" build/prints/captura.log
       - name: Guardar os prints
         if: always()
         uses: actions/upload-artifact@v4
