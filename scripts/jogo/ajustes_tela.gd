@@ -149,8 +149,8 @@ static func estatisticas() -> Array:
 		["Rachas (V, E, D)", "%d, %d, %d" % [int(r.get("v", 0)), int(r.get("e", 0)), int(r.get("d", 0))]],
 		["Gols no racha (pró x contra)", "%d x %d" % [int(r.get("gols_pro", 0)), int(r.get("gols_contra", 0))]],
 		["Campeonatos do Bairro", str(int(c.get("campeao_bairro", 0)))],
-		["Melhor embaixadinha", "%d toques" % int(c.get("embaixadinha_recorde", 0))],
-		["Peneiras feitas", str(int(c.get("embaixadinha", 0)))],
+		["Melhor Peneira", "%d pontos" % int(c.get("peneira_recorde", 0))],
+		["Peneiras feitas", str(int(c.get("peneira", 0)))],
 		["Skins compradas", str(int(c.get("skins_compradas", 0)))],
 	]
 

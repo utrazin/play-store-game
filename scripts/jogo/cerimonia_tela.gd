@@ -80,7 +80,7 @@ func _montar() -> void:
 			["Tempo de jogo", _duracao(Estado.tempo_jogado)],
 			["Junções", Economia.curto(float(Estado.fusoes))],
 			["Troféus do racha", str(Estado.trofeus)],
-			["Recorde da Peneira", str(int(Estado.contagem.get("embaixadinha_recorde", 0)))],
+			["Recorde da Peneira", str(int(Estado.contagem.get("peneira_recorde", 0)))],
 		]
 		for i in linhas.size():
 			var y := _topo + 880 + i * 52.0

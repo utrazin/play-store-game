@@ -17,7 +17,13 @@ const VERMELHO := Color("#ff5a3c")
 const PELES: Array[Color] = [Color("#8d5524"), Color("#c68642"), Color("#e0ac69"), Color("#5c3a1e"), Color("#f1c27d")]
 const CABELOS: Array[Color] = [Color("#1b1209"), Color("#2b1a0e"), Color("#3a2614"), Color("#0e0a06"), Color("#6b3e1c")]
 const NOMES_ESTILO := {"curva": "COM CURVA!", "angulo": "NO ÂNGULO!", "chapeu": "CHAPÉU!", "cobertura": "DE COBERTURA!",
-	"drible": "DRIBLE!"}
+	"drible": "DRIBLE!", "pneu": "NO PNEU!"}
+const NOME_FAIXA := {"normal": "PASSOU NA PENEIRA", "bom": "BOM DE BOLA!", "craque": "CRAQUE!"}
+
+## A Peneira do olheiro. O campo pede com `pedido_peneira` ({"premios", "mundo", ...}) e,
+## na volta, acha o resultado em `volta_peneira` ({"tier", "faixa", "pontos", ...}).
+static var pedido_peneira: Dictionary = {}
+static var volta_peneira: Dictionary = {}
 
 var _fases: Array = []
 var _i := 0
@@ -55,6 +61,19 @@ var _cores_eles: Array[Color] = []
 var _tufos: Array[Vector4] = []
 var _casas: Array[Dictionary] = []
 
+var _peneira := false
+var _p_bola := 0
+var _p_pontos := 0
+var _p_melhor := 0
+var _p_gols := 0
+var _p_pneus := 0
+var _p_marcas: Array[int] = []
+var _p_premios := {"normal": 1, "bom": 2, "craque": 3}
+var _p_lim: Array = [4, 10]
+var _p_mundo := 1
+var _p_tentativas := 0
+var _pneu_bal := 0.0
+
 var _captura := ""
 var _t_renda := 0.0
 var _vazamentos := 0
@@ -80,11 +99,19 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--captura="):
 			_captura = a.trim_prefix("--captura=")
+		if a == "--peneira":
+			_peneira = true
+			pedido_peneira = {"mundo": 1, "premios": {"normal": 1, "bom": 3, "craque": 5}}
 	if _captura != "":
 		Estado.novo_jogo()
-	_fases = LanceJogo.carregar_fases()
-	Estado.conferir_desafio()
-	_fases.append(LanceJogo.desafio_do_dia(Estado.hoje()))
+	if not pedido_peneira.is_empty():
+		_peneira = true
+	if _peneira:
+		_preparar_peneira()
+	else:
+		_fases = LanceJogo.carregar_fases()
+		Estado.conferir_desafio()
+		_fases.append(LanceJogo.desafio_do_dia(Estado.hoje()))
 	_zoom = Node2D.new()
 	add_child(_zoom)
 	_mundo = Node2D.new()
@@ -100,6 +127,12 @@ func _ready() -> void:
 	_cores_time()
 	get_viewport().size_changed.connect(_relayout)
 	_relayout()
+	if _peneira:
+		_carregar_fase(0)
+		_abrir_peneira_intro()
+		if _captura != "":
+			_rodar_captura_peneira.call_deferred()
+		return
 	_i = _primeira_sem_tres()
 	_carregar_fase(_i)
 	_abrir_fases()
@@ -121,6 +154,10 @@ func _relayout() -> void:
 			_montar_jogo_ui()
 		"fim":
 			_montar_fim_ui()
+		"p_intro":
+			_abrir_peneira_intro()
+		"p_fim":
+			_montar_peneira_fim_ui()
 
 
 func _primeira_sem_tres() -> int:
@@ -274,6 +311,21 @@ func _comecar() -> void:
 func _montar_jogo_ui() -> void:
 	_limpar_ui()
 	var f: Dictionary = _fases[_i]
+	if _peneira:
+		_botao("parar", Rect2(24, 36, 170, 104), "PARAR", Color("#6b4a32"), 40)
+		_rotulo("BOLA %d DE %d" % [_p_bola + 1, _fases.size()], Texto.LUCKIEST, 50, Color.WHITE, Vector2(_tam.x * 0.5, 96), 520.0, Texto.Ancora.MEIO, 12)
+		_rotulo(String(f["nome"]), Texto.KALAM, 34, AMARELO, Vector2(_tam.x * 0.5, 150), 520.0, Texto.Ancora.MEIO, 8)
+		_rotulo("%d" % _p_pontos, Texto.LUCKIEST, 64, AMARELO, Vector2(_tam.x - 104, 108), 150.0, Texto.Ancora.MEIO, 12)
+		_rotulo("PONTOS", Texto.KALAM, 26, Texto.CREME, Vector2(_tam.x - 104, 146), 150.0, Texto.Ancora.MEIO, 6)
+		var barra := _barra_peneira()
+		for k in 2:
+			var x := barra.position.x + barra.size.x * float(_p_lim[k]) / float(_p_teto())
+			_rotulo("BOM" if k == 0 else "CRAQUE", Texto.LUCKIEST, 26, VERDE if k == 0 else AMARELO, Vector2(x, barra.end.y + 40), 200.0, Texto.Ancora.MEIO, 6)
+		if _p_bola == 0 and _p_tentativas == 0 and Estado.contagem.get("peneira_lance", 0) == 0:
+			var l := _rotulo("Desenha da bola até o pneu", Texto.LUCKIEST, 44, Color.WHITE,
+				Vector2(_tam.x * 0.5, _tam.y - 70), 1000.0, Texto.Ancora.MEIO, 12)
+			l.set_meta("ajuda", true)
+		return
 	_botao("sair_jogo", Rect2(24, 36, 150, 104), "SAIR", Color("#6b4a32"), 40)
 	_botao("dica", Rect2(_tam.x - 174, 36, 150, 104), "DICA", Color("#2f6fb0"), 40)
 	_rotulo(String(f["nome"]), Texto.LUCKIEST, 50, Color.WHITE, Vector2(_tam.x * 0.5, 96), 560.0, Texto.Ancora.MEIO, 12)
@@ -335,6 +387,177 @@ func _frase_erro() -> String:
 		"roubou":
 			return "ROUBARAM A BOLA"
 	return "PRA FORA!"
+
+
+# ------------------------------------------------------------------ peneira do olheiro
+
+## Sorteia as 5 bolas e lê os prêmios. Na captura o sorteio é fixo.
+func _preparar_peneira() -> void:
+	var cfg: Dictionary = GameData.bal("peneira_lance", {})
+	_p_lim = cfg.get("limiares", [4, 10])
+	_p_mundo = int(pedido_peneira.get("mundo", 1))
+	var pr: Dictionary = pedido_peneira.get("premios", {})
+	if pr.is_empty():
+		pr = Estado.premios_peneira(maxi(1, _p_mundo), GameData.bal("embaixadinha", {}))
+	_p_premios = {"normal": int(pr.get("normal", 1)), "bom": int(pr.get("bom", 2)), "craque": int(pr.get("craque", 3))}
+	var rng := RandomNumberGenerator.new()
+	if _captura != "":
+		rng.seed = 77
+	else:
+		rng.randomize()
+	_fases.clear()
+	for k in int(cfg.get("bolas", 5)):
+		_fases.append(LanceJogo.bola_peneira(k, rng, _p_mundo))
+	_p_bola = 0
+	_p_pontos = 0
+	_p_gols = 0
+	_p_pneus = 0
+	_p_marcas.clear()
+
+
+## A barra de pontos vai até um pouco depois do craque.
+func _p_teto() -> int:
+	return maxi(int(_p_lim[1]) + 3, int(_p_lim[1] * 1.3))
+
+
+func _barra_peneira() -> Rect2:
+	return Rect2(_tam.x * 0.5 - 330, 200, 660, 30)
+
+
+func _faixa_peneira(pts: int) -> String:
+	if pts >= int(_p_lim[1]):
+		return "craque"
+	if pts >= int(_p_lim[0]):
+		return "bom"
+	return "normal"
+
+
+func _nome_tier(tier: int) -> String:
+	var jog := GameData.jogador_por_tier(tier)
+	return GameData.nome_exibido(jog) if not jog.is_empty() else "nível %d" % tier
+
+
+func _abrir_peneira_intro() -> void:
+	_tela = "p_intro"
+	_limpar_ui()
+	var cx := _tam.x * 0.5
+	var topo := _tam.y * 0.5 - 470.0
+	_rotulo("PENEIRA DO OLHEIRO", Texto.LUCKIEST, 76, AMARELO, Vector2(cx, topo + 120), 840.0, Texto.Ancora.MEIO, 16)
+	_rotulo("%d bolas. O olheiro anota tudo na prancheta." % _fases.size(), Texto.KALAM, 38, Texto.CREME, Vector2(cx, topo + 190), 820.0, Texto.Ancora.MEIO, 6)
+	var regras := ["Gol vale 1 ponto", "Dentro do pneu vale mais 2", "Curva, ângulo ou cobertura: mais 1"]
+	for k in regras.size():
+		var l := _rotulo(regras[k], Texto.KALAM, 36, Color.WHITE, Vector2(cx - 330, topo + 290 + k * 62), 700.0, Texto.Ancora.INICIO, 6)
+		l.set_meta("regra", k)
+	var linhas := [["normal", "Até %d pontos" % (int(_p_lim[0]) - 1)], ["bom", "%d pontos" % int(_p_lim[0])], ["craque", "%d pontos" % int(_p_lim[1])]]
+	for k in 3:
+		var fx: String = linhas[k][0]
+		var y := topo + 500 + k * 104
+		_rotulo(String({"normal": "PASSOU", "bom": "BOM DE BOLA", "craque": "CRAQUE"}[fx]), Texto.LUCKIEST, 40,
+			Color.WHITE, Vector2(cx - 370, y + 44), 330.0, Texto.Ancora.INICIO, 8)
+		_rotulo(String(linhas[k][1]), Texto.KALAM, 28, Texto.CREME, Vector2(cx - 370, y + 80), 330.0, Texto.Ancora.INICIO, 6)
+		_rotulo(_nome_tier(int(_p_premios[fx])), Texto.LUCKIEST, 42, Color.WHITE, Vector2(cx + 370, y + 62), 380.0, Texto.Ancora.FIM, 8)
+	_botao("p_comecar", Rect2(cx - 260, topo + 880, 520, 140), "BORA!", Color("#2f9e44"), 72)
+
+
+func _comecar_peneira() -> void:
+	_i = 0
+	_p_bola = 0
+	_carregar_fase(0)
+	_tela = "jogo"
+	_primeiro_toque = true
+	_montar_jogo_ui()
+	Juice.som("apito")
+
+
+## A bola acabou: soma os pontos, comemora as faixas e passa para a próxima.
+func _fim_bola_peneira() -> void:
+	var pts := _jogo.pontos_peneira()
+	var antes := _p_pontos
+	_p_marcas.append(pts)
+	_p_pontos += pts
+	if _jogo.resultado == "gol":
+		_p_gols += 1
+	if "pneu" in _jogo.estilos:
+		_p_pneus += 1
+	var b := _barra_peneira()
+	if pts > 0:
+		Juice.som("acerto", 1.0 + pts * 0.08)
+		_popup("+%d" % pts, Vector2(_tam.x - 104, 300), 90, VERDE, 0.5)
+	for k in 2:
+		var lim := int(_p_lim[k])
+		if antes < lim and _p_pontos >= lim:
+			var x := b.position.x + b.size.x * float(lim) / float(_p_teto())
+			Juice.som("vitoria")
+			Juice.vibrar(80, 0.9)
+			Faiscas.soltar(_hud, Vector2(x, b.get_center().y), Faiscas.Tipo.CONFETE, 30, 1.2)
+			_popup("BOM DE BOLA!" if k == 0 else "CRAQUE!", Vector2(_tam.x * 0.5, 420), 96, VERDE if k == 0 else AMARELO, 1.0)
+	_p_bola += 1
+	if _p_bola >= _fases.size():
+		_mostrar_peneira_fim()
+		return
+	_i = _p_bola
+	_carregar_fase(_i)
+	_montar_jogo_ui()
+	Juice.som("apito", 1.2)
+
+
+func _mostrar_peneira_fim() -> void:
+	_tela = "p_fim"
+	_fim_t = 0.0
+	_fim_pop = 0
+	_p_melhor = maxi(_p_melhor, _p_pontos)
+	var faixa := _faixa_peneira(_p_melhor)
+	Estado.contar("peneira_lance")
+	Estado.contar("peneira_gols", _p_gols)
+	if _p_pontos > int(Estado.contagem.get("peneira_recorde", 0)):
+		Estado.contagem["peneira_recorde"] = _p_pontos
+	Juice.som("vitoria" if faixa != "normal" else "apito")
+	if faixa == "craque":
+		for k in 3:
+			Faiscas.soltar(_hud, Vector2(_tam.x * (0.25 + k * 0.25), _tam.y * 0.5 - 380), Faiscas.Tipo.CONFETE, 26, 1.3)
+	_montar_peneira_fim_ui()
+
+
+func _montar_peneira_fim_ui() -> void:
+	_limpar_ui()
+	var cx := _tam.x * 0.5
+	var topo := _tam.y * 0.5 - 470.0
+	var faixa := _faixa_peneira(_p_melhor)
+	var tier := int(_p_premios[faixa])
+	_rotulo(String(NOME_FAIXA[faixa]), Texto.LUCKIEST, 92 if faixa != "normal" else 70, AMARELO if faixa == "craque" else (VERDE if faixa == "bom" else Color.WHITE),
+		Vector2(cx, topo + 140), 840.0, Texto.Ancora.MEIO, 18)
+	var linha := "%d pontos   |   %d gol%s, %d no pneu" % [_p_pontos, _p_gols, "" if _p_gols == 1 else "s", _p_pneus]
+	if _p_tentativas > 0 and _p_melhor > _p_pontos:
+		linha = "Vale a melhor: %d pontos" % _p_melhor
+	_rotulo(linha, Texto.KALAM, 38, Texto.CREME, Vector2(cx, topo + 215), 820.0, Texto.Ancora.MEIO, 6)
+	_rotulo("O olheiro leva pro seu time:", Texto.KALAM, 38, Texto.CREME, Vector2(cx, topo + 470), 820.0, Texto.Ancora.MEIO, 6)
+	_rotulo(_nome_tier(tier), Texto.LUCKIEST, 64, Color.WHITE, Vector2(cx, topo + 555), 820.0, Texto.Ancora.MEIO, 12)
+	_rotulo("nível %d" % tier, Texto.BOWLBY, 36, Color(1, 1, 1, 0.75), Vector2(cx, topo + 610), 400.0, Texto.Ancora.MEIO, 6)
+	var prox := ""
+	if _p_melhor < int(_p_lim[0]):
+		prox = "Com %d pontos vinha um bom de bola: %s" % [int(_p_lim[0]), _nome_tier(int(_p_premios["bom"]))]
+	elif _p_melhor < int(_p_lim[1]):
+		prox = "Com %d pontos vinha um craque: %s" % [int(_p_lim[1]), _nome_tier(int(_p_premios["craque"]))]
+	if prox != "":
+		_rotulo(prox, Texto.KALAM, 32, AMARELO, Vector2(cx, topo + 680), 820.0, Texto.Ancora.MEIO, 6)
+	_botao("p_levar", Rect2(cx - 330, topo + 760, 660, 140), "LEVAR PRO TIME", Color("#2f9e44"), 64)
+	var preco := int(GameData.bal("peneira_lance", {}).get("nova_tentativa_figurinhas", 10))
+	if faixa != "craque":
+		_botao("p_denovo", Rect2(cx - 260, topo + 920, 520, 100), "DE NOVO (%d fig.)" % preco, Color("#2f6fb0"), 40)
+
+
+func _sair_peneira() -> void:
+	var faixa := _faixa_peneira(_p_melhor)
+	volta_peneira = pedido_peneira.duplicate()
+	volta_peneira["tier"] = int(_p_premios[faixa])
+	volta_peneira["faixa"] = faixa
+	volta_peneira["pontos"] = _p_melhor
+	volta_peneira["gols"] = _p_gols
+	pedido_peneira = {}
+	if _captura != "":
+		return
+	Estado.salvar()
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 # ------------------------------------------------------------------ dedo
@@ -424,6 +647,21 @@ func _acionar(id: String, b: Dictionary) -> void:
 	match id:
 		"sair", "sair_jogo":
 			_sair()
+		"parar":
+			_mostrar_peneira_fim()
+		"p_comecar":
+			_comecar_peneira()
+		"p_levar":
+			_sair_peneira()
+		"p_denovo":
+			var preco := int(GameData.bal("peneira_lance", {}).get("nova_tentativa_figurinhas", 10))
+			if Estado.gastar_figurinhas(preco):
+				_p_tentativas += 1
+				_preparar_peneira()
+				_comecar_peneira()
+			else:
+				Juice.som("erro")
+				_popup("Faltam figurinhas", (b["r"] as Rect2).get_center() + Vector2(0, -90), 44, Color.WHITE, 1.0)
 		"jogar":
 			_comecar()
 		"fases":
@@ -470,6 +708,7 @@ func _process(delta: float) -> void:
 		_t_renda = 0.0
 	_t_velho += delta
 	_flash = maxf(0.0, _flash - delta * 3.0)
+	_pneu_bal = maxf(0.0, _pneu_bal - delta * 0.5)
 	if _dica >= 0.0:
 		_dica += delta
 	if _desenhando:
@@ -483,6 +722,9 @@ func _process(delta: float) -> void:
 	if _tela == "fim":
 		_fim_t += delta
 		_estourar_estrelas()
+	elif _tela == "p_fim":
+		_fim_t += delta
+		_estourar_marcas()
 	_desenho.queue_redraw()
 	_hud.queue_redraw()
 
@@ -515,7 +757,9 @@ func _passar_jogo(delta: float) -> void:
 	var pivo := LanceFisica.tela(Vector3(0, 1.4, 0))
 	_zoom.scale = Vector2(z, z)
 	_zoom.position = pivo - pivo * z
-	if _tela == "jogo" and j.estado == LanceJogo.Fase.FIM and j.t_fim > (1.9 if j.resultado == "gol" else 1.3):
+	if _tela == "jogo" and _peneira and j.estado == LanceJogo.Fase.FIM and j.t_fim > (1.5 if j.resultado == "gol" else 1.0):
+		_fim_bola_peneira()
+	elif _tela == "jogo" and j.estado == LanceJogo.Fase.FIM and j.t_fim > (1.9 if j.resultado == "gol" else 1.3):
 		_mostrar_fim()
 
 
@@ -572,6 +816,12 @@ func _evento(e: Dictionary) -> void:
 				atraso += 0.35
 		"rede":
 			Faiscas.soltar(_mundo, pos, Faiscas.Tipo.FAISCA, 10, 0.8, Color.WHITE)
+		"pneu":
+			_pneu_bal = 1.0
+			Juice.som("acerto", 1.45)
+			Juice.som("torcida", 1.1)
+			Juice.vibrar(70, 0.9)
+			Faiscas.soltar(_mundo, pos, Faiscas.Tipo.ESTRELAS, 22, 1.3)
 		"defesa":
 			Juice.som("defesa")
 			Juice.som("uuh")
@@ -631,6 +881,19 @@ func _estourar_estrelas() -> void:
 		_fim_pop += 1
 
 
+## Na prancheta do fim, cada bola aparece com um estalo.
+func _estourar_marcas() -> void:
+	while _fim_pop < _p_marcas.size() and _fim_t > 0.2 + _fim_pop * 0.18:
+		var pts := _p_marcas[_fim_pop]
+		var centro := Vector2(_tam.x * 0.5 + (_fim_pop - (_fases.size() - 1) * 0.5) * 140.0, _tam.y * 0.5 - 470.0 + 340)
+		if pts > 0:
+			Juice.som("acerto", 0.9 + pts * 0.1)
+			Faiscas.soltar(_hud, centro, Faiscas.Tipo.ESTRELAS, 6 + pts * 3, 0.8)
+		else:
+			Juice.som("toque", 0.8)
+		_fim_pop += 1
+
+
 func _pos_estrela(k: int) -> Vector2:
 	var topo := _tam.y * 0.5 - 420.0
 	return Vector2(_tam.x * 0.5 + (k - 1) * 230.0, topo + 300.0 - (24.0 if k == 1 else 0.0))
@@ -658,6 +921,8 @@ func _desenhar_mundo(c: CanvasItem) -> void:
 		lista.append({"z": (j.nos[i]["pos"] as Vector3).z, "a": j.nos[i], "k": "nos", "i": i})
 	if j.bola.z >= 0.0:
 		lista.append({"z": j.bola.z - 0.05, "k": "bola"})
+	if (j.fase.get("pneu", []) as Array).size() >= 3:
+		lista.append({"z": 0.02, "k": "pneu"})
 	lista.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["z"]) < float(b["z"]))
 	if j.bola.z >= 0.0:
 		_sombra_bola(c)
@@ -665,6 +930,8 @@ func _desenhar_mundo(c: CanvasItem) -> void:
 		if String(it["k"]) == "bola":
 			_desenhar_rastro(c)
 			_bola(c)
+		elif String(it["k"]) == "pneu":
+			_pneu(c)
 		else:
 			_boneco(c, it["a"], String(it["k"]), int(it["i"]))
 	_desenhar_dica(c)
@@ -951,6 +1218,39 @@ func _anel(c: CanvasItem, p: Vector3, r: float, cor: Color, w: float) -> void:
 	_linha3(c, pts, w, cor)
 
 
+## O pneu velho pendurado no travessão por uma corda. Balança quando a bola passa dentro.
+func _pneu(c: CanvasItem) -> void:
+	var p: Array = _jogo.fase.get("pneu", [])
+	var px := float(p[0])
+	var py := float(p[1])
+	var r := float(p[2])
+	var ang := sin(_t * 8.0) * 0.22 * _pneu_bal + sin(_t * 1.3) * 0.03
+	var topo := Vector3(px, LanceFisica.GOL_ALT - 0.05, 0.02)
+	var comp := topo.y - py
+	var centro := topo + Vector3(sin(ang) * comp, -cos(ang) * comp, 0.0)
+	var t0 := LanceFisica.tela(topo)
+	var tc := LanceFisica.tela(centro)
+	var rp := r * LanceFisica.escala(0.02)
+	var dir := (tc - t0).normalized()
+	var preso := tc - dir * rp * 1.05
+	c.draw_line(t0, preso, Texto.TINTA, 7.0)
+	c.draw_line(t0, preso, Color("#d8c08a"), 3.5)
+	var larg := rp * 0.36
+	var meio := rp - larg * 0.5
+	c.draw_arc(tc + Vector2(6, 8), meio, 0.0, TAU, 48, Color(0, 0, 0, 0.25), larg)
+	c.draw_arc(tc, rp + 3.0, 0.0, TAU, 48, Texto.TINTA, 6.0)
+	c.draw_arc(tc, rp - larg - 2.0, 0.0, TAU, 48, Texto.TINTA, 5.0)
+	c.draw_arc(tc, meio, 0.0, TAU, 48, Color("#2b2b2e"), larg)
+	# brilho da borracha e as ranhuras
+	c.draw_arc(tc, meio + larg * 0.18, PI * 1.1, PI * 1.6, 16, Color(1, 1, 1, 0.22), larg * 0.22)
+	for k in 14:
+		var a := k * TAU / 14.0 + ang
+		var d := Vector2(cos(a), sin(a))
+		c.draw_line(tc + d * (meio - larg * 0.3), tc + d * (meio + larg * 0.3), Color("#18181a"), 3.0)
+	# faixa pintada de amarelo, coisa de várzea
+	c.draw_arc(tc, meio, -0.6 + ang, 0.6 + ang, 16, AMARELO, larg * 0.28)
+
+
 func _sombra_bola(c: CanvasItem) -> void:
 	var b := _jogo.bola
 	var k := clampf(1.0 - b.y / 9.0, 0.3, 1.0)
@@ -1188,9 +1488,41 @@ func _desenhar_hud(c: CanvasItem) -> void:
 			for k in 3:
 				_estrela(c, Vector2(_tam.x * 0.5 - 330, topo + 395 + k * 92), 30.0, AMARELO, 1.0)
 		"jogo":
-			c.draw_style_box(_caixa(Color(0.11, 0.06, 0.03, 0.78), 28, Color("#1d0f07"), 4, 8), Rect2(_tam.x * 0.5 - 330, 34, 660, 150))
-			if _jogo.toques > 0:
-				pass
+			if _peneira:
+				c.draw_style_box(_caixa(Color(0.11, 0.06, 0.03, 0.78), 28, Color("#1d0f07"), 4, 8), Rect2(_tam.x * 0.5 - 280, 34, 560, 150))
+				c.draw_style_box(_caixa(Color(0.11, 0.06, 0.03, 0.78), 28, Color("#1d0f07"), 4, 8), Rect2(_tam.x - 184, 36, 160, 136))
+				_desenhar_barra_peneira(c)
+			else:
+				c.draw_style_box(_caixa(Color(0.11, 0.06, 0.03, 0.78), 28, Color("#1d0f07"), 4, 8), Rect2(_tam.x * 0.5 - 330, 34, 660, 150))
+		"p_intro":
+			c.draw_rect(Rect2(Vector2.ZERO, _tam), Color(0.08, 0.04, 0.02, 0.55))
+			var topo := _tam.y * 0.5 - 470.0
+			c.draw_style_box(_caixa(Color("#3b2416"), 36, Color("#1d0f07"), 8, 18), Rect2(_tam.x * 0.5 - 450, topo, 900, 1060))
+			c.draw_style_box(_caixa(Color("#2c1a10"), 24, Color("#1d0f07"), 4, 0), Rect2(_tam.x * 0.5 - 400, topo + 250, 800, 220))
+			for k in 3:
+				var cor: Color = [Color("#6b5a4a"), Color("#2f7a3a"), Color("#a3801a")][k]
+				c.draw_style_box(_caixa(cor, 22, Color("#1d0f07"), 4, 0), Rect2(_tam.x * 0.5 - 400, topo + 500 + k * 104, 800, 94))
+		"p_fim":
+			var a := clampf(_fim_t * 4.0, 0.0, 1.0)
+			c.draw_rect(Rect2(Vector2.ZERO, _tam), Color(0.08, 0.04, 0.02, 0.62 * a))
+			var topo := _tam.y * 0.5 - 470.0
+			c.draw_style_box(_caixa(Color("#3b2416"), 36, Color("#1d0f07"), 8, 18), Rect2(_tam.x * 0.5 - 450, topo, 900, 1060))
+			# a prancheta do olheiro: uma marca por bola
+			for k in _fases.size():
+				var centro := Vector2(_tam.x * 0.5 + (k - (_fases.size() - 1) * 0.5) * 140.0, topo + 340)
+				var aparece := clampf((_fim_t - 0.2 - k * 0.18) * 5.0, 0.0, 1.0)
+				c.draw_circle(centro, 52.0, Color("#1d0f07"))
+				c.draw_circle(centro, 46.0, Color("#2c1a10"))
+				if k < _p_marcas.size() and aparece > 0.0:
+					var pts := _p_marcas[k]
+					var cor := Color("#5a4a3d") if pts == 0 else (AMARELO if pts >= 3 else VERDE)
+					c.draw_circle(centro, 46.0 * aparece, cor)
+					var f := Texto.LUCKIEST
+					var txt := "%d" % pts if pts > 0 else "x"
+					var tam := 48
+					var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+					c.draw_string_outline(f, centro + Vector2(-w * 0.5, 18), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 8, Texto.TINTA)
+					c.draw_string(f, centro + Vector2(-w * 0.5, 18), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color.WHITE)
 		"fim":
 			var a := clampf(_fim_t * 4.0, 0.0, 1.0)
 			c.draw_rect(Rect2(Vector2.ZERO, _tam), Color(0.08, 0.04, 0.02, 0.6 * a))
@@ -1224,6 +1556,19 @@ func _desenhar_hud(c: CanvasItem) -> void:
 	for l in _rotulos:
 		if is_instance_valid(l) and l.has_meta("botao"):
 			(l as Label).modulate = Color(1, 1, 1, 0.85) if _apertado == String(l.get_meta("botao")) else Color.WHITE
+
+
+func _desenhar_barra_peneira(c: CanvasItem) -> void:
+	var b := _barra_peneira()
+	c.draw_style_box(_caixa(Color("#2c1a10"), 15, Color("#1d0f07"), 5, 6), b.grow(4))
+	var frac := clampf(float(_p_pontos) / float(_p_teto()), 0.0, 1.0)
+	if frac > 0.0:
+		var cor := AMARELO if _p_pontos >= int(_p_lim[1]) else (VERDE if _p_pontos >= int(_p_lim[0]) else Color("#e7c9a0"))
+		c.draw_style_box(_caixa(cor, 12, Color(0, 0, 0, 0), 0, 0), Rect2(b.position, Vector2(maxf(24.0, b.size.x * frac), b.size.y)))
+	for k in 2:
+		var x := b.position.x + b.size.x * float(_p_lim[k]) / float(_p_teto())
+		c.draw_line(Vector2(x, b.position.y - 8), Vector2(x, b.end.y + 8), Texto.TINTA, 7.0)
+		c.draw_line(Vector2(x, b.position.y - 6), Vector2(x, b.end.y + 6), VERDE if k == 0 else AMARELO, 3.0)
 
 
 func _estrela(c: CanvasItem, centro: Vector2, r: float, cor: Color, _a: float) -> void:
@@ -1344,6 +1689,56 @@ func _rodar_captura() -> void:
 	await _print("lance_14_desafio_do_dia")
 	print("captura: lance textos vazando = ", _vazamentos)
 	get_tree().quit()
+
+
+func _rodar_captura_peneira() -> void:
+	DirAccess.make_dir_recursive_absolute(_captura)
+	await _esperar(0.4)
+	await _print("peneira_01_intro")
+	print("captura: peneira tem 5 bolas = ", _fases.size() == 5)
+	_comecar_peneira()
+	await _esperar(0.6)
+	await _print("peneira_02_bola1")
+	var feitos := 0
+	for k in _fases.size():
+		await _esperar_ate(func() -> bool: return _tela == "jogo" and _jogo.estado == LanceJogo.Fase.MIRANDO and _p_bola == k, 4.0)
+		await _esperar(0.3)
+		var p: Array = _jogo.fase["pneu"]
+		var de := LanceFisica.tela(_jogo.bola)
+		var alvo := LanceFisica.tela(Vector3(float(p[0]), float(p[1]), 0.0))
+		var tr := PackedVector2Array()
+		# na barreira, sobe por cima e cai no pneu
+		var arco := -260.0 if k == 3 else 0.0
+		for i in 25:
+			var u := i / 24.0
+			tr.append(de.lerp(alvo, u) + Vector2(0, arco * sin(u * PI)))
+		_lancar(tr, 0.35)
+		await _esperar_ate(func() -> bool: return _jogo.estado == LanceJogo.Fase.FIM, 3.0)
+		print("captura: peneira bola ", k + 1, " = ", _jogo.resultado, " | estilos ", _jogo.estilos, " | pontos ", _jogo.pontos_peneira())
+		if _jogo.resultado == "gol":
+			feitos += 1
+		if k == 0:
+			await _esperar(0.15)
+			await _print("peneira_03_no_pneu")
+		if k == 3:
+			await _print("peneira_04_barreira")
+	await _esperar_ate(func() -> bool: return _tela == "p_fim", 4.0)
+	await _esperar(1.4)
+	await _print("peneira_05_fim")
+	print("captura: peneira primeira bola no pneu = ", _p_marcas.size() > 0 and _p_marcas[0] >= 3)
+	print("captura: peneira somou pontos = ", _p_pontos > 0 and _p_pontos == _soma(_p_marcas), " | ", _p_pontos, " | gols ", feitos)
+	print("captura: peneira deu faixa = ", _faixa_peneira(_p_melhor) != "", " | ", _faixa_peneira(_p_melhor))
+	_sair_peneira()
+	print("captura: peneira devolveu o nível = ", int(volta_peneira.get("tier", 0)) == int(_p_premios[_faixa_peneira(_p_melhor)]))
+	print("captura: lance textos vazando = ", _vazamentos)
+	get_tree().quit()
+
+
+func _soma(a: Array[int]) -> int:
+	var n := 0
+	for v in a:
+		n += v
+	return n
 
 
 func _esperar(s: float) -> void:

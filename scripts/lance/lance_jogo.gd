@@ -357,6 +357,9 @@ func _decidir_chute() -> void:
 				_estilo("curva")
 			if LanceFisica.altura_max(caminho, float(cruz["s"])) > 3.6:
 				_estilo("cobertura")
+			if no_pneu(x, y):
+				_estilo("pneu")
+				eventos.append({"tipo": "pneu", "pos": Vector3(x, y, 0.0)})
 			_seguir = true
 			eventos.append({"tipo": "gol", "pos": bola})
 		"defesa":
@@ -425,6 +428,24 @@ func _dentro_da_poca(p: Vector3) -> bool:
 func _estilo(nome: String) -> void:
 	if not nome in estilos:
 		estilos.append(nome)
+
+
+## A Peneira pendura um pneu no gol: a bola passou por dentro dele?
+func no_pneu(x: float, y: float) -> bool:
+	var p: Array = fase.get("pneu", [])
+	if p.size() < 3:
+		return false
+	return Vector2(x, y).distance_to(Vector2(float(p[0]), float(p[1]))) <= float(p[2])
+
+
+## Pontos da bola na Peneira: gol vale 1, gol no pneu vale mais 2 e cada estilo mais 1.
+func pontos_peneira() -> int:
+	if resultado != "gol":
+		return 0
+	var n := 1
+	for st in estilos:
+		n += 2 if st == "pneu" else 1
+	return n
 
 
 func objetivo_ok() -> bool:
@@ -515,6 +536,58 @@ static func desafio_do_dia(dia: int) -> Dictionary:
 		var pz := r.randf_range(6.0, 11.0)
 		f["poca"] = [snappedf(px, 0.1), snappedf(pz, 0.1), snappedf(px + r.randf_range(2.0, 3.2), 0.1), snappedf(pz + r.randf_range(1.8, 3.0), 0.1)]
 	return f
+
+
+## Os pontos do pneu na boca do gol (x, altura): cantos de cima, cantos de baixo, meia altura.
+const PNEUS := [[-3.2, 2.15], [3.2, 2.15], [-3.3, 0.75], [3.3, 0.75], [-1.7, 2.3], [1.7, 2.3]]
+
+
+## Uma bola da Peneira do olheiro. `k` é a bola (0 a 4): cada uma fica mais difícil.
+## `mundo` deixa o goleiro mais esperto. Bola 3 tem barreira parada; bolas 1 e 4, marcação.
+static func bola_peneira(k: int, rng: RandomNumberGenerator, mundo: int = 1) -> Dictionary:
+	var dif := clampf(k * 0.25 + (mundo - 1) * 0.2, 0.0, 1.6)
+	var lado := -1.0 if rng.randf() < 0.5 else 1.0
+	var voce := [snappedf(lado * rng.randf_range(0.0, 2.6), 0.1), snappedf(rng.randf_range(13.0, 15.5 + k * 0.6), 0.1)]
+	var p: Array = PNEUS[rng.randi() % PNEUS.size()]
+	var raio := maxf(0.62, 0.9 - k * 0.06)
+	var zagueiros := []
+	var zaga := {"reacao": snappedf(0.3 - dif * 0.05, 0.01), "vel": snappedf(3.6 + dif * 0.5, 0.1)}
+	var nome := "Chute livre"
+	var fala := "Pneu pendurado no gol. Bota a bola lá dentro!"
+	match k:
+		1, 4:
+			nome = "Com marcação" if k == 1 else "Última bola"
+			fala = "Tem gente no caminho. Desenha a curva por fora."
+			var zx := float(voce[0]) * 0.4 + rng.randf_range(-1.2, 1.2)
+			zagueiros.append([snappedf(zx, 0.1), snappedf(float(voce[1]) - rng.randf_range(4.5, 6.0), 0.1)])
+			if k == 4:
+				zagueiros.append([snappedf(clampf(zx + (1.6 if zx < 0.0 else -1.6), -3.0, 3.0), 0.1), snappedf(rng.randf_range(4.5, 6.5), 0.1)])
+		3:
+			nome = "Falta com barreira"
+			fala = "Barreira de três. Por cima ou com curva."
+			var bz := float(voce[1]) - 6.5
+			var bx := float(voce[0]) * (bz / float(voce[1]))
+			for d in [-0.55, 0.0, 0.55]:
+				zagueiros.append([snappedf(bx + d, 0.05), snappedf(bz, 0.1)])
+			zaga = {"reacao": 9.0, "vel": 0.0}
+		2:
+			nome = "No ângulo"
+			p = PNEUS[rng.randi() % 2]
+			fala = "Agora o pneu tá no ângulo. Capricha."
+	return {
+		"id": "peneira_%d" % k,
+		"nome": nome,
+		"fala": fala,
+		"voce": voce,
+		"parceiros": [],
+		"zagueiros": zagueiros,
+		"zaga": zaga,
+		"goleiro": {"reacao": snappedf(0.44 - dif * 0.07, 0.01), "vel": snappedf(3.9 + dif * 0.45, 0.1)},
+		"objetivo": {"tipo": "estilo", "estilo": "pneu", "texto": "Gol dentro do pneu"},
+		"dica": [],
+		"pneu": [float(p[0]), float(p[1]), snappedf(raio, 0.01)],
+		"cores": ["#e8e2d0", "#2a5fa8"],
+	}
 
 
 static func carregar_fases() -> Array:

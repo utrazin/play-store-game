@@ -81,6 +81,14 @@ jobs:
             2>&1 | tee build/prints/captura_lance.log
           grep -q "captura: lance textos vazando = 0" build/prints/captura_lance.log
           ! grep -a "captura: lance" build/prints/captura_lance.log | grep -q "= false"
+      - name: Rodar a captura da Peneira do olheiro
+        run: |
+          timeout 240 xvfb-run -a -s "-screen 0 1080x1920x24" \
+            godot --path . --rendering-driver opengl3 --resolution 1080x1920 res://scenes/lance.tscn -- --captura="$PWD/build/prints" --peneira \
+            2>&1 | tee build/prints/captura_peneira.log
+          grep -q "captura: lance textos vazando = 0" build/prints/captura_peneira.log
+          grep -q "captura: peneira devolveu o nível = true" build/prints/captura_peneira.log
+          ! grep -a "captura: peneira" build/prints/captura_peneira.log | grep -q "= false"
       - name: Guardar os prints
         if: always()
         uses: actions/upload-artifact@v4

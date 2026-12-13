@@ -134,6 +134,8 @@ func _ready() -> void:
 	Estado.poderes_mudaram.connect(_montar_pilulas)
 	_montar_pilulas()
 	_atualizar_trofeus()
+	if _captura == "" and not LanceTela.volta_peneira.is_empty():
+		_voltar_da_peneira.call_deferred()
 	if _captura != "":
 		_rodar_captura.call_deferred()
 	elif not Estado.time_criado:
@@ -1658,6 +1660,9 @@ func _avisar_meio_fio(forcar: bool) -> void:
 func _jogar_peneira(cx: Caixote) -> void:
 	if cx.em_teste or cx.aberto:
 		return
+	if _captura == "":
+		_ir_para_peneira({"origem": "caixote", "x": cx.position.x, "y": cx.position.y})
+		return
 	cx.em_teste = true
 	_abrir_embaixadinha({"tier": cx.tier, "mundo": Estado.estagio}, func(tier: int, _toques: int) -> void:
 		if not is_instance_valid(cx):
@@ -1669,12 +1674,63 @@ func _jogar_peneira(cx: Caixote) -> void:
 
 ## A Peneira de quem está no meio-fio: a embaixadinha decide o nível de quem entra.
 func _jogar_peneira_fila(info: Dictionary) -> void:
+	if _captura == "":
+		_ir_para_peneira({"origem": "fila", "indice": Estado.fila.find(info)})
+		return
 	info["em_teste"] = true
 	_abrir_embaixadinha(info, func(tier: int, _toques: int) -> void:
 		info.erase("em_teste")
 		var i := Estado.fila.find(info)
 		if i >= 0:
 			_entrar_em_campo(i, tier))
+
+
+## A Peneira do olheiro (chutes no pneu, no motor do racha). O caixote ou o moleque do
+## meio-fio fica guardado no save; na volta, `_voltar_da_peneira` dá o nível que ele ganhou.
+func _ir_para_peneira(pedido: Dictionary) -> void:
+	pedido["mundo"] = Estado.estagio
+	pedido["premios"] = Estado.premios_peneira(Estado.estagio, GameData.bal("embaixadinha", {}))
+	LanceTela.pedido_peneira = pedido
+	LanceTela.volta_peneira = {}
+	Juice.som("apito")
+	Estado.salvar()
+	Estado.coletar_campo = Callable()
+	get_tree().change_scene_to_file("res://scenes/lance.tscn")
+
+
+func _voltar_da_peneira() -> void:
+	var v: Dictionary = LanceTela.volta_peneira
+	LanceTela.volta_peneira = {}
+	var tier := int(v.get("tier", 0))
+	# a Peneira aberta pelo link é só para testar: não mexe no campo
+	if tier <= 0 or String(v.get("origem", "")) == "link":
+		return
+	Estado.registrar_evento("peneira", {"tier": tier, "pontos": int(v.get("pontos", 0)), "faixa": String(v.get("faixa", ""))})
+	if String(v.get("origem", "")) == "fila":
+		var i := int(v.get("indice", -1))
+		if i < 0 or i >= Estado.fila.size() or not bool(Estado.fila[i].get("peneira", false)):
+			i = -1
+			for k in Estado.fila.size():
+				if bool(Estado.fila[k].get("peneira", false)):
+					i = k
+					break
+		if i >= 0 and _ocupado() < Estado.capacidade():
+			_entrar_em_campo(i, tier)
+	elif String(v.get("origem", "")) == "caixote":
+		var perto: Caixote = null
+		var d := INF
+		var onde := Vector2(float(v.get("x", 0.0)), float(v.get("y", 0.0)))
+		for c in _caixotes:
+			if c.peneira and not c.aberto and c.position.distance_to(onde) < d:
+				d = c.position.distance_to(onde)
+				perto = c
+		if perto != null:
+			perto.tier = tier
+			perto.abrir()
+	if String(v.get("faixa", "")) == "craque":
+		_aviso.mostrar("O olheiro trouxe um craque!", 2.4)
+	if not _sem_save:
+		Estado.salvar()
 
 
 ## Abre a embaixadinha (com o "como funciona" na primeira vez) e registra o resultado.
@@ -2001,13 +2057,17 @@ func _ir_para_o_lance() -> void:
 
 
 ## Abre direto no racha: --lance na linha de comando ou ?lance no endereço da web.
+## Abrir direto no racha (?lance) ou na Peneira (?peneira), para testar pelo link da web.
 func _pediu_lance() -> bool:
-	if "--lance" in OS.get_cmdline_user_args():
-		return true
+	var busca := ""
 	if OS.has_feature("web"):
-		var busca: Variant = JavaScriptBridge.eval("window.location.search", true)
-		return busca is String and "lance" in String(busca)
-	return false
+		var b: Variant = JavaScriptBridge.eval("window.location.search", true)
+		if b is String:
+			busca = String(b)
+	if "--peneira" in OS.get_cmdline_user_args() or "peneira" in busca:
+		LanceTela.pedido_peneira = {"origem": "link", "mundo": 1}
+		return true
+	return "--lance" in OS.get_cmdline_user_args() or "lance" in busca
 
 
 ## Monta a partida a partir do convite `i` (ou do jogo do campeonato) e entra no VS.
@@ -2483,6 +2543,14 @@ func _rodar_captura() -> void:
 	print("captura: meio-fio lotado trava a Kombi = ", not _kombi.tem_vaga.call())
 	await _esperar(0.6)
 	await _print("16b_meio_fio_lotado")
+	# volta da Peneira do olheiro: o caixote guardado abre com o nível que ela deu
+	var cxp := _criar_caixote({"tier": 1, "peneira": true, "sorte": 0}, _prender(Vector2(540, 1100)))
+	cxp.ja_no_chao()
+	LanceTela.volta_peneira = {"origem": "caixote", "x": cxp.position.x, "y": cxp.position.y, "tier": 3, "faixa": "bom", "pontos": 6, "gols": 2}
+	_voltar_da_peneira()
+	await _esperar(0.3)
+	print("captura: volta da peneira abriu o caixote = ", not is_instance_valid(cxp) or cxp.aberto, " | tier ", cxp.tier if is_instance_valid(cxp) else -1,
+		" | limpou ", LanceTela.volta_peneira.is_empty())
 	await _captura_estagio2()
 	await _captura_mundos_de_cima()
 	print("captura: textos vazando = ", _vazamentos)

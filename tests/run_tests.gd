@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_testar_retorno()
 	_testar_mundos_de_cima()
 	_testar_lance()
+	_testar_peneira_lance()
 	if _falhas == 0:
 		print("OK: todos os testes passaram")
 	else:
@@ -791,7 +792,7 @@ func _testar_retorno() -> void:
 	_checar(Retorno.pegar_bonus(dados, r) == 10 and Retorno.pegar_bonus(dados, r) == 0, "bônus das três paga uma vez")
 	Retorno.preparar_missoes(dados, r, hoje + 1, feito, lib)
 	_checar(not bool(r["missoes"]["bonus"]) and not bool(r["missoes"]["lista"][0]["pego"]), "dia novo, missões novas")
-	_checar(Retorno.texto_missao(dados, {"id": "racha", "meta": 1}) == "Ganhe 1 racha" and Retorno.texto_missao(dados, {"id": "racha", "meta": 2}) == "Ganhe 2 rachas", "texto da missão no singular e no plural")
+	_checar(Retorno.texto_missao(dados, {"id": "racha", "meta": 1}) == "Faça gol em 1 lance do racha" and Retorno.texto_missao(dados, {"id": "racha", "meta": 2}) == "Faça gol em 2 lances do racha", "texto da missão no singular e no plural")
 	# baú: 4 h de cronômetro
 	_checar(Retorno.bau_pronto(r, 1000), "baú começa pronto")
 	_checar(Retorno.abrir_bau(r, 1000, 4.0) and not Retorno.abrir_bau(r, 1001, 4.0), "baú abre uma vez e fecha")
@@ -1020,3 +1021,41 @@ func _testar_lance() -> void:
 	est.dia_desafio = 1
 	est.conferir_desafio()
 	_checar(not est.lances.has("dia") and est.dia_desafio == est.hoje(), "lance: virou o dia, desafio zera")
+
+
+func _testar_peneira_lance() -> void:
+	LanceFisica.cx = 540.0
+	LanceFisica.oy = 0.0
+	var r1 := RandomNumberGenerator.new()
+	r1.seed = 5
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 5
+	var bolas: Array = []
+	for k in 5:
+		var b := LanceJogo.bola_peneira(k, r1, 1)
+		bolas.append(b)
+		_checar(b == LanceJogo.bola_peneira(k, r2, 1), "peneira: mesma semente, mesma bola %d" % k)
+		_checar((b.get("pneu", []) as Array).size() == 3, "peneira: bola %d tem pneu" % k)
+		var p: Array = b["pneu"]
+		_checar(LanceFisica.na_linha(float(p[0]), float(p[1])) == "gol", "peneira: pneu %d dentro do gol" % k)
+	_checar((bolas[3]["zagueiros"] as Array).size() == 3 and float(bolas[3]["zaga"]["vel"]) == 0.0, "peneira: bola 4 tem barreira parada")
+	_checar((bolas[0]["zagueiros"] as Array).is_empty(), "peneira: primeira bola é livre")
+	# chute direto no pneu da primeira bola (no canto alto) entra e vale 3
+	var f: Dictionary = bolas[0].duplicate(true)
+	f["pneu"] = [-3.2, 2.15, 0.9]
+	f["voce"] = [0.0, 14.0]
+	var j := LanceJogo.new(f)
+	var de := LanceFisica.tela(j.bola)
+	_jogar_lance(j, _traco([de, LanceFisica.tela(Vector3(-3.2, 2.15, 0))]), 0.35)
+	_checar(j.resultado == "gol" and "pneu" in j.estilos and j.pontos_peneira() >= 3, "peneira: chute no pneu entra e vale 3 (%s %s)" % [j.resultado, str(j.estilos)])
+	# gol longe do pneu vale 1 (ou mais com estilo), sem pneu
+	f["pneu"] = [3.2, 2.15, 0.7]
+	j = LanceJogo.new(f)
+	de = LanceFisica.tela(j.bola)
+	_jogar_lance(j, _traco([de, LanceFisica.tela(Vector3(-3.4, 1.0, 0))]), 0.35)
+	_checar(j.resultado != "gol" or (not "pneu" in j.estilos and j.pontos_peneira() >= 1), "peneira: gol fora do pneu não conta pneu")
+	var est: Node = root.get_node_or_null("Estado")
+	var cfg: Dictionary = (root.get_node_or_null("GameData") as Node).call("bal", "peneira_lance", {})
+	var lim: Array = cfg.get("limiares", [])
+	_checar(lim.size() == 2 and int(lim[0]) < int(lim[1]), "peneira: limiares de bom e craque")
+	_checar(est != null, "peneira: Estado existe")

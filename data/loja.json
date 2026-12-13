@@ -11,6 +11,6 @@
     {"id": "torcida", "nome": "Torcida inflamada", "texto": "Cachê x2 por 2 h", "onde": "Botão da Torcida, no campo", "icone": "torcida"},
     {"id": "offline", "nome": "Dobrar o ganho de fora", "texto": "O que o time fez sem você, em dobro", "onde": "Tela de quando você volta", "icone": "offline"},
     {"id": "contratar", "nome": "Contratação grátis", "texto": "Um por dia de cada nível", "onde": "Tela de contratar", "icone": "contratar"},
-    {"id": "peneira", "nome": "Nova tentativa na Peneira", "texto": "Errou a embaixadinha? Tenta de novo", "onde": "Fim da Peneira", "icone": "peneira"}
+    {"id": "peneira", "nome": "Nova tentativa na Peneira", "texto": "Errou no pneu? Tenta de novo", "onde": "Fim da Peneira", "icone": "peneira"}
   ]
 }

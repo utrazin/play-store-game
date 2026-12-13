@@ -17,6 +17,7 @@
   "peneira_cima_meta": 25,
   "peneira_cima_premio": 1,
   "temporada_bonus": 0.5,
+  "peneira_lance": {"_sobre": "Peneira do olheiro: 5 bolas no pneu pendurado no gol. Gol 1, no pneu +2, estilo +1. Limiares: bom de bola e craque.", "bolas": 5, "limiares": [4, 10], "nova_tentativa_figurinhas": 10},
   "lance_figurinhas_estrela": 2,
   "lance_segundos_estrela": 40,
   "embaixadinha": {
