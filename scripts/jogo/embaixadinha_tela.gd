@@ -618,7 +618,7 @@ func _montar_metas() -> void:
 		var topo: String = "%d+" % int(it[1]) if int(it[1]) > 0 else "até %d" % (int(lim[0]) - 1)
 		_metas.add_child(Texto.rotulo(topo, Texto.LUCKIEST, 34, Texto.TINTA, Vector2(x + 50, -462), Texto.Ancora.MEIO, 0, Texto.TINTA, 150.0))
 		_metas.add_child(Texto.rotulo(String(it[2]), Texto.KALAM, 26, Texto.TINTA, Vector2(x + 50, -428), Texto.Ancora.MEIO, 0, Texto.TINTA, 150.0))
-		_metas.add_child(Texto.rotulo(GameData.nome_exibido(j), Texto.BOWLBY, 22, Color(Texto.TINTA, 0.75), Vector2(x + 50, -396), Texto.Ancora.MEIO, 0, Texto.TINTA, 150.0))
+		_metas.add_child(Texto.rotulo(GameData.nome_exibido(j), Texto.BOWLBY, 20, Color(Texto.TINTA, 0.75), Vector2(x + 50, -396), Texto.Ancora.MEIO, 0, Texto.TINTA, 290.0))
 
 
 # ------------------------------------------------------------------ desenho
